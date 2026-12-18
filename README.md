@@ -1,10 +1,10 @@
-# Terra a peces · Beta 0.10
+# Terra a peces · Beta 0.11
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
 ## Escull l’escala
 
-El taller s’obre a **Illa**. A dalt del tauler pots canviar l’escala horitzontal d’Illa, Conca i Aleatori. En crear un paisatge aleatori també la pots triar abans de generar-lo. La peça impresa continua fent 50 × 50 mm.
+El taller s’obre a **Illa**. Desplega **Tauler i territori**, **Forma de la peça**, **Materials i vegetació** o **Impressió i descàrrega** per accedir als controls sense perdre de vista el visor. A **Tauler i territori** pots canviar l’escala horitzontal d’Illa, Conca i Aleatori. En crear un paisatge aleatori també la pots triar abans de generar-lo. La peça impresa continua fent 50 × 50 mm.
 
 | Escala | Per peça | Tauler de 8 × 8 | Representació |
 | --- | --- | --- | --- |
@@ -61,19 +61,19 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Recuperar una composició
 
-**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v10 i pots afegir-hi vies i poblacions. Els taulers v7, v8 i v9 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
+**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v11 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9 i v10 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Materials i vegetació
 
 Tria d’un a vuit filaments a **Materials i vegetació** i prem cada mostra per canviar-ne el color. A **Assigna els filaments** pots combinar terra i base, aigua, prats, roca, bosc, vies i ponts, edificis i neu. Per exemple, amb quatre filaments pots dedicar el quart a les vies i fer que la roca i la neu comparteixin el de la terra. **Restableix** recupera els quatre filaments inicials. Les assignacions i els colors es desen amb el tauler.
 
-**Vista 3MF** mostra el resultat aproximat amb les vores interpolades. A l’exportació multicolor, cada material forma volums tancats amb una capa superficial de 0,56 mm en vertical. Amb un sol filament s’exporta el bloc sencer sense divisions internes. Les opcions de color no afecten els STL. Revisa al laminador si la impressora pot gestionar tots els filaments seleccionats.
+**Impressió 3MF** és la vista inicial. Mostra els filaments assignats amb colors sòlids i ombres. **Paisatge** recupera els degradats del relleu. En els taulers nous, les dues vistes i el 3MF multicolor comparteixen els contorns de cada capa. L’exportació tanca els volums per tipus, fins i tot si comparteixen filament, amb un recobriment de 0,56 mm en vertical. Amb un sol filament s’exporta el bloc sencer sense divisions internes. Les opcions de color no afecten els STL. Revisa al laminador si la impressora pot gestionar tots els filaments seleccionats.
 
 **Vegetació en relleu** afegeix grups de capçades a la geometria del visor, els STL i el 3MF. Si la desactives, el verd es manté i desapareixen les capçades. S’activa d’entrada a Illa, Conca i els nous taulers aleatoris. Els JSON anteriors conserven el relleu original. El JSON nou desa la vegetació i els colors.
 
 ## Peces
 
-La beta genera peces de 50 × 50 mm. **Vista STL** ensenya la mateixa geometria que s’exporta, en monocrom i amb les cares dels triangles visibles. La vista en color és orientativa.
+La beta genera peces de 50 × 50 mm. **STL** ensenya la mateixa geometria que s’exporta, en monocrom i amb les cares dels triangles visibles. La vista en color és orientativa.
 
 Tria una peça i la mida del bloc. S’estén cap a la dreta i avall i es desplaça cap endins si arriba al límit del tauler. El mapa ressalta la selecció. Pots imprimir una fila o columna de fins a quatre peces o un quadrat de 2 × 2 com a sòlid únic. La previsualització permet girar el bloc per sota. El solc opcional de 0,3 mm marca les divisions a la cara superior, també a l’aigua. Deixa’l desactivat per conservar l’estany completament pla.
 
@@ -89,9 +89,9 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v10. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v10. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v11. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v11. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
-- `refine.js` subdivideix les ribes i les capçades. `mesh.js` construeix els sòlids i escriu STL binari.
+- `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
 - `places.js` defineix les escales de treball i calcula les connexions, les rasants i els nuclis urbans.
 - `cover.js` genera els boscos i els materials. `print-parts.js` separa la base i els colors. `bambu.js` adapta l’exportador de Relleu Obert i empaqueta les plaques.

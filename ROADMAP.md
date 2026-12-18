@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.10
+## Què es pot combinar a la beta 0.11
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Contorns i capes d’impressió · v11
+
+Cada tram de via té una línia central i una rasant. La distància al tram i l’amplada escollida per a l’escala determinen els dos marges. La vegetació i els canvis de coberta es retallen dins dels triangles. Els ponts mantenen els estreps i el pas inferior. L’amplada del tauler encara depèn de la malla a l’entrada del pont.
+
+El visor genera una malla per tipus amb normals pròpies. El 3MF multicolor tanca cada capa per separat i li assigna un filament. Les capes comparteixen superfície de contacte amb el nucli i l’STL manté una sola pell exterior. Les proves de l’illa inclouen les unions, els vèrtexs del visor i els volums exportats. Queda pendent la prova física dels perfils fins.
 
 ## Ribes i capçades · v10
 

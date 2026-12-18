@@ -102,7 +102,7 @@ function arm(t,n,p,port,hub){
 
 // Corredor de rasant suau, amb cota compartida al nus i als extrems.
 // La v7 manté els guals originals per reimprimir taulers desats.
-function roads(t,n,z,wet,mask,ports,hub,profile){
+function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
   const pitch=50/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
   const [u,v,h]=hub,plans=[];
@@ -125,9 +125,18 @@ function roads(t,n,z,wet,mask,ports,hub,profile){
       const [X,Y]=samples[i],level=mix(za,zb,smooth((i-a)/(b-a)));
       for(let j=Math.max(0,Math.ceil(Y-reach));j<=Math.min(n,Y+reach);j++)
         for(let l=Math.max(0,Math.ceil(X-reach));l<=Math.min(n,X+reach);l++){
-          const k=j*(n+1)+l,dist=Math.hypot(l-X,j-Y)*pitch;
+          const k=j*(n+1)+l;
+          let dist=Math.hypot(l-X,j-Y)*pitch,altitude=level;
+          if(verge&&i){
+            // Projecció sobre el segment continu. La rasant no depèn
+            // del pendent transversal del terreny.
+            const [px,py]=samples[i-1],dx=X-px,dy=Y-py;
+            const q=clamp(((l-px)*dx+(j-py)*dy)/(dx*dx+dy*dy||1));
+            dist=Math.hypot(l-px-q*dx,j-py-q*dy)*pitch;
+            altitude=mix(za,zb,smooth((i-1+q-a)/(b-a)));
+          }
           if(dist>=distance[k])continue;
-          distance[k]=dist;grade[k]=level;
+          distance[k]=dist;grade[k]=altitude;
         }
     }
   }
@@ -154,6 +163,13 @@ function roads(t,n,z,wet,mask,ports,hub,profile){
     if(road)mask[k]=1;
   }
   approach(plans,n,z,wet,mask,distance,grade,radius);
+  if(verge)for(let k=0;k<distance.length;k++){
+    if(!Number.isFinite(distance[k]))continue;
+    const p=at(k),offset=distance[k]-radius;
+    verge.distance[p]=offset;
+    // Recupera la rasant fins al marge. Als estreps mana el tauler.
+    verge.height[p]=mask[k]?z[k]:grade[k]+.38;
+  }
   return plans;
 }
 
@@ -204,6 +220,8 @@ function houses(t,n,z,wet,mask,hub,profile){
 
 export function buildPlaces(tiles,positions,water,n,cols,stride){
   const built=new Uint8Array(water.length),counts=[],bridges=[];
+  const verge=tiles[0].revision>=11&&tiles.some(t=>t.links?.length)?
+    {distance:new Float32Array(water.length).fill(Infinity),height:new Float32Array(water.length)}:null;
   // Llegim totes les vores abans d'aplicar-hi els canvis. En un bloc una vora
   // només té una fila de vèrtexs, compartida per les dues peces.
   const changes=[];
@@ -215,7 +233,7 @@ export function buildPlaces(tiles,positions,water,n,cols,stride){
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=scales[t.scale],ports=t.links.map(d=>port(d,n,t,z,wet));
     const hub=junction(n,z,wet,ports,t);
-    if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile)){
+    if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile,verge,at)){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }
     counts[index]=t.town?houses(t,n,z,wet,mask,hub,profile):0;
@@ -225,5 +243,5 @@ export function buildPlaces(tiles,positions,water,n,cols,stride){
     }
   }
   for(const [a,z,m] of changes){positions[a*3+2]=z;built[a]=m}
-  return {built,counts,bridges};
+  return {built,counts,bridges,verge};
 }

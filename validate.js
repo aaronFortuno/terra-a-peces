@@ -6,6 +6,8 @@ import {landscape,paint,sceneType} from './landscape.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {printParts} from './print-parts.js';
+import {outerLayers} from './layers.js';
+import {skin} from './cover.js';
 import {defaults,printProfile,typesFor} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {unzipSync,strFromU8} from 'fflate';
@@ -612,6 +614,54 @@ for(const scale of Object.keys(scales)){
     for(const area of [b.tiles[25],b.tiles[37],b.tiles[51],region(b,25,2,1)]){
       check(area);
       for(const part of printParts(area,defaults(8)))checkPart(part);
+    }
+  }
+}
+const local10=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',10,'local').tiles)local10.update(stl(t));
+assert.equal(local10.digest('hex'),'e2170b7beac94834f6dfcfd7c9bacef39e8276df857e7412113ec4f7b10f6419');
+// En v11 comparem els marges nous, inclòs el tipus de superfície, i les
+// cares visibles amb els volums del 3MF quan comparteixen filament.
+for(const scale of Object.keys(scales)){
+  const b=landscape('island',8,8,1,'mixed',11,scale);
+  const borders=b.tiles.map(t=>{
+    const g=geometry(t);
+    g.labels=typesFor(g).slice(0,g.water.length);
+    return [0,1,2,3].map(d=>refinedBorder(g,d));
+  });
+  let roads=0,woods=0;
+  for(const [i,t] of b.tiles.entries())for(const d of [1,2]){
+    if(d===1?t.c===7:t.r===7)continue;
+    const edge=borders[i][d];
+    assert.deepEqual(edge,borders[i+(d===1?1:8)][(d+2)%4].reverse());
+    for(let j=1;j<edge.length;j++){
+      const [x,z,type]=edge[j],[prev,h,other]=edge[j-1];
+      if(type===other||type===1||other===1)continue;
+      if(type===5||other===5){
+        assert(Math.abs(x-prev)<.05&&h===z,'marge pla de la calçada');
+        roads++;
+      }else if(type===4||other===4){
+        assert(Math.abs(x-prev)<.05,'vora del bosc');
+        woods++;
+      }
+    }
+  }
+  assert(roads>0&&woods>0);
+  if(scale!=='local')continue;
+  checkNetwork(b);drainage(b,false);
+  for(const area of [b.tiles[25],b.tiles[37],b.tiles[51],region(b,25,2,1)]){
+    check(area);
+    const layers=outerLayers(geometry(area,80,skin)),parts=[...printParts(area,defaults(4))];
+    assert.equal(parts.length,layers.length+1);
+    assert(layers.some(l=>l.type===5)&&layers.some(l=>l.type===4));
+    for(const layer of layers){
+      const p=parts.find(p=>p.name===layer.name);
+      assert.equal(p.id,defaults(4).assignments[layer.type]);
+      checkPart(p);
+      const key=(pts,i)=>pts.slice(i*3,i*3+3).join();
+      const vertices=new Set();
+      for(let j=0;j<p.vertices.length/3;j++)vertices.add(key(p.vertices,j));
+      for(const index of new Set(layer.faces))assert(vertices.has(key(layer.vertices,index)),'vèrtex del visor fora del 3MF');
     }
   }
 }

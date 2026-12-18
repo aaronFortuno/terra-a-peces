@@ -92,10 +92,98 @@ footer .umbrella{font:700 15px/1 Georgia,serif;color:#234d43;letter-spacing:-.5p
 @media(max-width:1020px){footer{grid-template-columns:auto 1fr}footer>span{display:none}}
 @media(max-width:730px){.about-grid{grid-template-columns:1fr}footer{padding:6px 12px}footer nav{gap:10px}#about span,footer p>span{display:none}.info-head h2{font-size:21px}.info-head,.info article{padding:14px}.info-head{gap:6px}}
 @media(max-width:420px){footer{grid-template-columns:1fr;justify-items:center;gap:0;padding-top:12px}footer nav{justify-self:center;gap:15px}footer p>span{display:inline}}
+/* El document ocupa una pantalla. Només es desplaça el contingut del panell. */
+body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header,footer,#message{flex:none}
+header{padding:12px 20px}
+main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+#work{height:100%;min-height:0;position:relative}
+#scene{min-height:0}
+#work section,.foot{padding:14px 18px;gap:8px}
+.tools{gap:4px}
+.tools button{min-height:35px;font-size:13px;padding:6px 9px}
+.modes{padding:3px;border:1px solid #d5dacd;border-radius:9px;background:#e7e9df;gap:0}
+.modes button{min-height:31px;border:0;background:transparent;font-weight:550}
+#legend i{border:1px solid #0002}
+#seedInfo{color:#51665a}
+aside{min-height:0;min-width:0;padding:0;gap:0;overflow:auto;overscroll-behavior:contain;container-type:size}
+aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
+.selection{padding:0 18px;display:flex;align-items:center;gap:9px;height:60px;flex:none}
+.selection h1{font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#id{background:#f8ecd8;padding:4px 8px;border-radius:6px;font-size:13px}
+.panel{border-top:1px solid var(--line);flex:none}
+.panel:last-child{border-bottom:1px solid var(--line)}
+.panel>summary{display:flex;align-items:center;gap:10px;height:46px;padding:0 18px;list-style:none;font-weight:630}
+.panel>summary::-webkit-details-marker{display:none}
+.panel>summary:after{content:'';border-right:1.6px solid;border-bottom:1.6px solid;transform:rotate(45deg);width:7px;height:7px;margin-left:auto}
+.panel[open]>summary:after{transform:rotate(225deg)}
+.panel>summary:hover,.panel[open]>summary{background:#edf1e8}
+.panel>summary:focus-visible{outline:2px solid #d6813a;outline-offset:-3px}
+.panel>summary svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.panel-content{padding:14px 18px;overflow:auto;max-height:max(170px,calc(100cqh - 249px));scrollbar-gutter:stable}
+.panel[open]{flex:1 0 auto}
+.panel .field:first-child,.panel .download{border:0;padding-top:0}
+#scalePanel{margin-bottom:10px}
+#riverActions{flex-wrap:wrap}
+#finish .row:first-child{justify-content:flex-end}
+#finish .row:first-child .quiet{min-height:24px}
+#boardPanel .between:has(>#editLabel[hidden]){display:none}
+@media(max-width:1100px){
+  header{padding:8px 12px}.files button{font-size:12px;padding:4px 7px;min-height:32px}
+  .panel-content{padding:12px}.selection,.panel>summary{padding:0 13px}
+  #work section,.foot{padding:10px}
+}
+@media(max-width:980px){
+  header{justify-content:space-between;gap:6px}.switch{width:100%;justify-content:center}.files{width:auto}
+  .tools button{padding:4px 7px;font-size:12px;min-height:30px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  main{display:grid;grid-template-columns:100%;grid-template-rows:51% minmax(0,1fr)}
+  aside{width:100%;max-width:none;margin:0}
+  .panel[open]{flex:none}.panel-content{max-height:none;overflow:visible;padding:12px 18px}
+  .selection{height:40px}.selection h1{font-size:19px}
+  .panel>summary{height:42px}
+}
+@media(max-width:760px){
+  header{padding:6px 8px}.brand{width:auto;font-size:20px;letter-spacing:-1px;gap:4px}
+  .brand svg{width:23px;height:23px}.files{gap:4px}.files .quiet{margin-left:0}
+  .files button{padding:4px;font-size:12px}.beta{display:none}
+  .switch{display:flex;flex-wrap:nowrap;gap:0;justify-content:space-between}
+  .switch button{min-height:31px;font-size:12px;padding:4px 6px}
+  #work section,.foot{padding:6px;gap:4px;justify-content:center}
+  .tools{width:auto}.foot{font-size:11px}.foot .row{gap:5px}
+  .foot i{width:10px;height:10px}#seedInfo{display:none}
+  #size{width:100%;text-align:center}
+  footer{grid-template-columns:auto 1fr;padding:5px 9px;gap:5px;font-size:11px}
+  footer p>span{display:none}footer nav{justify-self:end;gap:9px}
+}
+@media(max-width:560px){
+  .files span{display:none}.files button{padding:4px 6px}
+  .tools{width:100%}.switch button{padding:4px 2px}
+  .switch{padding:2px}
+}
+@media(max-width:359px){
+  .switch button{font-size:11px}.brand svg{display:none}.files button{padding:3px}.brand{font-size:17px}
+}
+@media(max-width:760px) and (orientation:landscape){
+  main{display:grid;grid-template-columns:minmax(0,1fr) 260px}
+  aside{width:100%;max-width:none;margin:0}.panel-content{max-height:none}
+}
+@media(max-height:520px){
+  header{padding:3px 8px}.foot{padding:3px}#legend,#seedInfo{display:none}#work section{padding:4px}
+  .selection{height:38px}.panel-content{max-height:none}.panel>summary{height:36px}
+  #message{max-height:48px;overflow:auto;padding:3px}
+}
+@media(max-width:760px) and (max-height:670px) and (orientation:portrait){
+  #work section{padding:3px}#legend{display:none}.foot{padding:1px}
+}
+@media(max-width:359px){
+  footer nav{gap:6px}footer .umbrella{font-size:13px}footer nav svg{display:none}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
-<div class="row files"><button id="open">Obre tauler</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save">Desa tauler</button><button class="quiet" id="reset">Restableix</button></div></header>
+<div class="row files"><button id="open" aria-label="Obre tauler">Obre<span> tauler</span></button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" aria-label="Desa tauler">Desa<span> tauler</span></button><button class="quiet" id="reset">Restableix</button></div></header>
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
 <h2 id="randomTitle">Crea un paisatge</h2>
@@ -106,13 +194,15 @@ footer .umbrella{font:700 15px/1 Georgia,serif;color:#234d43;letter-spacing:-.5p
 <label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
 <p>Amb la mateixa mida, paisatge i llavor pots repetir el tauler inicial.</p>
 <div class="row"><button type="button" id="cancel">Cancel·la</button><button class="primary">Genera el tauler</button></div></form></dialog>
-<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button><button id="mono" aria-pressed="false">Vista STL</button><button id="ink" aria-pressed="false">Vista 3MF</button></div><span id="seedInfo"></span></section>
+<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">Impressió 3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><span id="seedInfo"></span></section>
 <div id="scene" aria-label="Maqueta tridimensional"></div>
 <div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
-<aside>
+<aside aria-label="Configuració del tauler">
+<div class="selection"><span id="id" aria-label="Peça seleccionada">B1</span><h1 id="name">Badia</h1></div>
+<details class="panel" name="sidebar" id="boardPanel" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Tauler i territori</summary><div class="panel-content">
 <div id="scalePanel" hidden><label for="scale">Escala de cada peça</label><select id="scale"></select><p id="extent"></p></div>
-<div><div class="row between"><span class="eyebrow">Peça seleccionada</span><span id="id">B1</span></div><h1 id="name">Badia</h1></div>
-<div><div class="row between"><h2>Tauler</h2><label><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
+
+<div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="basinTools" hidden>
   <div class="row between" id="coastTools" hidden><button id="paint">Edita la costa i el relleu</button><button class="quiet" id="resizeBoard" hidden>Nou tauler</button></div>
   <div id="places" hidden>
@@ -130,16 +220,21 @@ footer .umbrella{font:700 15px/1 Georgia,serif;color:#234d43;letter-spacing:-.5p
   </div>
 </div>
 <div id="mapBox"><canvas id="map" aria-label="Tria una peça al tauler"></canvas><div id="touchGrid" role="group" aria-label="Peces de la conca" hidden></div></div><p id="help" role="status"></p></div>
+<button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button></div></details>
+<details class="panel" name="sidebar" id="piecePanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg>Forma de la peça</summary><div class="panel-content">
 <div class="field"><label for="type">Formes que hi encaixen</label><select id="type"></select><div class="row between arrows"><button id="prev" aria-label="Variant anterior">←</button><span id="count"></span><button id="next" aria-label="Variant següent">→</button></div><p id="note">Canvia la forma interior sense modificar les vores compartides.</p></div>
 <details class="field" id="edgePanel"><summary>Perfils dels costats</summary><div id="edges" class="edges"></div><p>Canviar un costat també modifica la peça veïna. Els perfils disponibles depenen dels dos vèrtexs.</p></details>
-<button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button>
+</div></details>
+<details class="panel" name="sidebar" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Materials i vegetació</summary><div class="panel-content">
 <div class="field" id="finish">
-  <div class="row between"><h2>Materials i vegetació</h2><button class="quiet" id="resetColors">Restableix</button></div>
+  <div class="row between"><button class="quiet" id="resetColors">Restableix</button></div>
   <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"></select></div>
   <div id="paints"></div>
   <details id="assignmentPanel"><summary>Assigna els filaments</summary><div id="assignments"></div></details>
   <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
 </div>
+</div></details>
+<details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
@@ -150,7 +245,7 @@ footer .umbrella{font:700 15px/1 Georgia,serif;color:#234d43;letter-spacing:-.5p
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <p id="printHint"></p>
 <button id="all">Tauler per peces · ZIP</button><p>Un STL monocrom per bloc i la composició en JSON.</p></div></div>
-</aside></main>
+</div></details></aside></main>
 <footer>
   <span>Geografia per construir amb les mans.</span>
   <p><span>Un projecte d’</span><a class="umbrella" href="https://ortogra.fi/" target="_blank" rel="noreferrer">

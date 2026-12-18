@@ -1,31 +1,36 @@
 import {woodland} from './biomes.js';
+import {groundType} from './cover.js';
 
 // Refina només les arestes que travessen la riba o una capçada. Cada aresta
 // té un sol conjunt de punts, compartit pels dos triangles i per les parets.
 export function refine(grid,tiles,samples,n,cols,nx){
   const {positions:p,indices,labels,canopy,built,water,margin}=grid;
   const stride=nx+1,count=water.length,trees=tiles[0].scale==='local'&&tiles[0].forest;
-  const extra=[],types=[],heights=[],faces=[],edges=new Map();
+  const extra=[],types=[],heights=[],faces=[],edges=new Map(),structures=[];
+  const layered=tiles[0].revision>=11;
+  // La classe més alta es retalla primer en els triangles de tres cobertes.
+  const priority=[0,7,1,2,4,6,5,3];
+  const rank=i=>layered?priority[built[i]?built[i]+4:labels[i]]:water[i];
   const key=(a,b)=>a<b?a*count+b:b*count+a;
   const z=i=>p[3*i+2];
-  function add(a,b,f,h,type,crown=0){
+  function add(a,b,f,h,type,crown=0,structure=0){
     const i=count+types.length;
     for(let d=0;d<2;d++)extra.push(p[3*a+d]+f*(p[3*b+d]-p[3*a+d]));
-    extra.push(h);types.push(type);heights.push(crown);
+    extra.push(h);types.push(type);heights.push(crown);structures.push(structure);
     return i;
   }
   function split(a,b){
-    const shore=water[a]!==water[b];
-    if(!shore&&(!trees||water[a]||built[a]||built[b]||(!canopy[a]&&!canopy[b])))return;
+    const boundary=rank(a)!==rank(b);
+    if(!boundary&&(!trees||water[a]||built[a]||built[b]||(!canopy[a]&&!canopy[b])))return;
     const id=key(a,b);
     if(edges.has(id))return edges.get(id);
-    if(shore?water[b]:a>b)[a,b]=[b,a];
+    if(boundary?rank(b)>rank(a):a>b)[a,b]=[b,a];
     const x=a%stride,y=Math.floor(a/stride),dx=b%stride-x,dy=Math.floor(b/stride)-y;
     const col=Math.min(cols-1,Math.floor((x+dx/2)/n));
     const row=Math.min(tiles.length/cols-1,Math.floor((y+dy/2)/n));
     const block=row*cols+col,u=x-col*n,v=y-row*n;
     let points;
-    if(shore){
+    if(boundary&&water[a]){
       // Orientació fixa d'aigua a terra. Cerquem la intersecció al camp
       // continu i la flanquegem amb dues mostres de material inequívoc.
       let lo=0,hi=1,level=z(a);
@@ -36,8 +41,33 @@ export function refine(grid,tiles,samples,n,cols,nx){
       }
       const f=Math.max(.035,Math.min(.965,(lo+hi)/2)),pad=Math.min(.04,f*.5,(1-f)*.5);
       const wet=add(a,b,f-pad,level,1);
-      const dry=add(a,b,f+pad,level,labels[b]===4?2:labels[b]);
+      const dry=add(a,b,f+pad,level,!layered&&labels[b]===4?2:labels[b]);
       points=[wet,dry];
+    }else if(boundary&&built[a]===1){
+      // Intersecció amb el marge de la plataforma, no amb el punt mig
+      // entre la calçada i una mostra del bosc o del vessant.
+      const {distance,height}=grid.verge;
+      const inside=distance[a],outside=distance[b];
+      const root=inside<=0&&outside>0&&Number.isFinite(outside)?inside/(inside-outside):.5;
+      const f=Math.max(.04,Math.min(.96,root)),pad=Math.min(.035,f/2,(1-f)/2);
+      const dz=Number.isFinite(outside)?height[b]-z(a):0;
+      const level=z(a)+f*Math.max(-.25,Math.min(.25,dz));
+      points=[add(a,b,f-pad,level,0,0,1),add(a,b,f+pad,level,labels[b],0,built[b])];
+    }else if(boundary&&built[a]===2){
+      // La façana segueix la petjada rectangular. La vegetació no pot
+      // enfilar-se per la paret quan l'edifici limita amb el bosc.
+      points=[add(a,b,.46,z(a),0,0,2),add(a,b,.54,z(b)-canopy[b],labels[b])];
+    }else if(boundary){
+      const base=z(a)-canopy[a],slope=z(b)-base;
+      const t=tiles[block],forest=labels[a]===4;
+      let lo=0,hi=1;
+      for(let j=0;j<8;j++){
+        const f=(lo+hi)/2,U=(u+dx*f)/n,V=(v+dy*f)/n,h=base+f*slope;
+        if(forest?woodland(t,U,V,h):groundType(t.c+U,t.r+V,h)===labels[a])lo=f;
+        else hi=f;
+      }
+      const f=Math.max(.04,Math.min(.96,(lo+hi)/2)),pad=Math.min(.035,f/2,(1-f)/2);
+      points=[add(a,b,f-pad,base+slope*(f-pad),labels[a]),add(a,b,f+pad,base+slope*(f+pad),labels[b])];
     }else{
       const ground=(z(a)-canopy[a]+z(b)-canopy[b])/2;
       const h=woodland(tiles[block],(u+dx/2)/n,(v+dy/2)/n,ground)*(margin[a]+margin[b])/2;
@@ -51,14 +81,18 @@ export function refine(grid,tiles,samples,n,cols,nx){
   // estreps dels ponts, completament secs i construïts, no es subdivideixen.
   for(let i=0;i<indices.length;i+=3){
     let a=indices[i],b=indices[i+1],c=indices[i+2];
-    if(water[a]!==water[b]||water[b]!==water[c]){
-      if(water[a]===water[b])[a,b,c]=[c,a,b];
-      else if(water[a]===water[c])[a,b,c]=[b,c,a];
-      const ab=split(a,b),ac=split(a,c),bc=split(b,c),k=water[a]?0:1;
+    const A=rank(a),B=rank(b),C=rank(c);
+    if(A!==B||B!==C){
+      if(A===B||A!==C&&C>A&&C>B)[a,b,c]=[c,a,b];
+      else if(A===C||B>A&&B>C)[a,b,c]=[b,c,a];
+      const ab=split(a,b),ac=split(a,c),bc=split(b,c),k=rank(a)>rank(b)?0:1;
       const l=ab[k],r=ac[k],L=ab[1-k],R=ac[1-k];
       indices.set([a,l,r],i);
       faces.push(l,L,R,l,R,r);
-      if(bc)faces.push(L,b,bc[0],L,bc[0],R,R,bc[0],c);
+      if(bc?.length===2){
+        const [u,v]=rank(b)>rank(c)?bc:[bc[1],bc[0]];
+        faces.push(L,b,u,L,u,v,L,v,R,R,v,c);
+      }else if(bc)faces.push(L,b,bc[0],L,bc[0],R,R,bc[0],c);
       else faces.push(L,b,c,L,c,R);
       continue;
     }
@@ -84,10 +118,10 @@ export function refine(grid,tiles,samples,n,cols,nx){
   return {
     positions:append(p,extra),indices:append(indices,faces),
     labels:append(labels,types),canopy:append(canopy,heights),
-    water:append(water,types.map(t=>+(t===1))),built:append(built,new Uint8Array(types.length)),
+    water:append(water,types.map(t=>+(t===1))),built:append(built,structures),
     between(a,b){
       const ids=edges.get(key(a,b));
-      return ids?.length===2&&!water[a]?[ids[1],ids[0]]:ids;
+      return ids?.length===2&&rank(a)<rank(b)?[ids[1],ids[0]]:ids;
     }
   };
 }

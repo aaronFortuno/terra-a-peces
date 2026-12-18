@@ -6,6 +6,10 @@ export const materials=['Terra i base','Aigua','Vegetació','Roca'];
 export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
 export const skin=.56;
 
+export function groundType(x,y,z){
+  return z<5.35?0:z<13.8?2:z>21+noise(x,y)?7:3;
+}
+
 // A la vora d'una peça només compten les mostres de la mateixa aresta,
 // disponibles també quan imprimim la veïna per separat.
 function clearance(k,i,j,n,stride,water,built){
@@ -39,7 +43,7 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
         const z=positions[3*k+2],h=woodland(t,i/n,j/n,z);
         if(margin)margin[k]=clearance(k,i,j,n,stride,water,built);
         canopy[k]=Math.max(0,h)*(margin?margin[k]:1);
-        labels[k]=h?4:z<5.35?0:z<13.8?2:z>21+noise(t.c+i/n,t.r+j/n)?7:3;
+        labels[k]=h?4:groundType(t.c+i/n,t.r+j/n,z);
       }
       continue;
     }

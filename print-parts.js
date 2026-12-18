@@ -1,6 +1,7 @@
 import {geometry,surface} from './mesh.js';
+import {partition} from './layers.js';
 import {skin} from './cover.js';
-import {defaults,typesFor,namesFor} from './filaments.js';
+import {categories,defaults,typesFor,namesFor} from './filaments.js';
 
 // Cada triangle queda cobert exactament una vegada. Quan els seus vèrtexs
 // tenen colors diferents, dividim l'aresta per la meitat. Als punts triples
@@ -15,20 +16,12 @@ export function* printParts(area,profile=defaults()){
   const g=geometry(area,80,skin);
   const {assignments,names=namesFor(profile)}=profile;
   yield core(g,assignments[0]);
-  const {indices,positions}=g;
-  const labels=typesFor(g).subarray(0,g.labels.length).map(type=>assignments[type]);
-  const xyz=Array.from(positions),midpoints=new Map(),count=labels.length;
-  const parts=names.map((name,id)=>({name,id,vertices:[],faces:[],lookup:new Map(),rim:new Map()}));
-  function midpoint(a,b){
-    const key=Math.min(a,b)*count+Math.max(a,b);
-    let i=midpoints.get(key);
-    if(i===undefined){
-      i=xyz.length/3;
-      for(let j=0;j<3;j++)xyz.push((xyz[3*a+j]+xyz[3*b+j])/2);
-      midpoints.set(key,i);
-    }
-    return i;
-  }
+  // En v11 conservem els volums per tipus, encara que comparteixin filament.
+  const separate=(area.tiles?.[0]??area).revision>=11;
+  const count=g.labels.length,types=typesFor(g).subarray(0,count);
+  const labels=separate?types:types.map(type=>assignments[type]);
+  const xyz=Array.from(g.positions);
+  const parts=(separate?categories:names).map((name,id)=>({name,id:separate?assignments[id]:id,vertices:[],faces:[],lookup:new Map(),rim:new Map()}));
   function polygon(label,points,contact=false){
     const {lookup,rim,faces,vertices}=parts[label];
     for(let i=0;i<points.length;i++){
@@ -52,26 +45,11 @@ export function* printParts(area,profile=defaults()){
       if(!rim.delete(b*10000000+a))rim.set(a*10000000+b,1);
     }
   }
-  for(let i=0;i<indices.length;i+=3){
-    let a=indices[i],b=indices[i+1],c=indices[i+2];
-    if(labels[a]===labels[b]&&labels[b]===labels[c]){
-      polygon(labels[a],[a,b,c],g.deck.contacts.has(Math.floor(i/6)));continue;
-    }
-    if(labels[a]===labels[b])[a,b,c]=[c,a,b];
-    else if(labels[a]===labels[c])[a,b,c]=[b,c,a];
-    const ab=midpoint(a,b),ca=midpoint(c,a);
-    if(labels[b]===labels[c]){
-      polygon(labels[a],[a,ab,ca]);polygon(labels[b],[ab,b,c,ca]);
-    }else{
-      const bc=midpoint(b,c),m=xyz.length/3;
-      for(let j=0;j<3;j++)xyz.push((xyz[3*a+j]+xyz[3*b+j]+xyz[3*c+j])/3);
-      polygon(labels[a],[a,ab,m,ca]);polygon(labels[b],[b,bc,m,ab]);polygon(labels[c],[c,ca,m,bc]);
-    }
-  }
+  partition(g,labels,xyz,polygon);
   // Cosim el pont a la superfície del filament de les vies pels mateixos
   // índexs de contacte de l’STL. La cara inferior del recobriment no canvia.
   if(g.deck.faces.length){
-    const {lookup,vertices,faces}=parts[assignments[5]],start=vertices.length/3;
+    const {lookup,vertices,faces}=parts[separate?5:assignments[5]],start=vertices.length/3;
     vertices.push(...g.deck.vertices);
     for(const i of g.deck.faces)faces.push(i<count?lookup.get(i):start+i-count);
   }

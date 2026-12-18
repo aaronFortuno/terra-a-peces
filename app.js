@@ -8,16 +8,17 @@ import {courses,pond} from './water.js';
 import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
 import {scales,canLink,edgeKey} from './places.js';
-import {palette} from './cover.js';
+import {outerLayers} from './layers.js';
+import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
-import {categories,defaults,settings,typesFor} from './filaments.js';
+import {categories,defaults,settings} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 const $=id=>document.getElementById(id);
 const originalLegend=$('legend').innerHTML;
 const symbols=[null,new T.Color('#fff1cc'),new T.Color('#c3643f')];
 const treeColor=new T.Color('#32623b');
-let ink=false;
+let ink=true;
 const scene=new T.Scene(),stage=$('scene');
 const perspective=new T.PerspectiveCamera(36,1,.25,4000);
 const orthographic=new T.OrthographicCamera(-1,1,1,-1,.25,4000);
@@ -41,6 +42,9 @@ const lineMaterial=new T.LineBasicMaterial({color:0x684d2e,opacity:.27,transpare
 const ringMaterial=new T.LineBasicMaterial({color:0xff7d19});
 const white=new T.Color('#ffffff'),blue=new T.Color('#3189a6');
 const ramp=[[4.4,'#75c6bf'],[4.6,'#ebd69b'],[4.89,'#efcf89'],[5.4,'#a8bd6b'],[6.15,'#7fa866'],[7.4,'#4e8957'],[9,'#467958'],[12,'#8e9866'],[14,'#968765'],[17,'#958574'],[20,'#b3a996'],[24,'#f1e8d4']].map(([z,c])=>[z,new T.Color(c)]);
+const printMaterials=categories.map(()=>new T.MeshStandardMaterial({roughness:.92}));
+const natural=[null,blue,null,null,treeColor,symbols[1],symbols[2],white]
+  .map(color=>color&&new T.MeshStandardMaterial({color,roughness:.92}));
 function shade(z){
   for(let i=1;i<ramp.length;i++){
     const [a,c]=ramp[i-1],[b,d]=ramp[i];
@@ -94,22 +98,39 @@ function place(){
   $('spread').setAttribute('aria-pressed',String(spread));
 }
 function tileObject(tile,index){
-  const g=geometry(tile),{water,walls,nx,ny,canopy,built,counts}=g;
-  const {positions,indices}=surface(g),labels=typesFor(g);
-  // El visor didàctic distingeix els elements. Vista 3MF aplica les assignacions.
-  const colors=new Float32Array(positions.length);
-  for(let k=0;k<water.length;k++)(water[k]?blue:built[k]?symbols[built[k]]:labels[k]===4?treeColor:labels[k]===7?white:shade(positions[k*3+2])).toArray(colors,k*3);
-  for(let k=water.length;k<labels.length;k++)symbols[1].toArray(colors,k*3);
-  const geo=new T.BufferGeometry();
-  geo.setAttribute('position',new T.BufferAttribute(positions,3));
-  geo.setAttribute('color',new T.BufferAttribute(colors,3));geo.setIndex(new T.BufferAttribute(indices,1));geo.computeVertexNormals();
-  const top=new T.Mesh(geo,mat);
-  top.castShadow=top.receiveShadow=true;
+  const single=index===-1,g=geometry(tile,80,single?0:skin);
+  const {water,walls,nx,ny,counts,positions}=g;
+  const top=new T.Group();
+  function addMesh(geo,material,type){
+    const object=new T.Mesh(geo,material);
+    object.castShadow=object.receiveShadow=true;
+    object.userData={index,type};
+    object.name=categories[type]??'STL';top.add(object);
+  }
+  if(single){
+    const outer=surface(g),geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(outer.positions,3));
+    geo.setIndex(new T.BufferAttribute(outer.indices,1));
+    geo.computeVertexNormals();addMesh(geo,filament);
+  }else{
+    for(const {vertices,faces,type} of outerLayers(g)){
+      const geo=new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+      geo.setIndex(faces);geo.computeVertexNormals();
+      if(!natural[type]){
+        const colors=new Float32Array(vertices.length);
+        for(let i=2;i<vertices.length;i+=3)shade(vertices[i]).toArray(colors,i-2);
+        geo.setAttribute('color',new T.BufferAttribute(colors,3));
+      }
+      addMesh(geo,printMaterials[type],type);
+    }
+    for(let i=2;i<positions.length;i+=3)positions[i]+=skin;
+  }
   const wallGeo=new T.BufferGeometry();
   wallGeo.setAttribute('position',new T.BufferAttribute(walls,3));wallGeo.computeVertexNormals();
-  const under=new T.Mesh(wallGeo,side);
+  const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
-  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,labels,built,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,natural:colors.slice(),nx,cols:nx/80,rows:ny/80};
+  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,nx,cols:nx/80,rows:ny/80};
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -121,26 +142,27 @@ function tileObject(tile,index){
   return part;
 }
 function paintColors(){
-  const {colors,assignments}=settings(data),inks=assignments.map(i=>new T.Color(colors[i]));
+  const {colors,assignments}=settings(data);
+  printMaterials.forEach((m,type)=>m.color.set(colors[assignments[type]]));
   side.color.set(ink?colors[assignments[0]]:0xb98d5b);
   if(!ink)$('legend').innerHTML=originalLegend+(data.scale?'<span><i style="background:#fff1cc;border:1px solid #c5b88e"></i>Via</span><span><i style="background:#c3643f"></i>Nucli</span>':'');
   else $('legend').replaceChildren(...colors.map((color,i)=>{
     const name='F'+(i+1);
     const label=document.createElement('span'),chip=document.createElement('i');
-    chip.style.background=colors[i];label.append(chip,name);return label;
+    chip.style.background=colors[i];label.append(chip,name);
+    label.title=categories.filter((_,k)=>assignments[k]===i).join(', ');
+    return label;
   }));
-  group.children.forEach(g=>{
-    const {labels,natural}=g.userData,attr=g.children[0].geometry.attributes.color;
-    if(ink)for(let k=0;k<labels.length;k++)inks[labels[k]].toArray(attr.array,3*k);
-    else attr.array.set(natural);
-    attr.needsUpdate=true;g.userData.tinted=ink;
-  });
+
 }
 function appearance(){
   const plain=solo||mono;
-  if(ink&&group.children.some(g=>!g.userData.tinted))paintColors();
+
   group.children.forEach((g,k)=>{
-    g.children[0].material=plain?filament:mat;
+    for(const part of g.children[0].children){
+      const {type}=part.userData;
+      part.material=plain?filament:ink?printMaterials[type]:natural[type]??mat;
+    }
     g.children[1].material=plain?filament:side;
     g.children[2].visible=!plain&&(spread||!!draft||k===active);
     g.children[2].material=k===active?ringMaterial:lineMaterial;
@@ -148,6 +170,7 @@ function appearance(){
   group.visible=!solo;floor.visible=!solo;
   $('legend').hidden=!!plain;
   $('mono').setAttribute('aria-pressed',String(!!plain));
+  $('landscapeView').setAttribute('aria-pressed',String(!ink&&!plain));
   $('ink').setAttribute('aria-pressed',String(ink&&!plain));
   $('spread').disabled=!!solo;
   $('isolate').textContent=solo?'Torna al tauler':'Previsualitza la peça';
@@ -273,7 +296,7 @@ function preview(on,reset=false){
   if(on){
     solo=tileObject(area,-1);
     solo.position.set(-area.cols*25,-area.rows*25,0);
-    solo.children[0].material=solo.children[1].material=filament;
+
     solo.children[2].visible=false;scene.add(solo);
   }
   if(reset||was!==on)pose();
@@ -385,8 +408,8 @@ canvas.onpointerup=e=>{
   if(solo||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;
   const box=canvas.getBoundingClientRect(),ray=new T.Raycaster();
   ray.setFromCamera(new T.Vector2((e.clientX-box.x)*2/box.width-1,1-(e.clientY-box.y)*2/box.height),camera);
-  const hit=ray.intersectObjects(group.children.map(obj=>obj.children[0]),false)[0];
-  if(hit)pick(hit.object.parent.userData.index);
+  const hit=ray.intersectObjects(group.children.map(obj=>obj.children[0]),true)[0];
+  if(hit)pick(hit.object.userData.index);
 };
 function updateHelp(){
   if(roadEdit){
@@ -494,8 +517,8 @@ function editPlaces(change,index=active){
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=10;b.bridges=true;b.towns={};b.roads=[];
-    for(const tile of b.tiles)tile.revision=10;
+    b.version=11;b.bridges=true;b.towns={};b.roads=[];
+    for(const tile of b.tiles)tile.revision=11;
   }
   b.scale=$('scale').value;
 });
@@ -645,7 +668,8 @@ function showInk(on){
   ink=on;mono=false;
   paintColors();if(solo)preview(false);else appearance();
 }
-$('ink').onclick=()=>showInk(!ink||mono||!!solo);
+$('ink').onclick=()=>showInk(true);
+$('landscapeView').onclick=()=>showInk(false);
 function finish(forest,colors){
   const next=finishBoard(structuredClone(data),forest,colors);
   if(data.routes)applyBasin(next,active);
@@ -708,7 +732,7 @@ $('forest').onchange=()=>finish($('forest').checked,data.colors??palette);
 $('mono').onclick=()=>{if(solo){mono=false;preview(false)}else{mono=!mono;appearance()}};
 function inspect(on){
   preview(on,true);
-  if(matchMedia('(max-width:760px)').matches)$('work').scrollIntoView({block:'start'});
+
 }
 $('isolate').onclick=()=>inspect(!solo);
 $('block').onchange=()=>inspect(true);
@@ -740,7 +764,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,10,$('newScale').value));
+  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,11,$('newScale').value));
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))
@@ -837,4 +861,14 @@ $('copyAddress').onclick=async()=>{
   }
   setTimeout(()=>button.textContent='Copia',2200);
 };
+for(const panel of document.querySelectorAll('aside>.panel')){
+  panel.addEventListener('toggle',()=>{
+    if(!panel.open)return;
+    if(panel.id==='boardPanel')mapDraw();
+    if(matchMedia('(max-width:760px),(max-height:520px)').matches){
+      const bar=panel.parentElement;
+      bar.scrollTop+=panel.getBoundingClientRect().top-bar.getBoundingClientRect().top;
+    }
+  });
+}
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);

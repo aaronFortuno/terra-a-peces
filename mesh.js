@@ -44,7 +44,7 @@ export function geometry(input,n=80,lower=0){
     positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  let {built,counts,bridges}=buildPlaces(tiles,positions,water,n,cols,stride);
+  let {built,counts,bridges,verge}=buildPlaces(tiles,positions,water,n,cols,stride);
   let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
@@ -55,7 +55,7 @@ export function geometry(input,n=80,lower=0){
   let between;
   if(tiles[0].revision>=10){
     ({positions,indices,labels,canopy,built,water,between}=refine(
-      {positions,indices,labels,canopy,built,water,margin},tiles,samples,n,cols,nx));
+      {positions,indices,labels,canopy,built,water,margin,verge},tiles,samples,n,cols,nx));
   }
   const deck=bridgeSurface(bridges,positions,nx);
   // Mantén les mateixes diagonals a la interfície entre la base i els colors.

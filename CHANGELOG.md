@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.11.0-beta.1 · Vies, boscos i vista d’impressió
+
+- Les carreteres segueixen la rasant fins als marges i els contorns dels boscos es retallen amb més precisió.
+- La vista inicial mostra les capes amb els filaments del 3MF. Pots alternar entre impressió, paisatge i STL.
+- El 3MF multicolor dels taulers nous separa els volums per tipus, encara que comparteixin filament.
+- La capçalera, la maqueta i el peu queden a la vista mentre desplegues els quatre apartats laterals.
+
 ## 0.10.0-beta.1 · Ribes i capçades
 
 - Les ribes segueixen el contorn dels rius i els estanys amb més precisió al visor i a la impressió.
