@@ -1,0 +1,49 @@
+import {noise} from './water.js';
+
+export const materials=['Terra i base','Aigua','Vegetació','Roca'];
+export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
+export const skin=.56;
+
+// Les capçades formen part del sòlid. Cada peça té una llavor pròpia i
+// conserva lliures les vores, l'aigua i els pendents més pronunciats.
+export function cover(tiles,positions,water,nx,ny,n,cols){
+  const labels=new Uint8Array(water.length);
+  const canopy=new Float32Array(water.length);
+  const stride=nx+1;
+  for(let k=0;k<water.length;k++){
+    const z=positions[k*3+2];
+    labels[k]=water[k]?1:z<5.24?0:z<13.8?2:3;
+  }
+  for(const [index,t] of tiles.entries()){
+    if(!t.forest)continue;
+    let seed=(t.seed+Math.imul(t.c+1,6971)+Math.imul(t.r+1,13781)+t.variant*1237)>>>0;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    const ox=index%cols*n,oy=Math.floor(index/cols)*n;
+    for(let i=0;i<164;i++){
+      const radius=1.38+random()*.83,limit=Math.ceil(radius*n/50);
+      if(2*limit>=n)continue;
+      const x=limit+Math.floor(random()*(n-2*limit+1)),y=limit+Math.floor(random()*(n-2*limit+1));
+      const center=(oy+y)*stride+ox+x,z=positions[center*3+2];
+      const patch=noise(3*(t.c+x/n)+t.seed%61,3*(t.r+y/n)+17);
+      const chance=random(),height=1.35+random()*1.45;
+      if(labels[center]!==2||z<5.85||z>13||canopy[center]>.1||chance>.37+.68*patch)continue;
+      let valid=true;
+      for(let j=-limit;j<=limit&&valid;j++)for(let i=-limit;i<=limit;i++){
+        const k=center+j*stride+i;
+        if(water[k]||Math.abs(positions[3*k+2]-z)>1.65){valid=false;break}
+      }
+      if(!valid)continue;
+      for(let j=-limit;j<=limit;j++)for(let i=-limit;i<=limit;i++){
+        const r=Math.hypot(i,j)*50/(n*radius);
+        if(r>=1)continue;
+        const k=center+j*stride+i;
+        const dz=height*(z>10?1-r**1.25:(1-r*r)**.74);
+        canopy[k]=Math.max(canopy[k],dz);
+      }
+    }
+  }
+  for(let k=0;k<canopy.length;k++)if(canopy[k]>0){
+    positions[3*k+2]+=canopy[k];labels[k]=2;
+  }
+  return {labels,canopy};
+}

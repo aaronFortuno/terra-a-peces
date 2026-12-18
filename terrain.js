@@ -27,7 +27,7 @@ export function available(code,d){
   return list;
 }
 export function choices(code,edges,tile){
-  if(tile?.revision===5)return tile.hydro.forms.length?tile.hydro.forms:[tile.kind];
+  if(tile?.revision>=5)return tile.hydro.forms.length?tile.hydro.forms:[tile.kind];
   if(!edges)return legacy.options(code);
   if(tile?.basin)return waterChoices(tile)??[legacy.family(code.replaceAll('3','2'))];
   if(code.includes('4'))return ['estany'];
@@ -152,7 +152,7 @@ function edge(a,b,mode,t,modern){
     a==='0'&&b==='0'?0:.27*cos(4*PI*t)+.12*cos(10*PI*t));
 }
 export function sampleFor(tile){
-  if(tile.revision===5)return landscapeSampler(tile);
+  if(tile.revision>=5)return landscapeSampler(tile);
   if(tile.basin)return basinSampler(tile);
   if(!tile.edges){
     const sample=legacy.sampler(tile);

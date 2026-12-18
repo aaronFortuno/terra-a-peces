@@ -47,7 +47,7 @@ const network={
 };
 export const waterNames={font:'Font',capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
 const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
-Object.assign(waterNames,{delta:'Delta',estuari:'Estuari'});
+Object.assign(waterNames,{delta:'Delta',estuari:'Estuari',sortida:'Sortida del mapa'});
 export function feature(tile){return tile.hydro?tile.hydro.forms[0]:tile.basin?network[key(tile)]?.[0]:undefined}
 export function courses(tile){
   if(tile.hydro)return tile.hydro.segments;
@@ -142,7 +142,7 @@ function pathBetween(a,b,via,kind,level,editable=false){
   return {a,b,pieces,length,grade};
 }
 function routedPoints(t,a,b){
-  if(t.revision===5&&t.hydro.forms.includes('delta'))return [];
+  if(t.revision>=5&&t.hydro.forms.includes('delta'))return [];
   if(t.kind==='desembocadura')return [[.24,a[1]],[.44,.48],[.64,.52]];
   if(t.kind==='meandre'||t.kind==='llacada'){
     const vertical=a[1]===0||a[1]===1,axis=vertical?1:0,cross=1-axis;
@@ -166,7 +166,7 @@ export function reaches(t){
       const path=pathBetween(a,b,routedPoints(t,a,b),t.kind,pond(t)?.[2],true);
       // L'estuari comença al tram anterior. En un meandre en llaç,
       // espera a superar el coll abans d'eixamplar la llera.
-      if(t.revision===5&&b[3]>.1)path.flareStart=t.kind==='llacada'?.82:.32;
+      if(t.revision>=5&&b[3]>.1)path.flareStart=t.kind==='llacada'?.82:.32;
       return path;
     }
     return pathBetween(a,b,controlPoints(t,a,b,i),t.kind,pond(t)?.[2]);
@@ -208,7 +208,7 @@ export function channel(t){
     for(const [x,y,h,w] of ports){
       const cross=x===0||x===1?abs(v-y):abs(u-x);
       const along=x===0||x===1?abs(u-x):abs(v-y);
-      if(along>=.12||cross>(t.revision===5?.35:.27))continue;
+      if(along>=.12||cross>(t.revision>=5?.35:.27))continue;
       const m=smooth(along/.039);
       distance=mix(cross-w,distance,m);
       z=mix(h,z,m);
@@ -225,7 +225,7 @@ export function channel(t){
         }else{distance=d;z=h}
       }
     }
-    if(t.revision===5&&t.hydro.forms.includes('delta')){
+    if(t.revision>=5&&t.hydro.forms.includes('delta')){
       // Marc local orientat de la vora d'entrada fins al mar. Els braços
       // comparteixen el mateix perfil longitudinal fins a la cota marina.
       const [x,y,h,w]=ports[0],vertical=y===0||y===1;

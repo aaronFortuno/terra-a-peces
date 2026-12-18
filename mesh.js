@@ -1,6 +1,7 @@
 import earcut from 'earcut';
 import {side} from './land.js';
 import {sampleFor} from './terrain.js';
+import {cover} from './cover.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
@@ -21,10 +22,11 @@ export function regions(data,cols,rows,groove=false){
 }
 
 // Mateixes posicions, diagonals i parets per a la impressió i el visor.
-export function geometry(input,n=80){
+export function geometry(input,n=80,lower=0){
   const {tiles=[input],cols=1,rows=1,groove=false}=input;
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
   const samples=tiles.map(sampleFor);
+  const cuts=[];
   const positions=new Float32Array(stride*(ny+1)*3),water=new Uint8Array(stride*(ny+1));
   const indices=new Uint32Array(nx*ny*6);
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
@@ -34,14 +36,20 @@ export function geometry(input,n=80){
     const mark=groove&&!(tiles[0].hydro&&wet)&&i>0&&i<nx&&j>0&&j<ny&&(!(i%n)||!(j%n));
     positions[3*k]=side*i/n;
     positions[3*k+1]=side*(ny-j)/n;
-    positions[3*k+2]=z-(mark?.3:0);
+    // El solc opcional no ha de canviar la posició dels arbres.
+    if(mark&&tiles[0].forest)cuts.push([3*k+2,z-.3]);
+    positions[3*k+2]=z-(mark&&!tiles[0].forest ? .3 : 0);
     water[k]=+wet;
   }
+  const {labels,canopy}=cover(tiles,positions,water,nx,ny,n,cols);
+  for(const [k,z] of cuts)positions[k]=z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
     indices.set(Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d))?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
   }
+  // Mantén les mateixes diagonals a la interfície entre la base i els colors.
+  if(lower)for(let k=2;k<positions.length;k+=3)positions[k]-=lower;
   const vertices=[];
   const point=(x,y,z)=>[fround(x),fround(y),fround(z)];
   const grid=(i,j)=>point(side*i/n,side*(ny-j)/n,Z(j*stride+i));
@@ -85,7 +93,7 @@ export function geometry(input,n=80){
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy};
 }
 export function mesh(tile,n=80){
   const {positions,indices,walls}=geometry(tile,n);

@@ -4,7 +4,10 @@ import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {landscape,paint,sceneType} from './landscape.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
-import {serialize,deserialize} from './composition.js';
+import {printParts} from './print-parts.js';
+import {bambuProject,plateLayout} from './bambu.js';
+import {unzipSync,strFromU8} from 'fflate';
+import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
 import {setRoutes,solve,canAdd} from './hydrology.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
@@ -211,6 +214,12 @@ function drainage(board,solidsToo){
   }
   const queue=[],seen=new Uint8Array(total);
   if(board.land){
+    for(const i of Object.keys(board.exits??{})){
+      const [x,y,h]=courses(board.tiles[i]).at(-1)[1];
+      assert(x===0||x===board.nx||y===0||y===board.ny);
+      const k=index(x,y);assert.equal(z[k],Math.fround(h));assert(wet[k]);
+      queue.push(k);seen[k]=1;
+    }
     for(let i=0;i<total;i++)if((i<width||i>=total-width||i%width===0||i%width===width-1)&&wet[i]&&z[i]===Math.fround(sea)){
       queue.push(i);seen[i]=1;
     }
@@ -330,6 +339,25 @@ const carved=paint(paint(paint(bayTile,21,0),22,0),23,0);
 const coastBoard=setRoutes(carved,[[6,12,18,19,20],[30,24,18]]);
 drainage(coastBoard,false);
 assert.throws(()=>paint(coastBoard,22,1));
+const valley=landscape('random',8,6,22,'mountains');
+valley.land.fill(2);valley.land.fill(1,16,24);solve(valley);
+const route=[[16,17,18,19,20,21,22,23],[2,10,18],[15,23]];
+for(const mode of ['valley','low']){
+  const b=setRoutes(valley,route,false,{23:{side:'est',mode}});
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.equal(b.tiles[23].kind,'sortida');
+  assert(Math.abs(b.tiles[23].hydro.bottom-(mode==='low'?4.6:5.25))<1e-6);
+  for(const i of route[0]){
+    const {top,bottom}=b.tiles[i].hydro;assert(top>bottom);
+    if(mode==='low')assert(Math.abs(top-bottom-.08)<1e-6);
+  }
+  drainage(b,false);
+}
+for(const [path,side] of [[[9,1],'nord'],[[9,8],'oest'],[[33,41],'sud'],[[6,7],'est'],[[6,7],'nord']])
+  drainage(setRoutes(valley,[path],false,{[path.at(-1)]:{side,mode:'valley'}}),false);
+assert.throws(()=>setRoutes(valley,route,false,{23:{side:'sud',mode:'low'}}));
+assert.throws(()=>setRoutes(valley,[[16,17]],false,{17:{side:'est',mode:'low'}}));
+assert.throws(()=>setRoutes(valley,route,false,{23:{side:'est',mode:'unknown'}}));
 const rectangular=landscape('random',9,7,341,'peninsula');
 assert.deepEqual(deserialize(serialize(rectangular)),rectangular);
 assert.deepEqual(rectangular,landscape('random',9,7,341,'peninsula'));
@@ -350,10 +378,62 @@ for(const part of regions(island,4,4)){
       const a=((t.r-part.r)*80+y)*(g.nx+1)+(t.c-part.c)*80+x,b=81*y+x;
       assert.equal(g.positions[3*a+2],single.positions[3*b+2]);
       assert.equal(g.water[a],single.water[b]);
+      assert.equal(g.labels[a],single.labels[b]);
+      if(g.water[a]||!x||!y||x===80||y===80)assert.equal(g.canopy[a],0);
     }
   }
 }
 check(regions(island,4,4)[0]);check(regions(rectangular,4,3,true).at(-2));
 assert.deepEqual(stl(region(original,31,1,1)),stl(original.tiles[31]));
+const old=landscape('island',8,8,1,'island',5);
+assert.deepEqual(deserialize(serialize(old)),old);
+const classic=finishBoard(newBoard('demo'),true,island.colors);
+assert.deepEqual(deserialize(serialize(classic)),classic);
+assert.throws(()=>deserialize(serialize({...island,colors:['#ffffff']})));
+let crowns=0;
+for(const t of island.tiles){
+  const g=geometry(t),bare=geometry(old.tiles[t.r*8+t.c]);
+  for(let k=0;k<g.water.length;k++){
+    if(g.canopy[k]>0)crowns++;
+    assert.equal(g.positions[3*k+2],Math.fround(bare.positions[3*k+2]+g.canopy[k]));
+  }
+}
+assert(crowns>100);
+for(const size of [1,2,4]){
+  const plates=plateLayout(island,size,size);assert.equal(plates.length,4);
+  assert(plates.every(blocks=>blocks.length===16/(size*size)));
+}
+function checkPart({vertices:v,faces:f}){
+  const count=v.length/3,edges=new Set();
+  let volume=0;
+  for(let i=0;i<f.length;i+=3){
+    for(let j=0;j<3;j++){
+      const a=f[i+j],b=f[i+(j+1)%3];
+      assert(a!==b&&a>=0&&a<count&&!edges.has(a*count+b));
+      edges.add(a*count+b);
+    }
+    const a=3*f[i],b=3*f[i+1],c=3*f[i+2];
+    volume+=((v[b]-v[a])*(v[c+1]-v[a+1])-(v[b+1]-v[a+1])*(v[c]-v[a]))*(v[a+2]+v[b+2]+v[c+2])/6;
+  }
+  for(const k of edges)assert(edges.has((k%count)*count+Math.floor(k/count)));
+  assert(volume>0);solids++;return volume;
+}
+for(const area of [region(island,18,2,2),region(island,24,2,1,true),classic.tiles[0]]){
+  const g=geometry(area);
+  let volume=0;
+  for(let i=0;i<g.indices.length;i++)volume+=g.positions[3*g.indices[i]+2]*(.625**2)/6;
+  // A cada costat de 50 mm es resta una mitja ranura trapezoïdal de la base.
+  volume-=2*((area.cols??1)+(area.rows??1))*6*(6.6+12)/2*2.6;
+  const printed=Array.from(printParts(area),checkPart).reduce((a,b)=>a+b,0);
+  assert(Math.abs(volume-printed)<.01,'volum multicolor');
+}
+const small=landscape('random',4,4,91,'continent');
+const zip=unzipSync(new Uint8Array(await (await bambuProject(small,2,2)).arrayBuffer()));
+assert.deepEqual(deserialize(strFromU8(zip['Metadata/composicio.json'])),small);
+const config=strFromU8(zip['Metadata/model_settings.config']);
+assert.equal(config.match(/<model_instance>/g).length,4);
+assert.equal(config.match(/<plate>/g).length,1);
+assert.deepEqual(JSON.parse(strFromU8(zip['Metadata/project_settings.config'])).filament_colour,small.colors);
+assert.equal(strFromU8(zip['3D/3dmodel.model']).match(/<item objectid=/g).length,4);
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

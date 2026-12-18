@@ -1,6 +1,7 @@
 import {sea} from './land.js';
 import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
+import {palette} from './cover.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
 export const limits=[4,12];
@@ -41,12 +42,13 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=6){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
-  const board={version:5,preset,nx,ny,seed,style,routes:[]};
+  const board={version,preset,nx,ny,seed,style,routes:[]};
+  if(version===6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -57,7 +59,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed'){
     board.routes=example();
     Object.assign(kinds,{1:'cascada',7:'estanyol',8:'embassament',15:'llacada',16:'meandre',18:'estanyol'});
   }else board.land=generate(board);
-  board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:5,edges:[],
+  board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:version,edges:[],
     variant:1+((i*7+seed)%15),kind:kinds[i]}));
   solve(board);
   return board;
@@ -65,7 +67,14 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed'){
 
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
-  const b=landscape(preset,nx,ny,seed,style);
+  const b=landscape(preset,nx,ny,seed,style,raw.version);
+  if(raw.version===6){
+    const {forest,colors,exits}=raw;
+    if(typeof forest!=='boolean'||!Array.isArray(colors)||colors.length!==4||
+      !colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||
+      !exits||typeof exits!=='object'||Array.isArray(exits))throw Error('Acabats o sortides invàlids');
+    Object.assign(b,{forest,colors,exits});
+  }
   if(nx!==b.nx||ny!==b.ny||seed!==b.seed||style!==b.style||preset!==b.preset||
      !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
      !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');

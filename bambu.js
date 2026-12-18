@@ -1,0 +1,116 @@
+/*! Adaptació de src/export.js de Relleu Obert
+MIT License
+
+Copyright (c) 2026 Relleu Obert contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+import {Zip,ZipDeflate,strToU8} from 'fflate';
+import {regions} from './mesh.js';
+import {printParts} from './print-parts.js';
+import {serialize} from './composition.js';
+import {palette,materials} from './cover.js';
+const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+function writeMesh(xml,part,id,index){
+  xml.push(`<object id="${id}" name="${esc(part.name)}" type="model" pid="1" pindex="${index}"><mesh><vertices>`);
+  for(let i=0;i<part.vertices.length;i+=3)
+    xml.push(`<vertex x="${part.vertices[i].toFixed(6)}" y="${part.vertices[i+1].toFixed(6)}" z="${part.vertices[i+2].toFixed(6)}"/>`);
+  xml.push('</vertices><triangles>');
+  for(let i=0;i<part.faces.length;i+=3)
+    xml.push(`<triangle v1="${part.faces[i]}" v2="${part.faces[i+1]}" v3="${part.faces[i+2]}"/>`);
+  xml.push('</triangles></mesh></object>');
+}
+const bambuPart=(part,id,extruder)=>`<part id="${id}" subtype="normal_part"><metadata key="name" value="${esc(part.name)}"/><metadata key="extruder" value="${extruder}"/><metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/></part>`;
+
+
+const headers={'[Content_Types].xml':strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/octet-stream"/><Default Extension="json" ContentType="application/json"/></Types>'),'_rels/.rels':strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')};
+const bed=256,pitch=bed*1.2;
+const code=t=>String.fromCharCode(65+t.c)+(t.r+1);
+
+// Fins a 4 × 4 cel·les per placa. Un bloc és un objecte amb diverses parts.
+// Els blocs independents comparteixen placa amb 4 mm de separació.
+export function plateLayout(board,cols,rows,groove=false){
+  const groups=new Map(),across=Math.floor(4/cols)*cols,down=Math.floor(4/rows)*rows;
+  for(const area of regions(board,cols,rows,groove)){
+    const col=Math.floor(area.c/across),row=Math.floor(area.r/down);
+    const key=col+','+row;
+    if(!groups.has(key))groups.set(key,[]);
+    const x=(area.c%across)*50+4*((area.c%across)/cols);
+    const y=(area.r%down)*50+4*((area.r%down)/rows);
+    groups.get(key).push({area,x,y,name:code(area.tiles[0])+(area.tiles.length>1?'-'+code(area.tiles.at(-1)):'')});
+  }
+  const plates=Array.from(groups.values()),columns=Math.ceil(Math.sqrt(plates.length));
+  plates.forEach((blocks,i)=>{
+    const width=Math.max(...blocks.map(b=>b.x+b.area.cols*50)),height=Math.max(...blocks.map(b=>b.y+b.area.rows*50));
+    for(const block of blocks){
+      block.x+=i%columns*pitch+(bed-width)/2;
+      block.y=-Math.floor(i/columns)*pitch+(bed+height)/2-block.y-block.area.rows*50;
+    }
+  });
+  return plates;
+}
+
+// Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
+export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{}){
+  const plates=plateLayout(board,cols,rows,groove),colors=board.colors??palette;
+  const chunks=[],zip=new Zip((err,bytes)=>{if(err)throw err;chunks.push(bytes)});
+  function entry(name){
+    const stream=new ZipDeflate(name,{level:3});
+    zip.add(stream);return stream;
+  }
+  const put=(name,bytes)=>entry(name).push(bytes,true);
+  for(const [name,bytes] of Object.entries(headers))put(name,bytes);
+  put('Metadata/composicio.json',strToU8(serialize(board)));
+  put('Metadata/project_settings.config',strToU8(JSON.stringify({printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())})));
+  const stream=entry('3D/3dmodel.model');
+  let lines=[];
+  const flush=()=>{stream.push(strToU8(lines.join('\n')+'\n'),false);lines=[]};
+  const xml={push(...rows){lines.push(...rows);if(lines.length>=2048)flush()}};
+  xml.push('<?xml version="1.0" encoding="UTF-8"?>','<model unit="millimeter" xml:lang="ca" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">',
+    '<metadata name="Title">Terra a peces</metadata>','<metadata name="Application">BambuStudio-02.00.00.00</metadata>','<metadata name="BambuStudio:3mfVersion">1</metadata>','<metadata name="Designer">Terra a peces</metadata>',
+    '<resources><basematerials id="1">');
+  colors.forEach((c,i)=>xml.push('<base name="'+materials[i]+'" displaycolor="'+c+'FF"/>'));
+  xml.push('</basematerials>');
+  const objects=[],settings=[],build=[];
+  let next=2,instance=1;
+  for(const [i,blocks] of plates.entries()){
+    const instances=[];
+    for(const [j,{area,x,y,name}] of blocks.entries()){
+      await onProgress(i+1,plates.length,j+1,blocks.length);
+      const ids=[],parts=[];
+      for(const part of printParts(area)){
+        const id=next++;
+        writeMesh(xml,part,id,part.id);
+        parts.push(bambuPart(part,id,part.id+1));ids.push(id);
+      }
+      const assembly=next++;
+      xml.push('<object id="'+assembly+'" name="'+name+'" type="model"><components>');
+      for(const id of ids)xml.push('<component objectid="'+id+'"/>');
+      xml.push('</components></object>');
+      build.push('<item objectid="'+assembly+'" transform="1 0 0 0 1 0 0 0 1 '+x.toFixed(6)+' '+y.toFixed(6)+' 0" printable="1"/>');
+      objects.push('<object id="'+assembly+'"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="1"/>'+parts.join('')+'</object>');
+      instances.push('<model_instance><metadata key="object_id" value="'+assembly+'"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="'+(instance++)+'"/></model_instance>');
+    }
+    settings.push('<plate><metadata key="plater_id" value="'+(i+1)+'"/><metadata key="plater_name" value="'+blocks[0].name+'"/><metadata key="locked" value="false"/>'+instances.join('')+'</plate>');
+  }
+  xml.push('</resources><build>',...build,'</build></model>');flush();stream.push(new Uint8Array(),true);
+  put('Metadata/model_settings.config',strToU8(['<?xml version="1.0" encoding="UTF-8"?>','<config>',...objects,...settings,'</config>'].join('\n')));
+  zip.end();
+  return new Blob(chunks,{type:'model/3mf'});
+}

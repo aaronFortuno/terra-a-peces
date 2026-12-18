@@ -53,6 +53,11 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #batch p{margin:0}#batch .pair select{min-height:34px;padding:4px 8px}
 #work:has(+aside #paintBar:not([hidden])) canvas{cursor:crosshair}
 #mapBox{width:100%}#touchGrid button{min-width:0}
+#exitTools{display:grid;gap:8px}#exitTools select{padding:5px}
+#paints{margin:10px 0;gap:6px}#paints label{display:flex;align-items:center;gap:6px}
+#paints input{cursor:pointer;width:35px;height:32px;padding:2px;background:#fffef9;border:1px solid var(--line);border-radius:6px}
+#paints input::-webkit-color-swatch{border:0;border-radius:3px}
+#finish{display:grid;gap:5px}#finish .quiet{font-size:13px}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
@@ -66,7 +71,7 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 <label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
 <p>Amb la mateixa mida, paisatge i llavor pots repetir el tauler inicial.</p>
 <div class="row"><button type="button" id="cancel">Cancel·la</button><button class="primary">Genera el tauler</button></div></form></dialog>
-<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button><button id="mono" aria-pressed="false">Vista STL</button></div><span id="seedInfo"></span></section>
+<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button><button id="mono" aria-pressed="false">Vista STL</button><button id="ink" aria-pressed="false">Vista 3MF</button></div><span id="seedInfo"></span></section>
 <div id="scene" aria-label="Maqueta tridimensional"></div>
 <div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
 <aside>
@@ -77,11 +82,20 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
   <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option></select><button id="finishPaint" class="primary">Fet</button></div>
   <div class="row" id="riverActions"><button class="primary" id="drawRiver">Nou riu</button><button id="tributary">Afegeix afluent</button><button class="quiet" id="undoRiver" disabled>Desfés</button></div>
   <div class="row" id="riverDraft" hidden><strong id="drawing"></strong><button id="backRiver">Torna un pas</button><button class="quiet" id="cancelRiver">Cancel·la</button></div>
+  <div id="exitTools" hidden>
+    <div class="pair"><label>Vora de sortida<select id="sideOut"></select></label><label>Perfil del riu<select id="gradeOut"><option value="valley">Cota de la vall</option><option value="low">Curs baix</option></select></label></div>
+    <button class="primary" id="exitRiver">Acaba fora del mapa</button>
+  </div>
 </div>
 <div id="mapBox"><canvas id="map" aria-label="Tria una peça al tauler"></canvas><div id="touchGrid" role="group" aria-label="Peces de la conca" hidden></div></div><p id="help" role="status"></p></div>
 <div class="field"><label for="type">Formes que hi encaixen</label><select id="type"></select><div class="row between arrows"><button id="prev" aria-label="Variant anterior">←</button><span id="count"></span><button id="next" aria-label="Variant següent">→</button></div><p id="note">Canvia la forma interior sense modificar les vores compartides.</p></div>
 <details class="field" id="edgePanel"><summary>Perfils dels costats</summary><div id="edges" class="edges"></div><p>Canviar un costat també modifica la peça veïna. Els perfils disponibles depenen dels dos vèrtexs.</p></details>
 <button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button>
+<div class="field" id="finish">
+  <div class="row between"><h2>Materials i vegetació</h2><button class="quiet" id="resetColors">Colors inicials</button></div>
+  <div id="paints" class="pair"></div>
+  <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
+</div>
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
@@ -89,6 +103,8 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 <button id="one" class="primary">Descarrega la peça · STL</button><div id="batch"><h2>Imprimeix tot el tauler</h2>
 <div class="pair"><label>Amplada del bloc<select id="batchX"></select></label><label>Fondària del bloc<select id="batchY"></select></label></div>
 <p id="batchInfo" role="status"></p><label id="batchMarkRow" hidden><input type="checkbox" id="batchMark"> Marca les divisions amb un solc</label>
+<button id="threeMF" class="primary" aria-live="polite"></button>
+<p>Quatre filaments · plaques de 256 × 256 mm. Revisa l’espai de purga al laminador.</p>
 <button id="all">Tauler per peces · ZIP</button><p>Un STL monocrom per bloc i la composició en JSON.</p></div></div>
 </aside></main>
 <footer><span>Un projecte d’<a href="https://ortogra.fi/">ortogra.fi</a></span><a href="https://github.com/aaronFortuno/terra-a-peces">Codi i guia del taller</a></footer>

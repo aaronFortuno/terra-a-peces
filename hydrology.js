@@ -3,6 +3,15 @@ import {sea,family} from './land.js';
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
 export const example=()=>[[0,1,7,8,14,15,16,17],[18,19,13,14]];
 export const coast=(i,b)=>b?.land?b.land[i]===0:i%6===5;
+const vectors={nord:[0,-1],est:[1,0],sud:[0,1],oest:[-1,0]};
+export function exitSides(board,i){
+  if(!board.land?.[i])return [];
+  const {nx,ny}=board;
+  return Object.keys(vectors).filter(key=>{
+    const [dx,dy]=vectors[key],x=i%nx+dx,y=Math.floor(i/nx)+dy;
+    return x<0||y<0||x>=nx||y>=ny;
+  });
+}
 export const adjacent=(a,b,nx=6)=>Math.abs(a%nx-b%nx)+Math.abs(Math.floor(a/nx)-Math.floor(b/nx))===1;
 function ocean(board){
   const {nx,ny,land}=board,open=new Set();
@@ -34,8 +43,10 @@ function topology(board){
   if(!Array.isArray(routes)||(!land&&!routes.length)||routes.length>(land?.length??20))throw Error('Conca invàlida');
   const used=[],nodes=new Map();
   for(const path of routes){
-    if(!Array.isArray(path)||path.length>(land?.length??21)||!finished(used,path,board))throw Error('Traçat incomplet');
-    const branch=!coast(path.at(-1),board);
+    if(!Array.isArray(path)||path.length<2||path.length>(land?.length??21))throw Error('Traçat incomplet');
+    const last=path.at(-1),outside=board.exits?.[last]&&!nodes.has(last);
+    if(!outside&&!finished(used,path,board))throw Error('Traçat incomplet');
+    const branch=!outside&&!coast(last,board);
     const prefix=[];
     for(const i of path){
       if(!canAdd(used,prefix,i,board,branch,open))throw Error('Tram invàlid');
@@ -48,6 +59,12 @@ function topology(board){
       prefix.push(i);
     }
     used.push(path);
+  }
+  for(const [key,exit] of Object.entries(board.exits??{})){
+    const n=nodes.get(+key);
+    if(!n||String(n.i)!==key||n.next||!exitSides(board,n.i).includes(exit?.side)||
+      !['valley','low'].includes(exit.mode))throw Error('Sortida fora del mapa invàlida');
+    n.exit=exit;
   }
   return nodes;
 }
@@ -76,17 +93,24 @@ export function solve(board){
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
+    if(board.version===6)t.forest=board.forest;
     t.hydro={forms:n?forms(n):[],segments:[]};
     if(land&&!n){t.kind=['mar','plana','serralada','cim'][land[i]];continue}
     if(!n){t.kind=family(t.code.replaceAll('3','2'));continue}
-    if(land&&!n.next)t.hydro.forms.push('delta','estuari');
+    if(n.exit)t.hydro.forms=['sortida'];
+    else if(land&&!n.next)t.hydro.forms.push('delta','estuari');
     if(!t.hydro.forms.includes(t.kind))t.kind=t.hydro.forms[0];
     n.weight=!n.next?0:t.kind==='cascada'?3.4:
       land?[0,.65,1.45,2][land[i]]:[.8,1.3,1.55,.72,.48][t.c];
   }
-  // Rang des del mar. Cap afluent pot alterar la cota del punt on desemboca.
+  // Resolem aigües amunt des de la cota de cada sortida. Si el recorregut
+  // supera el sostre de la maqueta, comprimim tot el desnivell de la conca.
   function rank(n,base,root){
     n.root=root;
+    if(root.exit){
+      const low=root.exit.mode==='low';
+      n.weight=board.tiles[n.i].kind==='cascada'?3.4:low ? .08 : [0,.32,1.3,2.1][land[n.i]];
+    }
     n.rank=base+n.weight;
     root.high=Math.max(root.high,n.rank);
     n.count=0;n.steps=0;
@@ -95,11 +119,21 @@ export function solve(board){
     }
     if(!n.count)n.count=1;
   }
-  for(const n of nodes.values())if(!n.next)rank(n,0,{high:0});
-  const level=n=>Math.round((sea+.55+n.rank*Math.min(3,16.55/n.root.high))*100)/100;
+  for(const n of nodes.values())if(!n.next){
+    const floor=n.exit?(n.exit.mode==='low'?sea+.2:[0,5.25,10,14.5][land[n.i]]):sea+.55;
+    rank(n,0,{high:0,exit:n.exit,floor});
+  }
+  const level=n=>{
+    const {exit,floor,high}=n.root;
+    return Math.round((floor+n.rank*Math.min(exit?1:3,(21.5-floor)/high))*100)/100;
+  };
   for(const n of nodes.values()){
     n.top=level(n);
-    n.bottom=n.next?level(n.next):sea;
+    n.bottom=n.next?level(n.next):n.exit?n.root.floor:sea;
+    if(n.exit){
+      const [dx,dy]=vectors[n.exit.side];
+      n.port=[cx(n.i,nx)+dx/2,cy(n.i,nx)+dy/2,n.bottom,width(n)];
+    }
     if(n.next){
       n.port=port(n,nx);
       if(land&&board.tiles[n.next.i].kind==='estuari')n.port[3]=.145;
@@ -122,7 +156,7 @@ export function solve(board){
     if(pondSizes[t.kind])h.pool=[.5,.5,mid,...pondSizes[t.kind]];
     if(starts.length===1&&!h.pool)h.segments=[[starts[0],end]];
     else h.segments=[...starts.map(a=>[a,center]),[center,end]];
-    if(n.next)anchors.push([x,y,mid]);
+    if(n.next||n.exit)anchors.push([x,y,mid]);
   }
   // El terreny acompanya la llera fins i tot quan el curs torna cap a l'oest.
   for(const t of board.tiles){
@@ -135,9 +169,10 @@ export function solve(board){
   }
 }
 
-export function setRoutes(board,routes,fresh=false){
+export function setRoutes(board,routes,fresh=false,exits=board.exits){
   const next=structuredClone(board);
-  next.version=board.land?5:4;next.routes=structuredClone(routes);
+  next.version=board.land?board.version:4;next.routes=structuredClone(routes);
+  if(exits)next.exits=structuredClone(exits);
   for(const t of next.tiles){
     t.basin=true;t.revision=next.version;
     if(fresh)delete t.kind;

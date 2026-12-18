@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.5
+## Què es pot combinar a la beta 0.6
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,14 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Sortides de vall i acabats · v6
+
+Una conca pot sortir per qualsevol costat exterior d’una peça de terra. A les cantonades es desa el costat escollit. El perfil de vall acaba a 5,25, 10 o 14,5 mm segons la classe de terreny de l’última peça. El perfil de curs baix acaba a 4,60 mm. El càlcul remunta la xarxa des de la sortida, amb una cota comuna als afluents i un límit de 21,5 mm a les capçaleres. Les proves remunten també la malla mostrejada des de cadascuna de les quatre vores.
+
+Les capçades es generen a partir de la llavor, la posició i la variant. Les vores i els punts d’aigua es mantenen lliures. Els taulers clàssics v1–v4 poden afegir els acabats opcionals v1. Els taulers v5 mantenen la forma i passen a v6 en afegir un acabat o una sortida lateral.
+
+El 3MF reparteix cada bloc entre un nucli i una cobertura de 0,56 mm. Cada volum té assignat un sol filament. Les proves comproven les arestes orientades dels sòlids, el volum en relació amb l’STL i la distribució de plaques. A la vista de preparació de Bambu Studio s’han comprovat les quatre plaques i els quatre colors de l’illa en blocs. Queda pendent revisar l’avís d’objectes aïllats al laminat i fer una prova física.
 
 ## Paisatges editables i conques independents · v5
 
@@ -70,7 +78,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
-4. **Colors.** Separar aigua, terra, vegetació i roca en volums tancats per a 3MF. Fer servir l’estany elevat per comprovar que l’aigua no depèn del nivell del mar. Després, arbres, nuclis urbans i vies amb punts d’unió entre peces.
+4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Explorar altres formes d’arbre, nuclis urbans i vies amb punts d’unió entre peces.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
 
 Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.
