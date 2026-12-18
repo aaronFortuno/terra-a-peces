@@ -1,6 +1,15 @@
-# Terra a peces · Beta 0.13
+# Terra a peces · Beta 0.14
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
+
+## Construeix un paisatge amb peces intercanviables
+
+A **Tauler i territori**, activa **Peces modulars** abans d’imprimir. La costa, la plana i la muntanya comparteixen perfils de vora. L’interior de cada peça conserva el seu propi relleu. Canviar aquest ajust modifica la geometria. Conserva el JSON i imprimeix en blocs d’**1 × 1**. Amb l’opció desactivada es conserva el paisatge natural.
+
+1. Obre **Comprova encaixos** i selecciona B4 a l’illa. En l’opció de quatre costats, gira D7 90° en sentit horari per posar-la a B4 i B4 270° per posar-la a D7. **Prova al visor** permet comparar el resultat i tornar a l’original. La prova és temporal i les descàrregues conserven la disposició de partida.
+2. Per inventar un altre mapa, tria només un costat. A l’est de B4 pots col·locar C4 tal com està o F5 girada 180°. Aquí es comprova únicament la unió entre aquestes dues peces. Per completar un buit cal que coincideixin totes les vores que toquen les veïnes.
+3. Prova **Converteix** amb tres illes al rectangle A1–D2. Canvia les meitats de les illes mantenint les connexions amb la costa de fora de la regió.
+4. Descarrega la **guia d’encaixos** del tauler. Escriu el codi de cada peça i una fletxa cap al nord sota la base. Ajunta costats amb el mateix número, signes oposats si n’hi ha i, per als rius, una sortida amb una entrada. Els números són propis de cada guia.
 
 ## Escull l’escala
 
@@ -103,7 +112,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v13. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v13. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v14. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v14. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.

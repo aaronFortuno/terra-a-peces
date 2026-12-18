@@ -1,5 +1,6 @@
 import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
+import {connections} from './modular.js';
 import {sea,family} from './land.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
@@ -151,6 +152,11 @@ export function solve(board){
     }
     if(n.next){
       n.port=port(n,nx);
+      if(board.modular){
+        n.port[0]=(cx(n.i,nx)+cx(n.next.i,nx))/2;
+        n.port[1]=(cy(n.i,nx)+cy(n.next.i,nx))/2;
+        n.port[3]=n.bottom>=10 ? .018:n.bottom>=6 ? .027:.034;
+      }
       if(land&&board.tiles[n.next.i].kind==='estuari')n.port[3]=.145;
     }
   }
@@ -180,6 +186,8 @@ export function solve(board){
       t.hydro.near=[];
       for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++)
         t.hydro.near.push(land[Math.min(board.ny-1,Math.max(0,y))*nx+Math.min(nx-1,Math.max(0,x))]);
+      if(board.modular)t.rim=connections(t);
+      else delete t.rim;
     }
   }
 }

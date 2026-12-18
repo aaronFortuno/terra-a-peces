@@ -15,6 +15,7 @@ import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
 import {setRoutes,solve,canAdd} from './hydrology.js';
+import {edgeCodes,fits,rimOf,optionsFor} from './fits.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
 let comparisons=0,solids=0;
@@ -794,6 +795,52 @@ for(const kind of ['pair','trio','plain','range']){
     }
     assert.equal(islands,kind==='pair'?2:3);
     check(area);
+  }
+}
+const legacy13=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',13,'regional').tiles)legacy13.update(stl(t));
+assert.equal(legacy13.digest('hex'),'4bee63dd28becf86eb6b415644bd787c3e749d0b4822a50679eee69113752f15');
+for(const scale of Object.keys(scales)){
+  const b=landscape('island',8,8,1,'mixed',14,scale);
+  b.modular=true;solve(b);
+  for(const scope of [b,convertZone(b,box,'trio')]){
+    assert.deepEqual(deserialize(serialize(scope)),scope);
+    const bridgeIds=[];
+    const rims=scope.tiles.map((t,i)=>{
+      const g=geometry(t);
+      if(g.bridges.length)bridgeIds.push(i);
+      return rimOf(g,t);
+    }),codes=edgeCodes(rims);
+    const included=i=>scope===b?b.land[i]>0:i%8<4&&i<16;
+    let pairs=0;
+    for(const [i,t] of scope.tiles.entries()){
+      for(const [d,j] of [[1,t.c===7?-1:i+1],[2,i+8]])if(rims[j]){
+        assert(fits(rims[i],rims[j],0,d),scale+' · unió '+i+' / '+j);
+        assert.equal(parseInt(codes[i][d]),parseInt(codes[j][(d+2)%4]));
+      }
+      if(!included(i))continue;
+      const options=optionsFor(rims,i);
+      for(const [j,turns] of options.entries())if(j>i&&included(j)&&turns.length){
+        pairs++;
+        for(const turn of turns)assert(fits(rims[j],rims[i],(4-turn)%4));
+      }
+    }
+    assert(pairs>=(scope===b?11:7));
+    if(scope===b){
+      assert(optionsFor(rims,25)[51].includes(1));
+      assert.deepEqual(bridgeIds,[25,37,51]);
+      assert(optionsFor(rims,25,1)[37].includes(2));
+      const reverse=rims[37].map(edge=>({...edge,flow:edge.flow==='in'?'out':'in'}));
+      assert(!fits(rims[25],reverse,2,1));
+      checkNetwork(b);
+    }else{
+      assert(optionsFor(rims,0)[1].includes(2));
+      assert.deepEqual(convertZone(scope,box,'original'),b);
+    }
+    for(const i of scope===b?[25,51]:[0,1]){
+      check(scope.tiles[i]);
+      for(const part of printParts(scope.tiles[i],defaults(8)))checkPart(part);
+    }
   }
 }
 const noCrowns=geometry({...current.tiles[25],forest:false});

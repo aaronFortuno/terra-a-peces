@@ -54,7 +54,7 @@ const vectors=[[0,-1],[1,0],[0,1],[-1,0]];
 function port(d,n,t,z,wet){
   const [dx,dy]=vectors[d],horizontal=!!dy;
   const phase=t.seed+17*(t.c+(dx===1))+31*(t.r+(dy===1));
-  const preferred=.5+.16*Math.sin(phase*7.37);
+  const preferred=t.rim?(t.rim.edges[d].river===null ? .5:.23):.5+.16*Math.sin(phase*7.37);
   let best=Infinity,point;
   for(let i=Math.ceil(.2*n);i<=.8*n;i++){
     const x=horizontal?i:(1+dx)*n/2,y=horizontal?(1+dy)*n/2:i;
@@ -84,14 +84,23 @@ function junction(n,z,wet,ports,t){
       // Si hi ha diverses rasants possibles, preferim un pas curt i franc
       // a resseguir la riba o travessar el mateix revolt diverses vegades.
       if(t?.revision>=9&&t.hydro.segments.length){
+        const plans=[];
         for(const [p,port] of ports.entries()){
           const curve=arm(t,n,p,port,[x,y,h]);
-          let dry=6;
+          let dry=6,crossed=false;
           for(let j=1;j<n;j++){
             const [u,v]=curve(j/n),k=Math.round(v)*(n+1)+Math.round(u);
             if(!wet[k]){dry++;continue}
             cost+=.036+(dry>=5?2.5:0);
+            crossed=true;
             dry=0;
+          }
+          if(crossed&&t.rim&&t.bridges){
+            // Amb els ports fixos cal avaluar també si a les dues ribes
+            // del gir hi cabran els estreps, amb la mateixa cerca del pont.
+            const steps=Math.max(16,Math.ceil(Math.hypot(port[0]-x,port[1]-y)*2));
+            const samples=Array.from({length:steps+1},(_,j)=>curve(j/steps));
+            if(crossings(samples,n,wet,z,scales[t.scale].road/2,plans).length)cost+=20;
           }
         }
       }

@@ -188,6 +188,17 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #localOptions summary{font-size:13px}
 #localOptions label{display:block;margin:6px 0}
 #detailInfo:empty{display:none}
+#joinTools,#matchBar{display:grid;gap:7px}
+#joinTools{border-top:1px solid var(--line);padding-top:10px}
+#joinTools label{display:flex;align-items:center;gap:5px;font-weight:600}
+#matchBar select{padding:7px;width:100%;min-width:0}
+#matchBar p,#joinTools p{font-size:13px;margin:0}
+#matchBar .row strong{font-size:15px}
+#matchHint{line-height:1.4}
+#matchCount{font-weight:600}
+#matchBar>div{min-width:0}
+#matchBar{grid-template-columns:minmax(0,1fr)}
+#fitChange{font-size:12px}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
@@ -208,10 +219,29 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <aside aria-label="Configuració del tauler">
 <div class="selection"><span id="id" aria-label="Peça seleccionada">B1</span><h1 id="name">Badia</h1></div>
 <details class="panel" name="sidebar" id="boardPanel" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Tauler i territori</summary><div class="panel-content">
-<div id="scalePanel" hidden><label for="scale">Escala de cada peça</label><select id="scale"></select><p id="extent"></p></div>
+<div id="scalePanel" hidden><label for="scale">Escala de cada peça</label><select id="scale"></select><p id="extent"></p>
+  <div id="joinTools" hidden>
+    <label><input type="checkbox" id="modular"> Peces modulars</label>
+    <p id="joinText">Unifica les vores per poder combinar les peces impreses.</p>
+    <button id="matches">Comprova encaixos</button>
+  </div>
+</div>
 
 <div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="basinTools" hidden>
+  <div id="matchBar" hidden>
+    <div class="row between"><strong id="matchTitle">Encaixos</strong><button class="quiet" id="matchClose">Fet</button></div>
+    <select id="matchSide" aria-label="Tipus d’encaix">
+      <option value="-1">Intercanvi · quatre costats</option>
+      <option value="0">Veïna al nord ↑</option><option value="1">Veïna a l’est →</option>
+      <option value="2">Veïna al sud ↓</option><option value="3">Veïna a l’oest ←</option>
+    </select>
+    <p id="matchCount" role="status"></p>
+    <select id="matchPiece" aria-label="Peça compatible i gir horari"></select>
+    <p id="matchHint"></p>
+    <div class="row between"><button id="matchTry" class="primary">Prova al visor</button><button id="fitChange" class="quiet">Busca un exemple</button></div>
+    <button id="matchSheet">Descarrega la guia d’encaixos</button>
+  </div>
   <div class="row between" id="coastTools" hidden><button id="paint">Edita la costa i el relleu</button><button class="quiet" id="resizeBoard" hidden>Nou tauler</button></div>
   <div id="places" hidden>
     <button id="zoneTool">Converteix una regió</button>

@@ -5,6 +5,7 @@ import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
 import {landform} from './biomes.js';
 import {zoneHeight} from './zones.js';
+import {modularGround} from './modular.js';
 import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
@@ -46,7 +47,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=13,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=14,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -57,6 +58,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=9)board.bridges=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=13)board.zones=[];
+  if(version>=14)board.modular=false;
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -109,6 +111,10 @@ export function restoreLandscape(raw){
   }
   b.land=land;b.routes=routes;
   if(raw.version>=13)b.zones=raw.zones;
+  if(raw.version>=14){
+    if(typeof raw.modular!=='boolean')throw Error('Encaix invàlid');
+    b.modular=raw.modular;
+  }
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
@@ -176,7 +182,8 @@ export function landscapeSampler(t){
       const silt=smooth((reach-s)/.1)*smooth((spread-Math.abs(offset))/.08)*smooth((s+.38)/.3);
       z=Math.max(z,sea+silt*(.83+.24*noise(l*13,s*12)));
     }
-    if(t.zone)z=zoneHeight(t,x,y,z);
+    if(t.zone&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
+    if(t.rim)z=modularGround(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
 }

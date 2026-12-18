@@ -1,4 +1,5 @@
 import {sea} from './land.js';
+import {connections} from './modular.js';
 import {noise,rock} from './water.js';
 
 export const zoneTypes={pair:'Arxipèlag de 2 illes',trio:'Arxipèlag de 3 illes',plain:'Plana',range:'Serralada'};
@@ -20,6 +21,7 @@ export function syncZones(b){
     if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>b.nx||y+h>b.ny||
        typeof kind!=='string'||!Object.hasOwn(zoneTypes,kind))throw Error('Regió fora del tauler.');
     if((kind==='pair'||kind==='trio')&&Math.max(w,h)<2)throw Error('Per a un arxipèlag tria almenys dues peces contigües.');
+    if(b.modular&&kind==='trio'&&w*h<3)throw Error('Tres illes modulars necessiten almenys tres peces.');
     for(const [i,t] of b.tiles.entries())if(contains(region,t)){
       if(network.has(i))throw Error('La selecció inclou un riu, una via o una població. Tria una zona lliure.');
       if(t.zone)throw Error('Hi ha una altra regió. Tria-la sencera per canviar-la.');
@@ -35,6 +37,7 @@ export function convertZone(board,rect,kind){
     if(next.zones.length===board.zones.length)throw Error('Tria una regió sencera per recuperar el terreny.');
   }else next.zones.push({...rect,kind});
   syncZones(next);
+  if(next.modular)for(const t of next.tiles)t.rim=connections(t);
   return next;
 }
 

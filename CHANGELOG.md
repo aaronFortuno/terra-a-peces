@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.14.0-beta.1 · Peces intercanviables
+
+- Activa «Peces modulars» per compartir perfils de costa, plana i muntanya. El mode natural conserva el paisatge anterior.
+- «Comprova encaixos» identifica intercanvis complets i veïnes possibles per costat. Prova les peces girades al visor sense modificar el tauler.
+- Els arxipèlags modulars combinen meitats d’illa que es poden tornar a aparellar. Imprimeix en peces individuals per jugar-hi.
+- Descarrega la guia d’encaixos per muntar el tauler sense ordinador. Cada costat té un codi de perfil i, als rius, el sentit del corrent.
+
 ## 0.13.0-beta.1 · Metròpolis i regions
 
 - Els nuclis s’organitzen en carrers i illes segons l’escala i el pendent. Prova la metròpoli de G4 a l’illa.

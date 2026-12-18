@@ -59,11 +59,13 @@ function localCrowns(x,y,z,patch){
   return peak;
 }
 export function woodland(t,u,v,z){
+  const margin=t.rim?Math.min(u,v,1-u,1-v):1;
+  if(!margin)return 0;
   const x=t.c+u+t.seed%157,y=t.r+v+(t.seed>>>8)%127;
   const {frequency,spacing,height}=landscapesByScale[t.scale];
   const a=x*frequency,b=y*frequency;
   const patch=noise(a*.57,b*.57)+.56*noise(b*1.43,a*1.43)+.28*noise(a*3,b*3);
-  const density=smooth((z-5.45)/1.2)*smooth((16+1.65*patch-z)/4)*smooth((patch+.29)/.58);
+  const density=smooth((z-5.45)/1.2)*smooth((16+1.65*patch-z)/4)*smooth((patch+.29)/.58)*smooth(margin/.038);
   if(density<.13)return 0;
   if(!t.forest)return -1;
   const X=50*x/spacing,Y=50*y/spacing;

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.13
+## Què es pot combinar a la beta 0.14
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Perfils compartits i girs · v14
+
+- L’opció modular d’Illa, Conca i Aleatori comparteix cotes als vèrtexs i perfils reversibles als costats. Les boques dels rius tenen cota, amplada i sentit. A l’arxipèlag es poden combinar meitats d’illa.
+- El comparador llegeix la malla refinada de cada peça. Comprova els quatre girs, incloses les vores d’aigua i de carretera. Es pot provar una substitució o una unió lateral i descarregar els codis del tauler. La prova al visor conserva la composició original.
+- A l’illa 8 × 8, llavor 1, hi ha 11 parelles intercanviables entre les 29 peces de terra. A la regió de tres illes A1–D2 hi ha 7 parelles entre les 8 peces. S’obtenen 576 i 48 disposicions respectivament, inclosa l’original, si es conserva el perfil de cada posició i es compta cada permutació una sola vegada. Les unions amb connexions singulars poden tenir una única solució.
 
 ## Metròpolis i regions · v13
 
@@ -131,7 +137,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
-3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
+3. **Variació i intercanvi.** Fer un inventari de peces de diversos taulers, validar buits amb diverses veïnes simultàniament i conservar les disposicions lliures. Explorar codis en relleu sota les bases.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
 
