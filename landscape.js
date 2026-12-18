@@ -45,7 +45,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=9,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=10,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);

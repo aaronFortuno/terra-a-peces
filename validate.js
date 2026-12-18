@@ -565,6 +565,56 @@ for(const scale of ['local','regional','continental']){
   const basin=landscape('basin',6,4,1,'continent',9,scale);
   checkNetwork(basin);drainage(basin,false);
 }
+// La v9 ha de conservar fins i tot les diagonals i les parets dels STL.
+const local9=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',9,'local').tiles)local9.update(stl(t));
+assert.equal(local9.digest('hex'),'1c68f05542b51f28214e70a44b1ec2a91ee3fb83bcb01d68e9a8da2cbe6f7ae0');
+
+// Compara també els punts nous de les ribes i les capçades entre peces
+// generades per separat. Els quatre costats segueixen el sentit horari.
+function refinedBorder(g,d){
+  const points=[],p=g.positions;
+  for(let i=0;i<g.labels.length;i++){
+    const x=p[3*i],y=p[3*i+1];
+    if((d%2?x:y)!==(d<2?50:0))continue;
+    points.push([d%2?y:x,p[3*i+2],g.labels[i],g.water[i]]);
+  }
+  return points.sort(([a],[b])=>d===1||d===2?b-a:a-b);
+}
+for(const scale of Object.keys(scales)){
+  const b=landscape('island',8,8,1,'mixed',10,scale);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const borders=b.tiles.map(t=>{
+    const g=geometry(t),p=g.positions;
+    for(let i=0;i<g.indices.length;i+=3){
+      const a=g.indices[i]*3,b=g.indices[i+1]*3,c=g.indices[i+2]*3;
+      assert((p[b]-p[a])*(p[c+1]-p[a+1])>(p[c]-p[a])*(p[b+1]-p[a+1]),'triangle invertit');
+    }
+    return [0,1,2,3].map(d=>refinedBorder(g,d));
+  });
+  let shores=0,crowns=0;
+  for(const [i,t] of b.tiles.entries())for(const d of [1,2]){
+    if(d===1?t.c===7:t.r===7)continue;
+    const edge=borders[i][d];
+    assert.deepEqual(edge,borders[i+(d===1?1:8)][(d+2)%4].reverse());
+    for(let j=1;j<edge.length;j++){
+      const [x,z,label,wet]=edge[j],[prev,h,,w]=edge[j-1];
+      if(wet!==w){
+        assert(Math.abs(x-prev)<.051&&z===h,'franja estreta al nivell de l’aigua');
+        shores++;
+      }
+      if(label===4&&x%.625!==0)crowns++;
+    }
+  }
+  assert(shores>0);assert.equal(crowns>0,scale==='local');
+  if(scale==='local'){
+    checkNetwork(b);drainage(b,false);
+    for(const area of [b.tiles[25],b.tiles[37],b.tiles[51],region(b,25,2,1)]){
+      check(area);
+      for(const part of printParts(area,defaults(8)))checkPart(part);
+    }
+  }
+}
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);

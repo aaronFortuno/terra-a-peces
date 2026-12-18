@@ -4,6 +4,7 @@ import {side} from './land.js';
 import {sampleFor} from './terrain.js';
 import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
+import {refine} from './refine.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
@@ -29,8 +30,8 @@ export function geometry(input,n=80,lower=0){
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
   const samples=tiles.map(sampleFor);
   const cuts=[];
-  const positions=new Float32Array(stride*(ny+1)*3),water=new Uint8Array(stride*(ny+1));
-  const indices=new Uint32Array(nx*ny*6);
+  let positions=new Float32Array(stride*(ny+1)*3),water=new Uint8Array(stride*(ny+1));
+  let indices=new Uint32Array(nx*ny*6);
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
     const c=Math.min(cols-1,Math.floor(i/n)),r=Math.min(rows-1,Math.floor(j/n));
     const [z,wet]=samples[r*cols+c]((i-c*n)/n,(j-r*n)/n);
@@ -43,13 +44,18 @@ export function geometry(input,n=80,lower=0){
     positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  const {built,counts,bridges}=buildPlaces(tiles,positions,water,n,cols,stride);
-  const {labels,canopy}=cover(tiles,positions,water,nx,ny,n,cols,built);
+  let {built,counts,bridges}=buildPlaces(tiles,positions,water,n,cols,stride);
+  let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
     indices.set(Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d))?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
+  }
+  let between;
+  if(tiles[0].revision>=10){
+    ({positions,indices,labels,canopy,built,water,between}=refine(
+      {positions,indices,labels,canopy,built,water,margin},tiles,samples,n,cols,nx));
   }
   const deck=bridgeSurface(bridges,positions,nx);
   // Mantén les mateixes diagonals a la interfície entre la base i els colors.
@@ -70,9 +76,12 @@ export function geometry(input,n=80,lower=0){
     }
     tri(middle[1],middle[2],middle[3]);tri(middle[1],middle[3],middle[4]);
     const lower=[middle[0],middle[1],middle[4],middle[5]];
+    const rim=[];
     const upper=Array.from({length:n+1},(_,i)=>{
       const [x,y]=turn(i*side/n,0);
-      return grid(Math.round(x*n/side),ny-Math.round(y*n/side));
+      const col=Math.round(x*n/side),row=ny-Math.round(y*n/side);
+      rim.push(row*stride+col);
+      return grid(col,row);
     });
     if(!tiles[0].edges&&tiles.length===1){
       // Reprodueix l'ordre de triangles dels STL del pilot.
@@ -80,14 +89,22 @@ export function geometry(input,n=80,lower=0){
       for(let i=0;i<loop.length;i++)tri(hub,loop[i],loop[(i+1)%loop.length]);
     }else{
       // Paret vertical de tires curtes fins a la cota comuna, fins i tot en cingles.
-      const chain=upper.map((_,i)=>point(...turn(i*side/n,0),3.4));
+      const chain=[point(...turn(0,0),3.4)];
       for(let i=0;i<n;i++){
-        tri(chain[i],chain[i+1],upper[i]);
-        tri(upper[i],chain[i+1],upper[i+1]);
+        let last=upper[i];
+        const inserted=between?.(rim[i],rim[i+1]);
+        for(let j=0;j<=(inserted?.length??0);j++){
+          const k=inserted?.[j];
+          const next=k===undefined?upper[i+1]:point(positions[3*k],positions[3*k+1],Z(k));
+          const foot=point(next[0],next[1],3.4);
+          tri(chain.at(-1),foot,last);tri(last,foot,next);
+          chain.push(foot);last=next;
+        }
       }
       let a=0,b=0;
-      while(a<3||b<n){
-        if(b===n||a<3&&[21.7,28.3,50][a]<=(b+1)*side/n){
+      const end=chain.length-1,axis=d%2;
+      while(a<3||b<end){
+        if(b===end||a<3&&[21.7,28.3,50][a]<=(end===n?(b+1)*side/n:Math.abs(chain[b+1][axis]-chain[0][axis]))){
           tri(lower[a],lower[a+1],chain[b]);a++;
         }else{
           tri(lower[a],chain[b+1],chain[b]);b++;
@@ -106,9 +123,9 @@ export function surface({positions,indices,deck}){
   xyz.set(positions);xyz.set(deck.vertices,positions.length);
   const faces=new Uint32Array(indices.length-6*deck.contacts.size+deck.faces.length);
   let k=0;
-  for(let i=0;i<indices.length;i+=6){
-    if(deck.contacts.has(i/6))continue;
-    for(let j=0;j<6;j++)faces[k++]=indices[i+j];
+  for(let i=0;i<indices.length;i+=3){
+    if(deck.contacts.has(Math.floor(i/6)))continue;
+    for(let j=0;j<3;j++)faces[k++]=indices[i+j];
   }
   faces.set(deck.faces,k);
   return {positions:xyz,indices:faces};

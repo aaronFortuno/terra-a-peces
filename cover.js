@@ -6,11 +6,25 @@ export const materials=['Terra i base','Aigua','Vegetació','Roca'];
 export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
 export const skin=.56;
 
+// A la vora d'una peça només compten les mostres de la mateixa aresta,
+// disponibles també quan imprimim la veïna per separat.
+function clearance(k,i,j,n,stride,water,built){
+  const sx=i===0||i===n?0:1,sy=j===0||j===n?0:1;
+  let factor=1;
+  for(let y=-sy;y<=sy;y++)for(let x=-sx;x<=sx;x++){
+    const p=k+y*stride+x;
+    if(built[p]||water[p])factor=Math.min(factor,x&&y?.48:.12);
+  }
+  return factor;
+}
+
 // Les capçades formen part del sòlid. Cada peça té una llavor pròpia i
 // conserva lliures les vores, l'aigua i els pendents més pronunciats.
 export function cover(tiles,positions,water,nx,ny,n,cols,built){
   const labels=new Uint8Array(water.length);
   const canopy=new Float32Array(water.length);
+  const margin=tiles[0].revision>=10&&tiles[0].scale==='local'&&tiles[0].forest?
+    new Float32Array(water.length):null;
   const stride=nx+1;
   for(let k=0;k<water.length;k++){
     const z=positions[k*3+2];
@@ -23,7 +37,8 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
         const k=(oy*n+j)*stride+ox*n+i;
         if(water[k]||built[k])continue;
         const z=positions[3*k+2],h=woodland(t,i/n,j/n,z);
-        canopy[k]=Math.max(0,h);
+        if(margin)margin[k]=clearance(k,i,j,n,stride,water,built);
+        canopy[k]=Math.max(0,h)*(margin?margin[k]:1);
         labels[k]=h?4:z<5.35?0:z<13.8?2:z>21+noise(t.c+i/n,t.r+j/n)?7:3;
       }
       continue;
@@ -59,5 +74,5 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
   for(let k=0;k<canopy.length;k++)if(canopy[k]>0){
     positions[3*k+2]+=canopy[k];labels[k]=tiles[0].revision>=9?4:2;
   }
-  return {labels,canopy};
+  return {labels,canopy,margin};
 }

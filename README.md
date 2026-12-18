@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.9
+# Terra a peces · Beta 0.10
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -15,6 +15,8 @@ El taller s’obre a **Illa**. A dalt del tauler pots canviar l’escala horitzo
 Prova de seleccionar C4 a l’illa i canvia l’escala sense moure la càmera. Observa com entra l’afluent, com canvia la vall i on es distingeixen les capçades. Es conserven les peces, els rius i les connexions que has dibuixat. Les formes interiors es tornen a generar. Si ja n’has imprès una part, mantén l’escala del tauler original per conservar l’encaix.
 
 L’escala permet treballar les distàncies al mapa. Les alçades, les amplades de rius i carreteres i la mida dels edificis són convencions visuals per facilitar la lectura i la impressió. Per exemple, una via de 2 mm a escala regional representa un símbol. Mesura les distàncies entre pobles, evita deduir l’amplada real de la calçada. Els tres taulers clàssics Costa, Riu i Alta muntanya conserven l’editor de vèrtexs.
+
+Per comparar les ribes, obre una **Illa** nova de 8 × 8 a escala **Local** i mira la confluència de C4 i el bosc al costat del pont de B4. A partir de la v10, el visor, l’STL i el 3MF afegeixen detall als marges de l’aigua. A escala local també es refinen les capçades i s’abaixa la vegetació a tocar de les vies. Si obres un JSON antic es conserva la malla de la seva versió.
 
 ## Connecta poblacions
 
@@ -59,7 +61,7 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Recuperar una composició
 
-**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v9 i pots afegir-hi vies i poblacions. Els taulers v7 i v8 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
+**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v10 i pots afegir-hi vies i poblacions. Els taulers v7, v8 i v9 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Materials i vegetació
 
@@ -87,9 +89,9 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v9. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v9. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v10. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v10. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
-- `mesh.js` construeix els sòlids i escriu STL binari.
+- `refine.js` subdivideix les ribes i les capçades. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
 - `places.js` defineix les escales de treball i calcula les connexions, les rasants i els nuclis urbans.
 - `cover.js` genera els boscos i els materials. `print-parts.js` separa la base i els colors. `bambu.js` adapta l’exportador de Relleu Obert i empaqueta les plaques.

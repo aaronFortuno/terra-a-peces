@@ -91,7 +91,7 @@ function core({positions,indices,walls,nx,ny},id){
   const v=Array.from(positions),f=Array.from(indices),border=new Map();
   for(let i=0;i<positions.length;i+=3){
     const k=i/3;
-    if(k<nx+1||k>=ny*(nx+1)||k%(nx+1)===0||k%(nx+1)===nx)
+    if(v[i]===0||v[i+1]===0||v[i]===positions[nx*3]||v[i+1]===positions[1])
       border.set([v[i],v[i+1],v[i+2]].join(),k);
   }
   for(let i=0;i<walls.length;i+=3){

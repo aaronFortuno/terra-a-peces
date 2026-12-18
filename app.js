@@ -111,7 +111,7 @@ function tileObject(tile,index){
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,water,positions,labels,built,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,natural:colors.slice(),nx,cols:nx/80,rows:ny/80};
   const path=[];
-  for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>water.length-1-i],[ny,i=>(ny-i)*(nx+1)]]){
+  for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
       const a=f(i)*3;
       path.push(new T.Vector3(positions[a],positions[a+1],positions[a+2]+.08));
@@ -494,8 +494,8 @@ function editPlaces(change,index=active){
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=9;b.bridges=true;b.towns={};b.roads=[];
-    for(const tile of b.tiles)tile.revision=9;
+    b.version=10;b.bridges=true;b.towns={};b.roads=[];
+    for(const tile of b.tiles)tile.revision=10;
   }
   b.scale=$('scale').value;
 });
@@ -740,7 +740,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,9,$('newScale').value));
+  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,10,$('newScale').value));
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))

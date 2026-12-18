@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.10.0-beta.1 · Ribes i capçades
+
+- Les ribes segueixen el contorn dels rius i els estanys amb més precisió al visor i a la impressió.
+- A escala local, les capçades tenen perfils arrodonits o cònics i més detall entre els arbres.
+
 ## 0.9.0-beta.1 · Paisatges a escala i filaments
 
 - L’escala canvia la forma de les carenes, l’amplada de les valls i el detall dels boscos.

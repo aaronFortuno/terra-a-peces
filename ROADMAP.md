@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.9
+## Què es pot combinar a la beta 0.10
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Ribes i capçades · v10
+
+Quan els dos extrems d’una aresta corresponen a terra i aigua, el generador localitza la riba per bisecció i hi afegeix dos punts a la mateixa cota. El canvi de filament queda entre aquests punts. Un braç d’aigua que no arribi a cap mostra de la malla inicial encara pot quedar fora del model.
+
+A escala local, les capçades es tornen a mostrejar a mig pas de malla. Els mateixos punts s’incorporen a la paret lateral de la peça. Les proves comparen totes les unions de l’illa de 8 × 8 en les tres escales i conserven una empremta dels STL locals de la v9. Queda pendent comprovar al laminador els braços més estrets i la separació de les capçades.
 
 ## Escala del paisatge i filaments · v9
 
