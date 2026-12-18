@@ -1,4 +1,5 @@
 import * as legacy from './land.js';
+import {example,solve} from './hydrology.js';
 import {basinRows,basinSampler,channel,waterNames,waterChoices,rock} from './water.js';
 const {sea,codeAt}=legacy;
 const {sin,cos,hypot,PI,abs}=Math;
@@ -42,8 +43,8 @@ export function refresh(data){
   const changed=[];
   data.tiles.forEach((t,i)=>{
     const code=codeAt(data.grid,t.c,t.r);
-    if(data.version===3){
-      t.revision=3;
+    if(data.version>=3){
+      t.revision=data.version;
       if(data.preset==='basin')t.basin=true;
     }
     const edges=data.version>=2?keys(t.c,t.r).map((key,d)=>{
@@ -53,13 +54,15 @@ export function refresh(data){
     if(t.code===code&&String(t.edges)===String(edges))return;
     t.code=code;
     if(edges)t.edges=edges;
+    if(data.version===4)return;
     const list=choices(code,edges,t);
     if(!list.includes(t.kind))t.kind=list[0];
     changed.push(i);
   });
+  if(data.version===4){solve(data);return data.tiles.map((_,i)=>i)}
   return changed;
 }
-export function newBoard(preset='demo',seed=1,version=3){
+export function newBoard(preset='demo',seed=1,version=preset==='basin'?4:3){
   const large=preset==='island'||preset==='random';
   let state=seed;
   const roll=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
@@ -88,6 +91,7 @@ export function newBoard(preset='demo',seed=1,version=3){
   }
   const grid=rows.map(s=>s.split('')),nx=grid[0].length-1,ny=grid.length-1,tiles=[];
   const data={version,preset,seed,grid,nx,ny,tiles,edges};
+  if(version===4)data.routes=example();
   if(preset==='random'){
     // Tria un sol perfil per costat i conserva'l per a totes dues peces.
     for(let r=0;r<=ny;r++)for(let c=0;c<=nx;c++){
@@ -103,6 +107,9 @@ export function newBoard(preset='demo',seed=1,version=3){
   for(let r=0;r<ny;r++)for(let c=0;c<nx;c++){
     const variant=preset==='random'?1+Math.floor(roll()*15):1+(r*7+c*3)%15;
     tiles.push({c,r,variant});
+  }
+  if(version===4){
+    for(const [i,kind] of [[1,'cascada'],[7,'estanyol'],[8,'embassament'],[15,'llacada'],[16,'meandre'],[18,'estanyol']])tiles[i].kind=kind;
   }
   refresh(data);
   const demo=legacy.board();

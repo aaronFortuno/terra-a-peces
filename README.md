@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.3
+# Terra a peces · Beta 0.4
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -15,7 +15,14 @@ A **Illa**, construeix una serralada, tres badies i un arxipèlag al nord-est. P
 
 Amb **Edita els vèrtexs**, tria una cota i aplica-la als punts del mapa. **Perfils dels costats** canvia el relleu entre els dos extrems d’una vora i actualitza la peça adjacent. Si canvies un vèrtex, els perfils que deixen de ser compatibles tornen a la forma natural. Consulta la [llista de cotes i connexions](ROADMAP.md).
 
-A **Conca** els passos entre peces són fixos per mantenir el descens. Tria una peça per consultar les cotes en mil·límetres des de la base. Pots canviar les variants, substituir l’estany de B2 o l’embassament de C2 per un tram de riu i comparar les tres formes del curs a D3 i E3. El meandre en llaç s’inspira en revolts com el de Flix. El paisatge és inventat.
+## Dibuixa una conca
+
+1. A **Conca**, prem **Nou riu**. Toca una peça de terra al visor o al mapa lateral. Segueix els punts taronges per costats consecutius. Quan arribis al mar, a la columna F, el nou riu substituirà la xarxa anterior. Si t’encalles, fes servir **Torna un pas**. **Cancel·la** o Esc conserva el tauler anterior.
+2. Amb **Afegeix afluent**, comença en una peça lliure i acaba sobre un curs existent. Pots fer afluents d’afluents. A la confluència, observa l’amplada del riu i compara les cotes d’entrada i de sortida.
+3. Selecciona una peça i tria **Formes que hi encaixen**. Pots començar amb una font o un estany, afegir una cascada en un tram intermedi o provar un embassament a la confluència. Entre costats oposats també pots fer un meandre en llaç com el de Flix.
+4. **Desfés** recupera fins a 20 canvis de la conca durant la sessió. Per retirar un afluent, selecciona una de les seves peces abans de la confluència. Si també rep afluents, treu-los primer.
+
+El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça, comprova les unions abans de combinar-la amb una altra versió. **Desa tauler** conserva el traçat i les variants per reimprimir-los.
 
 ## Recuperar una composició
 
@@ -35,7 +42,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els taulers v2 i v3 i els perfils compartits. `water.js` genera els cursos, les làmines d’aigua i la superfície contínua de la conca.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula la xarxa de la conca v4. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `mesh.js` construeix els sòlids i escriu STL binari.
 - `composition.js` gestiona el format de recuperació.
 - `template.html` i `app.js` contenen la interfície i el visor.

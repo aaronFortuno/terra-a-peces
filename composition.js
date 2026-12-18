@@ -4,15 +4,15 @@ import {basinRows} from './water.js';
 
 const format = 'terra-a-peces';
 export function serialize(data) {
-  return JSON.stringify({format, version: 1, side, ...data}, null, 2);
+  return JSON.stringify({format, version: 1, side, ...data}, (k,v)=>k==='hydro'?undefined:v, 2);
 }
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
   // El pilot desava la mateixa graella sense capçalera dins del ZIP.
   const legacy = raw && !('format' in raw) && !('version' in raw) && !('side' in raw);
-  const versioned=raw.version===2||raw.version===3;
-  const basin=raw.version===3&&raw.preset==='basin';
+  const basin=(raw.version===3||raw.version===4)&&raw.preset==='basin';
+  const versioned=raw.version===2||raw.version===3||basin;
   if (!legacy && (raw.format !== format || (!versioned&&raw.version!==1) || raw.side !== side))
     throw new Error('Versió de tauler incompatible.');
   const {nx, ny, grid, tiles} = raw;
@@ -37,6 +37,7 @@ export function deserialize(text) {
     if(basin&&(grid.some((row,i)=>row.join('')!==basinRows[i])||Object.keys(edges).length))
       throw new Error('Conca incompatible.');
     Object.assign(data,{version:raw.version,preset,seed,edges:{...edges}});
+    if(raw.version===4)data.routes=raw.routes;
     for(const key of Object.keys(edges)){
       const match=/^([hv])([0-8]),([0-8])$/.exec(key);
       if(!match||+match[2]>=nx+(match[1]==='v')||+match[3]>=ny+(match[1]==='h'))throw new Error('Vora invàlida.');
@@ -53,5 +54,6 @@ export function deserialize(text) {
 // Compara els camps canònics, independentment de l'ordre de les claus del JSON.
 export function sameBoard(a,b){
   return a.version===b.version&&a.preset===b.preset&&a.seed===b.seed&&a.tiles.length===b.tiles.length&&
+    JSON.stringify(a.routes)===JSON.stringify(b.routes)&&
     a.tiles.every((t,i)=>['code','kind','variant','edges'].every(key=>String(t[key])===String(b.tiles[i][key])));
 }

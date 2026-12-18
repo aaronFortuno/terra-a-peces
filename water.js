@@ -45,13 +45,15 @@ const network={
   E3:['meandre',['loop','delta']],
   F3:['desembocadura',['delta','sea']]
 };
-export const waterNames={capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
+export const waterNames={font:'Font',capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
 const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
-export function feature(tile){return tile.basin?network[key(tile)]?.[0]:undefined}
+export function feature(tile){return tile.hydro?tile.hydro.forms[0]:tile.basin?network[key(tile)]?.[0]:undefined}
 export function courses(tile){
+  if(tile.hydro)return tile.hydro.segments;
   return tile.basin?(network[key(tile)]?.slice(1)??[]).map(([a,b])=>[nodes[a],nodes[b]]):[];
 }
 export function pond(tile){
+  if(tile.hydro)return tile.hydro.pool;
   switch(tile.kind){
     case 'capcalera':return [.39,.45,21.5,.28,.24];
     case 'estanyol':return tile.r===1?[.49,.53,15.5,.21,.17]:[.39,.54,17.6,.2,.16];
@@ -59,6 +61,7 @@ export function pond(tile){
   }
 }
 export function waterChoices(tile){
+  if(tile.hydro)return tile.hydro.forms.length?tile.hydro.forms:null;
   const kind=feature(tile);
   if(kind==='llacada'||kind==='meandre')return [kind,'riu',kind==='llacada'?'meandre':'llacada'];
   if(kind==='embassament'||kind==='estanyol'&&tile.r===1)return [kind,'riu'];
@@ -110,7 +113,7 @@ function stub([x,y,z]){
   const slope=z===5.45?0:hash(Math.round(100*z),22)*.48;
   return [x+dx+dy*slope,y+dy+dx*slope];
 }
-function pathBetween(a,b,via,kind,level){
+function pathBetween(a,b,via,kind,level,editable=false){
   const pts=rounded([a.slice(0,2),stub(a),...via,stub(b),b.slice(0,2)]);
   const pieces=[];
   let length=0;
@@ -122,6 +125,12 @@ function pathBetween(a,b,via,kind,level){
   }
   function grade(t){
     if(kind==='cascada')return mix(a[2],b[2],.14*smooth(t)+.86*smooth((t-.43)/.105));
+    if(editable){
+      // Làmina plana al centre de l'estany o al nus de la confluència.
+      const flat=level===undefined?.22:.74;
+      if(a[0]===.5&&a[1]===.5)return mix(a[2],b[2],smooth((t-flat)/(1-flat)));
+      if(b[0]===.5&&b[1]===.5)return mix(a[2],b[2],smooth(t/(1-flat)));
+    }
     if(level!==undefined){
       if(a[2]===level)return mix(level,b[2],smooth((t-.54)/.46));
       const start=kind==='embassament'?.25:.27,end=kind==='embassament'?.8:.78;
@@ -131,10 +140,27 @@ function pathBetween(a,b,via,kind,level){
   }
   return {a,b,pieces,length,grade};
 }
+function routedPoints(t,a,b){
+  if(t.kind==='desembocadura')return [[.24,a[1]],[.44,.48],[.64,.52]];
+  if(t.kind==='meandre'||t.kind==='llacada'){
+    const vertical=a[1]===0||a[1]===1,axis=vertical?1:0,cross=1-axis;
+    return bends(t.kind,t.variant,a[cross],b[cross]).map(([s,y])=>{
+      const x=a[axis]===1?1-s:s;
+      return vertical?[y,x]:[x,y];
+    });
+  }
+  const j=hash(t.variant,17),k=hash(4,t.variant);
+  if(t.hydro.segments.length>1||t.hydro.forms.includes('font')){
+    return [[(a[0]+b[0])/2+j*.04,(a[1]+b[1])/2+k*.04]];
+  }
+  return [[.5+(a[0]-.5)*.49+.08*j,.5+(a[1]-.5)*.49+.08*k],
+    [.5-.14*j,.5-.14*k],[.5+(b[0]-.5)*.53+.06*j,.5+(b[1]-.5)*.53+.06*k]];
+}
 export function reaches(t){
   if(t.basin)return courses(t).map(([from,to],i)=>{
     const local=([x,y,z,w])=>[x-t.c,y-t.r,z,w];
     const a=local(from),b=local(to);
+    if(t.hydro)return pathBetween(a,b,routedPoints(t,a,b),t.kind,pond(t)?.[2],true);
     return pathBetween(a,b,controlPoints(t,a,b,i),t.kind,pond(t)?.[2]);
   });
   const ends=[[.5,0],[1,.5],[.5,1],[0,.5]].filter((_,i)=>t.edges[i]==='riu');
@@ -183,8 +209,14 @@ export function channel(t){
       const [x,y,h,rx,ry]=lake;
       const d=(hypot((u-x)/rx,(v-y)/ry)-1+.21*noise(u*8+t.variant,v*8)+.11*noise(u*17,v*17))*ry;
       if(d<=0)return [h,true];
-      if(d<distance){distance=d;z=h}
+      if(d<distance){
+        if(t.hydro){
+          const influence=smooth(margin/.12);
+          distance=mix(distance,d,influence);z=mix(z,h,influence);
+        }else{distance=d;z=h}
+      }
     }
+    if(t.hydro&&margin===0&&bank===0)return [max(base,sea),base<=sea];
     if(distance<=0)return [z,true];
     if(!t.basin){
       const value=mix(base,mix(z,base,smooth(distance/.077)),bank);
@@ -211,8 +243,21 @@ export function basinSampler(tile){
     const basin=23-3.63*x+2.6*abs(y-2.25);
     const plains=9.9-.83*x+.34*abs(y-2.5);
     const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+tile.variant,v*4);
-    const z=mix(basin+3.1*h+3.8*ridge+1.5*local,plains+.43*h+.24*local,low)
+    let z=mix(basin+3.1*h+3.8*ridge+1.5*local,plains+.43*h+.24*local,low)
         -smooth((x-5.22-offset)/.48)*4;
+    if(tile.hydro&&x<5.35){
+      let sum=0,weight=0;
+      for(const [a,b,height] of tile.hydro.anchors){
+        const w=max(0,1-((x-a)**2+(y-b)**2)/2.25)**3;
+        sum+=w*height;weight+=w;
+      }
+      if(weight){
+        const bed=sum/weight;
+        const relief=mix(.65,3.8,smooth((bed-5)/14));
+        const target=bed+relief*(1+.48*h+.38*ridge+.25*local);
+        z=mix(z,target,smooth(weight*2.7)*smooth((5.35-x)/.6));
+      }
+    }
     return flow?flow(u,v,z):[max(sea,z),z<=sea];
   };
 }

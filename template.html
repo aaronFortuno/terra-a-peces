@@ -31,6 +31,20 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 @media(max-width:1100px){header{padding:12px;gap:10px}.switch button{font-size:13px;padding:5px 8px}.brand{font-size:24px;gap:6px}.brand svg{width:30px}.files{width:auto}aside{padding:15px}}
 @media(max-width:980px){header{justify-content:center}.switch{order:3}section,.foot{padding:10px}.tools button{font-size:12px;padding:6px}.foot .row{gap:8px}}
 @media(max-width:760px){#work{position:relative;height:auto;min-height:360px}.switch{justify-content:center;width:100%;flex-wrap:wrap}.switch button{padding:5px 8px}.brand{width:100%;justify-content:center}header{gap:7px}#scene{min-height:255px}.tools{justify-content:center;width:100%}.tools button{min-height:34px}.foot{justify-content:center}aside{max-width:500px;margin:auto;padding:18px}}
+#basinTools{display:grid;gap:8px;margin-top:8px}
+#basinTools .row{flex-wrap:wrap;gap:6px}
+#basinTools button{font-size:13px;min-height:34px;padding:5px 9px}
+#basinTools .quiet{padding:0 2px;min-height:24px}
+#riverActions button:not(.quiet){flex:auto}
+#help{min-height:2em}
+#mapBox{position:relative}
+#touchGrid{position:absolute;inset:12px;display:grid;grid-template-columns:repeat(6,1fr)}
+#touchGrid button{min-height:0;padding:0;border:0;border-radius:0;background:transparent}
+#touchGrid button:hover,#touchGrid button:focus-visible{outline:2px solid #fff;outline-offset:-3px;background:#ffffff20}
+#mapBox{max-width:330px;margin:8px auto}#map{margin:0}
+#riverDraft{justify-content:space-between}
+#riverDraft strong{font-size:13px}
+@media(max-width:385px){.switch{display:grid;grid-template-columns:repeat(3,1fr)}.switch button{padding:5px 2px}}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
@@ -45,9 +59,15 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 <div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
 <aside>
 <div><div class="row between"><span class="eyebrow">Peça seleccionada</span><span id="id">B1</span></div><h1 id="name">Badia</h1></div>
-<div><div class="row between"><h2>Tauler</h2><label><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div><canvas id="map" aria-label="Tria una peça al tauler"></canvas><p id="help"></p></div>
+<div><div class="row between"><h2>Tauler</h2><label><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
+<div id="basinTools" hidden>
+  <div class="row" id="riverActions"><button class="primary" id="drawRiver">Nou riu</button><button id="tributary">Afegeix afluent</button><button class="quiet" id="undoRiver" disabled>Desfés</button></div>
+  <div class="row" id="riverDraft" hidden><strong id="drawing"></strong><button id="backRiver">Torna un pas</button><button class="quiet" id="cancelRiver">Cancel·la</button></div>
+</div>
+<div id="mapBox"><canvas id="map" aria-label="Tria una peça al tauler"></canvas><div id="touchGrid" role="group" aria-label="Peces de la conca" hidden></div></div><p id="help" role="status"></p></div>
 <div class="field"><label for="type">Formes que hi encaixen</label><select id="type"></select><div class="row between arrows"><button id="prev" aria-label="Variant anterior">←</button><span id="count"></span><button id="next" aria-label="Variant següent">→</button></div><p id="note">Canvia la forma interior sense modificar les vores compartides.</p></div>
 <details class="field" id="edgePanel"><summary>Perfils dels costats</summary><div id="edges" class="edges"></div><p>Canviar un costat també modifica la peça veïna. Els perfils disponibles depenen dels dos vèrtexs.</p></details>
+<button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button>
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>

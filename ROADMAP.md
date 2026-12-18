@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.3
+## Què es pot combinar a la beta 0.4
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -30,7 +30,17 @@ Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers
 
 ## Conca de muntanya a mar
 
-El tauler de 6 × 4 té un relleu continu en coordenades globals. Aquí la posició, la cota, la direcció i l’amplada del riu es comparteixen a cada pas entre peces. Les vores depenen del lloc que ocupen al tauler. Les variants d’una posició es poden substituir entre si. Els vèrtexs i els passos es mantenen fixos.
+La conca editable v4 ocupa 6 × 4 peces. Els traçats comencen en una peça de terra i avancen per costats contigus. El curs principal acaba en una de les quatre peces de costa de la columna F. Cada afluent acaba a la primera peça d’un curs existent. D’aquesta manera cada tram té una única sortida i no es formen cicles. Les bifurcacions aigües avall, els deltes i les desembocadures múltiples queden pendents.
+
+El càlcul arrenca al mar, a 4,4 mm de la base. Reserva 0,55 mm per a la desembocadura, reparteix el desnivell restant segons el recorregut més llarg ponderat i limita la capçalera a 21,5 mm. Els trams de cascada concentren el desnivell en una distància curta. Els estanys i embassaments mantenen plana la làmina d’aigua. L’embassament encara no incorpora una presa. L’amplada creix amb la longitud del curs i el nombre de capçaleres que hi aboquen aigua.
+
+Les dues peces de cada pas comparteixen posició, cota i amplada. Els canvis de traçat o de salt poden afectar altres peces i el relleu veí. El solc opcional dels blocs s’interromp a l’aigua. El JSON v4 desa els camins ordenats, els tipus i les variants. El motor torna a calcular les cotes en obrir-lo.
+
+Les proves digitals comparen les vores i els materials i remunten la malla des del mar, sense baixar ni travessar terra, fins a tots els passos, confluències i capçaleres. Inclouen xarxes amb girs cap a l’oest, confluències de tres braços i afluents d’afluents. Aquesta comprovació acredita continuïtat geomètrica. No simula el comportament de l’aigua real sobre una impressió.
+
+### Referència dels JSON v3
+
+La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un curs o afegir-hi un afluent la converteix a v4. Es pot desfer la conversió durant la sessió.
 
 | Peça | Accident | Cotes de l’aigua des de la base, en mm |
 | --- | --- | --- |
@@ -43,11 +53,9 @@ El tauler de 6 × 4 té un relleu continu en coordenades globals. Aquí la posic
 | D3 i E3 | Meandres | 7,65 → 6,55 → 4,95 |
 | F3 | Desembocadura | 4,95 → 4,4 |
 
-El traçat i les cotes estan dissenyats amb finalitat didàctica. L’embassament representa la làmina d’aigua sense modelar la presa. La prova digital recorre la malla des del mar en sentit invers i comprova que es pugui arribar als 14 punts de control sense baixar de cota. També compara les vores i els materials, comprova els plans d’aigua i valida els 24 sòlids. El solc decoratiu dels blocs múltiples es deixa desactivat durant aquesta comprovació.
-
 ## Properes famílies i proves
 
-1. **Aigua i costa.** Permetre construir altres conques editant la xarxa i calcular les cotes compatibles aigües amunt i avall. Afegir fonts, aiguamolls, deltes, estuaris, istmes, penínsules, fiords i cordons litorals.
+1. **Aigua i costa.** Fer editable la línia de costa i permetre diverses sortides. Afegir aiguamolls, deltes, estuaris, istmes, penínsules, fiords i cordons litorals.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
 4. **Colors.** Separar aigua, terra, vegetació i roca en volums tancats per a 3MF. Fer servir l’estany elevat per comprovar que l’aigua no depèn del nivell del mar. Després, arbres, nuclis urbans i vies amb punts d’unió entre peces.

@@ -5,6 +5,7 @@ import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
+import {setRoutes,solve,canAdd} from './hydrology.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
 let comparisons=0,solids=0;
@@ -179,7 +180,7 @@ function drainage(board,solidsToo){
       const local=j*81+i,k=(t.r*80+j)*width+t.c*80+i;
       const h=g.positions[3*local+2];
       if(z[k]){
-        assert.equal(h,z[k],'salt a la vora');
+        assert.equal(h,z[k],'salt a la vora '+[t.kind,t.c,t.r,i,j]);
         assert.equal(g.water[local],wet[k],'canvi de material a la vora');
         comparisons++;
       }
@@ -189,7 +190,7 @@ function drainage(board,solidsToo){
       assert.equal(path.grade(0),path.a[2]);
       assert(Math.abs(path.grade(1)-path.b[2])<1e-10);
       for(let i=1;i<=200;i++)assert(path.grade(i/200)<=path.grade((i-1)/200));
-      if(t.kind==='cascada')assert(path.grade(.43)-path.grade(.535)>4);
+      if(t.kind==='cascada')assert(path.grade(.43)-path.grade(.535)>.85*(path.a[2]-path.b[2]));
     }
     const pool=pond(t);
     if(pool){
@@ -207,7 +208,7 @@ function drainage(board,solidsToo){
       ports.add(k);
     }
   }
-  const end=index(6,2.5),queue=[end],seen=new Uint8Array(total);
+  const end=index(6,board.routes?Math.floor(board.routes[0].at(-1)/6)+.5:2.5),queue=[end],seen=new Uint8Array(total);
   assert.equal(z[end],Math.fround(sea));assert.equal(wet[end],1);
   seen[end]=1;
   for(let i=0;i<queue.length;i++){
@@ -217,10 +218,11 @@ function drainage(board,solidsToo){
       seen[n]=1;queue.push(n);
     }
   }
-  assert.equal(ports.size,14);
+  if(board.routes)assert(ports.size>=new Set(board.routes.flat()).size);
+  else assert.equal(ports.size,14);
   for(const k of ports)assert(seen[k],'connexió tallada a '+k);
 }
-const basin=newBoard('basin');
+const basin=newBoard('basin',1,3);
 assert.deepEqual(deserialize(serialize(basin)),basin);
 drainage(basin,true);
 for(let v=1;v<=15;v++){
@@ -243,6 +245,47 @@ for(const kind of ['riu','meandre','llacada']){
   drainage(basin,false);
 }
 basin.tiles[1].kind='mar';assert.throws(()=>deserialize(serialize(basin)));
+const free=newBoard('basin');
+drainage(free,true);
+assert.deepEqual(deserialize(serialize(free)),free);
+assert(!serialize(free).includes('hydro'));
+for(const routes of [[],[[0,1]],[[0,1,1,2,3,4,5]],[[4,5,6,7,8,9,10,11]],[[0,4,5]],[[4,5],[9,10,11]],[[4,5],[3,4],[2,3,4]],[[4,5],[5,4]],[[4,5],[10,3]],[[4,5],[28,4]],[[4,5],[10,4],[10,4]]]){
+  assert.throws(()=>setRoutes(free,routes,true));
+  assert.throws(()=>deserialize(serialize({...free,routes})));
+}
+assert(!canAdd([], [6], 1));assert(!canAdd([], [6,7], 6));
+const networks=[
+  [[0,1,7,8,9,10,11],[18,19,13,14,8],[21,15,14]],
+  [[0,1,2,3,4,5],[6,7,8,2],[9,8],[14,8],[13,7],[20,14]],
+  [[4,3,2,1,0,6,7,8,9,10,16,15,14,13,12,18,19,20,21,22,23]],
+  [[0,6,12,18,19,13,7,1,2,8,14,20,21,15,9,3,4,10,16,17]],
+  [[22,23],[16,22],[21,22],[15,16]]
+];
+for(const [k,routes] of networks.entries()){
+  const b=setRoutes(free,routes,true);
+  for(let v=1;v<=15;v++){
+    for(const [i,t] of b.tiles.entries()){
+      t.variant=(v+i)%15+1;
+      const options=t.hydro.forms;
+      if(options.length)t.kind=options[(v+i)%options.length];
+    }
+    solve(b);
+    for(const path of routes)for(let i=0;i<path.length-1;i++){
+      const a=b.tiles[path[i]].hydro,bottom=b.tiles[path[i+1]].hydro;
+      assert(a.top>a.bottom);assert.equal(a.bottom,bottom.top);
+    }
+    assert.deepEqual(deserialize(serialize(b)),b);
+    try{drainage(b,false)}catch(err){console.error({k,v});throw err}
+  }
+}
+const waterfall=setRoutes(free,networks[0],true);
+const previous=waterfall.tiles[1].hydro;
+waterfall.tiles[1].kind='cascada';solve(waterfall);
+assert(waterfall.tiles[1].hydro.top-waterfall.tiles[1].hydro.bottom>previous.top-previous.bottom);
+const crossing=region(waterfall,0,2,2);
+const plainBlock=geometry(crossing),grooved=geometry({...crossing,groove:true});
+for(let i=0;i<grooved.water.length;i++)if(grooved.water[i])assert.equal(grooved.positions[3*i+2],plainBlock.positions[3*i+2]);
+check({...crossing,groove:true});
 const original=board(true);
 assert.deepEqual(stl(region(original,31,1,1)),stl(original.tiles[31]));
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});

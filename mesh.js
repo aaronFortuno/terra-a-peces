@@ -23,7 +23,7 @@ export function geometry(input,n=80){
     const c=Math.min(cols-1,Math.floor(i/n)),r=Math.min(rows-1,Math.floor(j/n));
     const [z,wet]=samples[r*cols+c]((i-c*n)/n,(j-r*n)/n);
     const k=j*stride+i;
-    const mark=groove&&i>0&&i<nx&&j>0&&j<ny&&(!(i%n)||!(j%n));
+    const mark=groove&&!(tiles[0].hydro&&wet)&&i>0&&i<nx&&j>0&&j<ny&&(!(i%n)||!(j%n));
     positions[3*k]=side*i/n;
     positions[3*k+1]=side*(ny-j)/n;
     positions[3*k+2]=z-(mark?.3:0);
