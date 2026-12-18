@@ -2,11 +2,11 @@ import {edgeCodes,optionsFor,describe,mate,fits} from './fits.js';
 import {scales} from './places.js';
 
 export function fitSheet(board,rims){
-  const codes=edgeCodes(rims);
+  const codes=edgeCodes(rims),standard=board.modular&&board.version>=17;
   const name=i=>String.fromCharCode(65+i%board.nx)+(Math.floor(i/board.nx)+1);
   const all=codes.flatMap((values,i)=>values.map((c,d)=>({c,i,d,label:name(i)+' '+['N','E','S','O'][d]})));
   const legend=[...new Set(all.map(x=>x.c))].sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length||a.localeCompare(b))
-    .map(c=>'<div><b>'+c+' ↔ '+mate(c)+'</b> '+describe(c)+'</div>').join('');
+    .map(c=>'<div><b>'+c+' ↔ '+mate(c)+'</b> '+describe(c,standard)+'</div>').join('');
   // Quan una família conté més d'una cota, donem les parelles reals
   // perquè la guia també sigui útil amb les peces fora de l'aplicació.
   const precise=all.map(({c,i,d,label})=>{
@@ -42,7 +42,7 @@ h2{font-size:1.12em;break-after:avoid}
 <p>Anota la referència de cada peça i una fletxa cap al nord del mapa. Llegeix el codi de la base amb la vora corresponent a baix. A1 és la cantonada superior esquerra. Imprimeix les peces per separat.</p>
 <p>El 2 té mar a l’esquerra i el 3 a la dreta. Combina una vora amb la seva parella. El signe = indica una carretera. Al riu, ↓ surt i ↑ entra.</p>
 <div class="key">${legend}</div>
-<p>Els números identifiquen famílies de relleu. Per combinar lots diferents, comprova les cotes i amplades a l’inventari.</p>
+<p>${standard?'Rius modulars 0.17 · Busca la parella de relleu i inverteix la fletxa. Si hi ha una xifra al final, ha de ser la mateixa als dos costats. Per exemple, 4↓ amb 4↑ i 4↓1 amb 4↑1. Amb peces anteriors, comprova l’encaix a l’inventari.':'Els números identifiquen famílies de relleu. Per combinar lots diferents, comprova les cotes i amplades a l’inventari.'}</p>
 ${precise?'<h2>Vores que necessiten una parella concreta</h2><p>En aquests casos només encaixen les opcions indicades. Les lletres N, E, S i O indiquen el costat abans de girar la peça.</p><div class="key">'+precise+'</div>':''}
 <p><b>Per fer un intercanvi</b>, posa una candidata al lloc de la peça de la primera columna amb el gir indicat, en sentit horari. Gira l’altra peça en sentit contrari. «Mateixa» indica que pots girar-la al seu lloc.</p>
 <div><table><thead><tr><th>Peça</th><th>Nord</th><th>Est</th><th>Sud</th><th>Oest</th><th>Substitucions amb els quatre costats</th></tr></thead><tbody>${rows.join('')}</tbody></table></div></html>`;

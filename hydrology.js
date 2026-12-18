@@ -2,6 +2,7 @@ import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {sea,family} from './land.js';
+import {stageHeight,halfWidth} from './river-levels.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
 export const example=()=>[[0,1,7,8,14,15,16,17],[18,19,13,14]];
@@ -105,6 +106,7 @@ export function solve(board){
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
+    if(board.version>=17)t.summit=board.summits?.[i]??null;
     if(board.version>=6)t.forest=board.forest;
     t.hydro={forms:n?forms(n):[],segments:[]};
     if(land&&!n){t.kind=['mar','plana','serralada','cim'][land[i]];continue}
@@ -143,21 +145,25 @@ export function solve(board){
     const {exit,floor,high}=n.root;
     return Math.round((floor+n.rank*Math.min(exit?1:3,(21.5-floor)/high))*100)/100;
   };
+  const standard=board.modular&&board.version>=17;
+  // La mateixa funció monòtona per a totes les boques d'un nus,
+  // inclosos els afluents. A l'interior pot haver-hi estanys plans.
+  const contact=z=>standard?stageHeight(z):z;
   for(const n of nodes.values()){
-    n.top=level(n);
-    n.bottom=n.next?level(n.next):n.exit?n.root.floor:sea;
+    n.bottom=n.next?contact(level(n.next)):n.exit?contact(n.root.floor):sea;
+    n.top=standard&&!n.inputs.length?Math.max(n.bottom,level(n)):contact(level(n));
     if(n.exit){
       const [dx,dy]=vectors[n.exit.side];
-      n.port=[cx(n.i,nx)+dx/2,cy(n.i,nx)+dy/2,n.bottom,width(n)];
+      n.port=[cx(n.i,nx)+dx/2,cy(n.i,nx)+dy/2,n.bottom,standard?halfWidth(n.bottom):width(n)];
     }
     if(n.next){
       n.port=port(n,nx);
       if(board.modular){
         n.port[0]=(cx(n.i,nx)+cx(n.next.i,nx))/2;
         n.port[1]=(cy(n.i,nx)+cy(n.next.i,nx))/2;
-        n.port[3]=n.bottom>=10 ? .018:n.bottom>=6 ? .027:.034;
+        n.port[3]=halfWidth(n.bottom);
       }
-      if(land&&board.tiles[n.next.i].kind==='estuari')n.port[3]=.145;
+      if(!standard&&land&&board.tiles[n.next.i].kind==='estuari')n.port[3]=.145;
     }
   }
   const anchors=[];

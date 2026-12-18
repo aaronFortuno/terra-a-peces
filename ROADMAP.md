@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.16
+## Què es pot combinar a la beta 0.17
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Rius modulars i alta muntanya · v17
+
+- Les boques es fixen a 4,95, 5,85, 6,8, 9, 11,25, 14, 16, 19 o 21,5 mm. A cada connexió, entrada i sortida comparteixen cota, perfil de riba i amplada. El signe de carretera manté la via al mateix costat del riu quan es giren les peces. El nivell habitual de cada perfil s’omet al gravat.
+- L’arrodoniment conserva l’ordre de les cotes. Un curs molt llarg o amb poc pendent pot tenir trams plans. A l’illa els 17 trams baixen. De les 13 unions, només tres porten una xifra de cota. Les 35 parelles anunciades encaixen en les tres escales. Abans n’encaixaven 29 de 55.
+- El pic i la cresta afegeixen fins a 17 mm de relleu interior i conserven els quatre costats d’alta muntanya. No cal un cinquè tipus de vèrtex. Queden pendents la prova física i la lectura dels símbols a l’aula.
 
 ## Codis de relleu · v16
 

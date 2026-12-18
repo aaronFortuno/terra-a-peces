@@ -47,7 +47,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=16,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=17,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -82,6 +82,17 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
       board.roads=[[9,10],[10,16],[16,22],[21,22]];
     }
   }else board.land=generate(board);
+  if(version>=17){
+    board.summits={};
+    if(preset==='random'&&sceneType(board)==='mountains'){
+      const high=board.land.flatMap((h,i)=>h===3?[i]:[]);
+      const count=Math.min(high.length,Math.max(2,Math.round(nx*ny/10)));
+      for(let j=0;j<count;j++){
+        const i=high[(seed+Math.floor(j*high.length/count))%high.length];
+        board.summits[i]=j%2?'ridge':'peak';
+      }
+    }
+  }
   board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:version,edges:[],
     variant:1+((i*7+seed)%15),kind:kinds[i]}));
   solve(board);
@@ -120,6 +131,12 @@ export function restoreLandscape(raw){
     if(typeof raw.engrave!=='boolean')throw Error('Gravat invàlid');
     b.engrave=raw.engrave;
   }
+  if(raw.version>=17){
+    const s=raw.summits;
+    if(!s||typeof s!=='object'||Array.isArray(s)||Object.entries(s).some(([i,k])=>
+      String(+i)!==i||land[i]!==3||!['peak','ridge'].includes(k)))throw Error('Cims invàlids');
+    b.summits=s;
+  }
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
@@ -130,15 +147,36 @@ export function restoreLandscape(raw){
   return b;
 }
 
-export function paint(board,i,level){
+export function paint(board,i,level,summit=null){
+  if(summit&&(board.version<17||level!==3||!['peak','ridge'].includes(summit)))throw Error('Cim incompatible');
   if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Converteix una regió».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');
   const next=structuredClone(board);
   next.land[i]=level;
+  if(next.summits){
+    if(summit)next.summits[i]=summit;
+    else delete next.summits[i];
+  }
   try{solve(next)}catch{throw Error('Deixa la desembocadura connectada al mar o retira primer el riu.')}
   return next;
+}
+
+// El relleu alpí es fon amb la muntanya abans de la franja d’encaix.
+// La carena serpenteja amb el gra de la roca i concentra els cims a l’interior.
+function alpine(t,u,v,z){
+  const weight=smooth((Math.min(u,v,1-u,1-v)-.07)/.19);
+  if(!weight)return z;
+  const seed=t.variant+17*t.c+3*t.r+t.seed%37,angle=seed*2.4;
+  const x=u-.5+.075*Math.sin(seed),y=v-.5+.095*Math.cos(seed);
+  const a=x*Math.cos(angle)+y*Math.sin(angle),b=y*Math.cos(angle)-x*Math.sin(angle);
+  const lateral=b+.055*noise(7*a,seed)+.03*Math.sin(13*a+seed);
+  const ribs=noise(14*a+seed,9*b)+.45*noise(29*a,19*b+seed);
+  const rise=t.summit==='peak'?
+    17-44*Math.hypot(.84*a,lateral)+1.4*Math.cos(5*Math.atan2(lateral,a)+seed)*smooth(Math.hypot(a,b)*12):
+    13-38*Math.abs(lateral)-46*a*a+2.1*Math.cos(33*a+seed);
+  return z+weight*Math.max(0,Math.min(17,rise+1.9*ribs));
 }
 
 // Interpolació comuna a banda i banda de cada unió. El soroll és global i
@@ -197,6 +235,7 @@ export function landscapeSampler(t){
     }
     if(t.zone&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
     if(t.rim)z=modularGround(t,u,v,z);
+    if(t.summit&&!t.zone)z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
 }

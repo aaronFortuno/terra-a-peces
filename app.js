@@ -341,7 +341,7 @@ function choose(i){
   $('forest').checked=!!data.forest;
   syncMaterials();
   const t=data.tiles[i],list=choices(t.code,t.edges,t);
-  $('name').textContent=names[t.kind];$('id').textContent=id(t);
+  $('name').textContent=t.summit?(t.summit==='peak'?'Pic alpí':'Cresta alpina')+(t.hydro.segments.length?' · '+names[t.kind]:''):names[t.kind];$('id').textContent=id(t);
   $('type').replaceChildren(...list.map(v=>new Option(names[v],v)));
   $('type').value=t.kind;$('type').disabled=list.length===1;
   $('prev').disabled=$('next').disabled=t.kind==='mar';
@@ -425,6 +425,7 @@ function init(key,restored){
   $('seedInfo').textContent=key==='random'?'Llavor '+data.seed:key==='basin'?'Estany 21,5 mm → mar 4,4 mm':!data.version?'Pilot original':'';
   $('seedInfo').hidden=!$('seedInfo').textContent;
   const editable=key==='basin'||!!data.land;
+  $('alpineExample').hidden=key!=='alpine';
   $('editor').hidden=true;
   $('edit').parentElement.hidden=editable;
   $('basinTools').hidden=$('touchGrid').hidden=!editable;
@@ -466,7 +467,7 @@ function updateHelp(){
     mapDraw();return;
   }
   if(data.land){
-    $('help').textContent=painting?'Tria el terreny i toca les peces al mapa o al visor. Els cursos existents queden protegits.':
+    $('help').textContent=painting?(data.version>=17?'Toca una peça per pintar-la. El pic i la cresta conserven els encaixos de l’alta muntanya.':'Tria el terreny i toca les peces al mapa o al visor. Els cursos existents queden protegits.'):
       !data.land.includes(0)?'Dibuixa un riu fins a la vora. Allà podràs fer-lo sortir del mapa a la cota de la vall o com a curs baix.':
       !data.routes.length?'Prem «Nou riu» per arribar al mar o sortir del mapa per un lateral.':
       data.scale?'Tria una peça per canviar-ne el relleu o la població. Amb «Traça vies» pots unir peces de terra.':'Tria una desembocadura per fer-hi un delta o un estuari. Cada nou riu conserva els altres cursos.';
@@ -542,10 +543,14 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.modular||data.version>=16;
+  $('upgradeCodes').hidden=!data.modular||data.version>=17;
+  for(const opt of $('brush').options)if(['peak','ridge'].includes(opt.value)){
+    opt.hidden=opt.disabled=!(data.version>=17);
+    if(opt.disabled&&opt.selected)$('brush').value='3';
+  }
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
-  $('joinText').textContent=data.modular?'Perfils comuns. Imprimeix en blocs d’1 × 1 per intercanviar peces.':'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
+  $('joinText').textContent=data.modular?(data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land||editing;
   $('zoneBar').hidden=!zoning;
@@ -584,15 +589,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=16;b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=16;
+      b.version=17;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=17;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=16;b.engrave=true;
-  for(const t of b.tiles)t.revision=16;
+  b.version=17;b.summits??={};b.engrave=true;
+  for(const t of b.tiles)t.revision=17;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -684,8 +689,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=16;b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=16;
+    b.version=17;b.summits??={};b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=17;
   }
   b.scale=$('scale').value;
 });
@@ -807,9 +812,10 @@ function pick(i){
   if(zoning){pickZone(i);return}
   if(roadEdit){pickRoad(i);return}
   if(painting){
-    const value=+$('brush').value;
-    if(data.land[i]===value){choose(i);return}
-    try{applyBasin(paint(data,i,value),i)}catch(err){$('help').textContent=err.message}
+    const brush=$('brush').value,summit=['peak','ridge'].includes(brush)?brush:null;
+    const value=summit?3:+brush;
+    if(data.land[i]===value&&(data.tiles[i].summit??null)===summit){choose(i);return}
+    try{applyBasin(paint(data,i,value,summit),i)}catch(err){$('help').textContent=err.message}
     return;
   }
   if(!draft){choose(i);return}
@@ -970,6 +976,12 @@ function dimensions(){
 $('newScale').onchange=dimensions;
 $('columns').oninput=$('rows').oninput=dimensions;
 $('resizeBoard').onclick=()=>$('random').click();
+$('openMassif').onclick=()=>{
+  if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
+  const b=landscape('random',8,8,42,'mountains');
+  b.modular=true;solve(b);
+  init('random',b);
+};
 $('random').onclick=()=>{
   if(preset!=='random'&&boards.has('random')){init('random');return}
   $('newScale').value=data.scale??'regional';
@@ -980,7 +992,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,16,$('newScale').value);
+  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,17,$('newScale').value);
   if($('newModular').checked){next.modular=true;solve(next)}
   $('generate').close();init('random',next);
 };

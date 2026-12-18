@@ -53,6 +53,15 @@ const vectors=[[0,-1],[1,0],[0,1],[-1,0]];
 // en ordre oest-est o nord-sud. Totes dues meitats hi arriben perpendicularment.
 function port(d,n,t,z,wet){
   const [dx,dy]=vectors[d],horizontal=!!dy;
+  if(t.rim&&t.revision>=17){
+    // La via se situa al mateix marge del riu vist aigües avall,
+    // independentment del gir de cadascuna de les dues peces.
+    const edge=t.rim.edges[d],out=t.hydro.segments.at(-1)?.[1];
+    const downstream=out&&[out[1]-t.r,1-out[0]+t.c,1-out[1]+t.r,out[0]-t.c][d]===0;
+    const f=edge.river===null?.5:downstream===(d<2)?.25:.75;
+    const x=horizontal?Math.round(f*n):(1+dx)*n/2,y=horizontal?(1+dy)*n/2:Math.round(f*n);
+    return [x,y,z[y*(n+1)+x]];
+  }
   const phase=t.seed+17*(t.c+(dx===1))+31*(t.r+(dy===1));
   const preferred=t.rim?(t.rim.edges[d].river===null ? .5:.23):.5+.16*Math.sin(phase*7.37);
   let best=Infinity,point;
@@ -178,6 +187,13 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
         verge.dx[at(k)]=horizontal?(i-x)*pitch:0;
         verge.dy[at(k)]=horizontal?0:(i-y)*pitch;
       }
+    }
+  }
+  if(t.rim&&t.revision>=17){
+    // 1,6 mm a la unió. Recupera suaument l'amplada de l'escala.
+    for(let k=0;k<distance.length;k++){
+      const x=k%(n+1),y=Math.floor(k/(n+1));
+      distance[k]+=(radius-.8)*(1-smooth(Math.min(x,y,n-x,n-y)/6));
     }
   }
   if(t.revision>=12)alignMouths(plans,n,distance,radius);

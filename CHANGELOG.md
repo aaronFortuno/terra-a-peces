@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.17.0-beta.1 · Rius que encaixen i cims alpins
+
+- En peces modulars noves hi ha cotes i amplades comunes. Ajunta 4↓ amb 4↑ i 4↓1 amb 4↑1. La guia de muntatge explica com llegir les marques.
+- Pots pintar un pic alpí o una cresta alpina sobre l’alta muntanya sense canviar les vores. També apareixen en generar paisatges d’alta muntanya.
+- Els lots antics conserven la geometria original. Si els barreges amb peces noves, comprova els encaixos a l’inventari.
+
 ## 0.16.0-beta.1 · Codis per jugar
 
 - L’1 és mar, el 2 té mar a l’esquerra, el 3 a la dreta i el 4 és plana. Les carreteres porten el signe = i els rius una fletxa.

@@ -347,7 +347,7 @@ const coastBoard=setRoutes(carved,[[6,12,18,19,20],[30,24,18]]);
 drainage(coastBoard,false);
 assert.throws(()=>paint(coastBoard,22,1));
 const valley=landscape('random',8,6,22,'mountains');
-valley.land.fill(2);valley.land.fill(1,16,24);solve(valley);
+valley.summits={};valley.land.fill(2);valley.land.fill(1,16,24);solve(valley);
 const route=[[16,17,18,19,20,21,22,23],[2,10,18],[15,23]];
 for(const mode of ['valley','low']){
   const b=setRoutes(valley,route,false,{23:{side:'est',mode}});
@@ -849,7 +849,7 @@ previousIsland.modular=true;solve(previousIsland);
 const digest14=createHash('sha256');
 for(const t of previousIsland.tiles)digest14.update(stl(t));
 assert.equal(digest14.digest('hex'),'56aa15e7fb1ea1d444d48e1dfec08a5e39cd5d8f29af61de5230ed704d5c68cf');
-const kit=landscape('island'),continent=landscape('random',8,8,42);
+const kit=landscape('island',8,8,1,'mixed',16),continent=landscape('random',8,8,42,'mixed',16);
 const [stock,target]=[kit,continent].map(b=>{
   b.modular=true;solve(b);
   assert.deepEqual(deserialize(serialize(b)),b);
@@ -896,6 +896,58 @@ const alternative=nextVariant(kit,17);
 assert.deepEqual(deserialize(serialize(alternative)),alternative);
 assert(fits(stock[17].rim,indexTile(alternative.tiles[17]).rim,0));
 assert.notDeepEqual(geometry(kit.tiles[17]).positions,geometry(alternative.tiles[17]).positions);
+const digest16=createHash('sha256');
+for(const t of kit.tiles)digest16.update(stl(t));
+assert.equal(digest16.digest('hex'),'3da09a4544a3c01170af25d7dfd2a0e45c7771becde3bfffa9aaee445742adb4');
+
+// Comprovem totes les parelles anunciades encara que no siguin veïnes.
+// El gir porta el costat de l'entrada davant del costat de la sortida.
+function riverPairs(list){
+  let ok=0,bad=0;
+  for(const a of list)for(const b of list){
+    if(a.r===b.r||!a.c.includes('↓')||b.c!==mate(a.c))continue;
+    if(fits(a.r,b.r,(a.d+6-b.d)%4,a.d))ok++;
+    else bad++;
+  }
+  return [ok,bad];
+}
+function portsOf(entries){
+  return entries.flatMap(({codes,rim:r})=>codes.flatMap((c,d)=>r[d].flow?[{c,d,r}]:[]));
+}
+assert.deepEqual(riverPairs(portsOf(stock)),[29,26]);
+const riverLots=[];
+for(const scale of Object.keys(scales))for(const style of ['island','basin','road']){
+  const b=landscape(style==='road'?'random':style,4,4,1,'mixed',17,scale);
+  if(style==='road'){
+    b.land.fill(1);b.routes=[[4,5,6,7]];b.exits={7:{side:'est',mode:'low'}};
+    b.roads=[[4,5],[5,6],[6,7]];
+  }
+  b.modular=true;solve(b);drainage(b,false);
+  const wet=b.tiles.filter(t=>t.hydro.segments.length);
+  const entries=portsOf(wet.map(t=>indexTile(t)));
+  if(style==='island'){
+    assert.equal(wet.length,17);
+    assert(wet.every(t=>t.hydro.top>t.hydro.bottom));
+    assert.deepEqual(riverPairs(entries),[35,0]);
+    assert.equal(entries.filter(e=>/↓\d/.test(e.c)).length,3);
+  }
+  riverLots.push(...entries);
+}
+assert.deepEqual(riverPairs(riverLots),[669,0]);
+const alps=landscape('random',8,8,42,'mountains');
+alps.modular=true;solve(alps);
+assert.deepEqual(new Set(Object.values(alps.summits)),new Set(['peak','ridge']));
+assert.deepEqual(deserialize(serialize(alps)),alps);
+for(const type of ['peak','ridge']){
+  const i=alps.tiles.findIndex(t=>t.summit===type);
+  const plain=paint(alps,i,3),high=paint(plain,i,3,type);
+  assert.deepEqual(high,alps);
+  const g=geometry(plain.tiles[i]),h=geometry(high.tiles[i]);
+  assert(fits(g.rim,h.rim,0));
+  assert(h.positions.some((z,k)=>k%3===2&&k<81*81*3&&z>g.positions[k]+8));
+  check(high.tiles[i]);for(const p of printParts(high.tiles[i],defaults(8)))checkPart(p);
+}
+assert.throws(()=>deserialize(serialize({...alps,summits:{0:'invalid'}})));
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);
@@ -933,7 +985,7 @@ assert.throws(()=>paint(current,33,0));
 assert(!canLink(current,15,16));
 const network=landscape('random',6,6,82,'mountains');
 network.roads=[[8,14],[13,14],[14,15],[14,20]];network.towns={14:'city'};
-network.land.fill(1);
+network.summits={};network.land.fill(1);
 const flowing=setRoutes(network,[[1,7,13,19,25,31],[10,9,8,7]],false,{31:{side:'sud',mode:'valley'}});
 checkNetwork(flowing);drainage(flowing,false);
 let last=0;

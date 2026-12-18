@@ -237,6 +237,22 @@ export function channel(t,profile){
   return (u,v,base)=>{
     let distance=Infinity,z=0;
     const margin=min(u,1-u,v,1-v);
+    // Delta, estuari i curs ordinari comparteixen la mateixa secció
+    // al tall. L'eixamplament dels braços es fa dins de la peça.
+    if(t.rim&&t.revision>=17&&margin===0){
+      for(const [x,y,h,w] of ports){
+        const vertical=x===0||x===1;
+        if(vertical?u!==x:v!==y)continue;
+        const d=abs(vertical?v-y:u-x)-w;
+        if(d<=0)return [h,true];
+        if(d>=.18)continue;
+        const rim=h+min(.48,d*6);
+        const bank=mix(h,max(rim,base),smooth(d/.18));
+        const value=mix(bank,base,smooth((d-.09)/.09));
+        return [max(sea,value),value<=sea];
+      }
+      return [base,base<=sea];
+    }
     for(const path of paths){
       const [d,h]=closest(path,u,v);
       if(d<distance){distance=d;z=h}

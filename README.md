@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.16
+# Terra a peces · Beta 0.17
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -26,8 +26,16 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 | 10 | 10 | Cim |
 | 4= | 4= | Carretera de plana |
 | 4↓ | 4↑ | Sortida i entrada d’un riu de plana |
+| 4↓1 | 4↑1 | Riu de plana prop del mar |
+| 7↓7 | 7↑7 | Riu de muntanya a una cota més alta |
 
-Els perfils menys habituals tenen una descripció al selector i a la guia. El número orienta. Per comprovar l’encaix exacte entre lots prem una vora concreta a l’inventari, especialment als rius i les vies.
+**Rius modulars des de la 0.17.** Busca la parella de relleu, conserva el signe de carretera si n’hi ha i gira la fletxa. La xifra de després de la fletxa ha de coincidir o faltar a totes dues vores. No cal saber quants mil·límetres representa. A l’illa, per exemple, l’est de B4 rep un 4↓ i l’oest envia un 4↓1 cap al delta. Amb lots antics, prem la vora concreta a l’inventari per comparar-ne els perfils.
+
+## Construeix una serralada
+
+A **Alta muntanya → Prova la serralada modular · 8 × 8** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Edita la costa i el relleu**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
+
+La vista **Paisatge** diferencia roca i neu. A **Impressió 3MF** comparteixen filament per defecte amb quatre colors. Pots separar-los a **Assigna els filaments**.
 
 ## Reutilitza peces d’altres taulers
 
@@ -36,7 +44,7 @@ Els perfils menys habituals tenen una descripció al selector i a la guia. El n�
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Si vols els codis curts, obre el JSON, tria **Actualitza el tauler als codis curts** i desa’n una còpia. En passar de la 0.14 a la 0.16 també s’aplica la millora de costes de la 0.15.
+Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar les noves cotes, tria **Actualitza els encaixos a la 0.17** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
 
 ## Escull l’escala
 
@@ -139,7 +147,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v16. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v16. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v17. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v17. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.

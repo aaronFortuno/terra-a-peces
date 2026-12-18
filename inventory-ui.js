@@ -38,14 +38,14 @@ export function inventory(getBoard,save){
       const item=button(ref+' · '+directions[d]+' '+c,()=>{
         anchor={...origin,rim:entry.rim,d,ref};mode.value='edge';input.value=c;filter();
       });
-      item.title=describe(c)+' · Busca '+mate(c);
+      item.title=describe(c,entry.rim[d].level!=null)+' · Busca '+mate(c);
       return item;
     }));
   }
   function display(board){
     preview=board;
     const t=board.tiles[selected],sample=draw(t);
-    $('stockTitle').textContent=label(selected)+' · '+names[t.kind]+' · Variant '+t.variant;
+    $('stockTitle').textContent=label(selected)+' · '+(t.summit&&!t.zone?(t.summit==='peak'?'Pic alpí':'Cresta alpina'):names[t.kind])+' · Variant '+t.variant;
     codes($('sampleCodes'),label(selected),sample,source===board?{source,i:selected}:null);
     $('variantNote').textContent=board===source?'Vista sense gir.':'Mateixes quatre vores. La peça del lot es conserva.';
     $('sampleBoard').hidden=board===source;
@@ -78,6 +78,8 @@ export function inventory(getBoard,save){
       summary=!code?'Tria un tipus de vora o prem un costat de la peça per comprovar-ne l’encaix exacte.':
         code+' encaixa amb '+mate(code)+'. '+(anchor?
           list.length+' encaixos comprovats per a '+anchor.ref+' · '+directions[anchor.d]+'.':
+          current.version>=17&&source.version>=17&&/[↑↓]/.test(code)?
+          list.length+' peces amb la cota i l’amplada del riu compatibles.':
           list.length+' candidates per família. Prem una vora concreta per comprovar les cotes i les amplades.');
     }else{
       list=stock.map((x,i)=>({i,note:source.tiles[i].town?'Amb població':x.land?'Amb terra':'Mar'}));
@@ -117,7 +119,7 @@ export function inventory(getBoard,save){
     const families=new Set([...target,...stock].flatMap(a=>a.codes));
     for(const c of families)families.add(mate(c));
     const sorted=[...families].sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length||a.localeCompare(b));
-    input.replaceChildren(new Option('Tria el tipus de vora',''),...sorted.map(c=>new Option(c+' · '+describe(c),c)));
+    input.replaceChildren(new Option('Tria el tipus de vora',''),...sorted.map(c=>new Option(c+' · '+describe(c,current.version>=17&&source.version>=17),c)));
     if(families.has(previous))input.value=previous;
     else anchor=null;
     if(board.scale!==current.scale)notice('Les escales són diferents. Comprovem l’encaix físic, però els símbols i les distàncies poden variar.');
