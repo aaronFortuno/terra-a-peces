@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.7
+## Què es pot combinar a la beta 0.8
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Ponts sobre els rius · v8
+
+La intersecció de la calçada amb la màscara d’aigua determina l’emplaçament. El generador redreça la via segons l’eix dominant i busca dues ribes seques a tota l’amplada del tauler. El límit de llum és de 12 mm. Si el pas arriba a una vora, se solapa amb un altre pont o es desvia massa, es conserva el gual. El tauler de 0,96 mm de gruix deixa com a mínim 1 mm sobre la mostra d’aigua més alta. Les rampes arriben amb tangent horitzontal.
+
+El visor, l’STL i la pell del filament de terra del 3MF comparteixen els vèrtexs dels estreps. La prova d’Illa verifica els tres ponts a les tres escales, la cota i el material de tota l’aigua, el volum en tots dos formats i la reimpressió dels guals v7. Queden pendents el laminat i la resistència física dels trams sense suport.
 
 ## Escala i connexions viàries · v7
 
@@ -92,7 +98,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
-4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts sobre els guals, camins secundaris i altres formes d’arbre.
+4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, camins secundaris i altres formes d’arbre.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
 
 Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.

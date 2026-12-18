@@ -43,20 +43,20 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=7,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=8,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
   if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
-  if(version===7)Object.assign(board,{scale,roads:[],towns:{}});
+  if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
     board.routes=[[27,26,25,24],[18,26],[28,20,12,4],[36,37,38,39],[35,43,51,59]];
     Object.assign(kinds,{24:'delta',4:'estuari',39:'estuari',59:'delta',20:'cascada',43:'estanyol',37:'meandre'});
-    if(version===7){
+    if(version>=7){
       kinds[28]='capcalera';
       board.towns={17:'village',41:'city',44:'village',30:'city',21:'village'};
       board.roads=[[17,25],[25,33],[33,41],[41,42],[42,50],[50,51],[51,52],[44,52],
@@ -66,7 +66,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     board.land=Array.from({length:24},(_,i)=>[3,3,2,1,1,0][i%6]);
     board.routes=example();
     Object.assign(kinds,{1:'cascada',7:'estanyol',8:'embassament',15:'llacada',16:'meandre',18:'estanyol'});
-    if(version===7){
+    if(version>=7){
       kinds[0]='capcalera';
       board.towns={9:'village',22:'city'};
       board.roads=[[9,10],[10,16],[16,22],[21,22]];
@@ -91,7 +91,7 @@ export function restoreLandscape(raw){
   if(nx!==b.nx||ny!==b.ny||seed!==b.seed||style!==b.style||preset!==b.preset||
      !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
      !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');
-  if(raw.version===7)Object.assign(b,{scale:raw.scale,roads:raw.roads,towns:raw.towns});
+  if(raw.version>=7)Object.assign(b,{scale:raw.scale,roads:raw.roads,towns:raw.towns});
   b.land=land;b.routes=routes;
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];

@@ -484,6 +484,53 @@ for(const scale of Object.keys(scales)){
   check(test);
   for(const part of printParts(test))checkPart(part);
 }
+// Un tauler v7 ha de poder reimprimir les carreteres amb els guals originals.
+const legacy=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',7).tiles.filter(t=>t.links.length))legacy.update(stl(t));
+assert.equal(legacy.digest('hex'),'780fca0a48d245cf9833db88c93f531a451b9bd0c67122029594b00798fa9012');
+
+for(const scale of Object.keys(scales)){
+  const demo=landscape('island',8,8,1,'mixed',8,scale);
+  checkNetwork(demo);
+  drainage(demo,false);
+  const crossings=[];
+  for(const [i,t] of demo.tiles.entries()){
+    if(!t.links.length)continue;
+    const g=geometry(t),bare=geometry({...t,links:[],town:null});
+    assert.deepEqual(g.water,bare.water);
+    for(let k=0;k<g.water.length;k++)if(g.water[k]){
+      assert.equal(g.positions[3*k+2],bare.positions[3*k+2]);
+      assert.equal(g.labels[k],1);
+    }
+    for(const {at,lo,hi,half,level} of g.bridges){
+      crossings.push(i);
+      for(let w=-half;w<=half;w++){
+        let water=false;
+        for(let s=lo;s<=hi;s++){
+          const k=at(s,w),h=g.positions[3*k+2];
+          if(g.water[k]){
+            assert(level-.96-h>=.99999,'pas lliure sobre el riu');water=true;
+          }
+          if(s===lo||s===hi){
+            assert.equal(h,level);
+            const next=at(s+(s===lo?-1:1),w);
+            assert.equal(g.positions[3*next+2],level,'unió sense graó');
+          }
+        }
+        assert(water);
+      }
+    }
+    if(!g.bridges.length)continue;
+    check(t);
+    const printed=Array.from(printParts(t),checkPart).reduce((a,b)=>a+b,0);
+    const v=mesh(t);
+    let volume=0;
+    for(let j=0;j<v.length;j+=9)
+      volume+=((v[j+3]-v[j])*(v[j+7]-v[j+1])-(v[j+4]-v[j+1])*(v[j+6]-v[j]))*(v[j+2]+v[j+5]+v[j+8])/6;
+    assert(Math.abs(volume-printed)<.01,'volum del pont en STL i 3MF');
+  }
+  assert.deepEqual(crossings,[25,37,51]);
+}
 const current=landscape('island');
 for(const data of [{roads:[[1,2]]},{roads:[[17,19]]},{roads:[[17,18],[17,18]]},{towns:{0:'city'}},{towns:{17:'bad'}},{scale:'invalid'}])
   assert.throws(()=>deserialize(serialize({...current,...data})));

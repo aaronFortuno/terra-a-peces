@@ -6,6 +6,17 @@ const result = buildSync({
 });
 const licenses = ['three','earcut','fflate'].map(pkg =>
   fs.readFileSync('node_modules/'+pkg+'/LICENSE','utf8')).join('\n');
-const html = fs.readFileSync('template.html','utf8').replace('/*APP*/',
+const {version}=require('./package.json');
+const releases=fs.readFileSync('CHANGELOG.md','utf8').trim().split(/^## /m).slice(1);
+if(!releases[0]?.startsWith(version+' · '))throw Error('Falten les novetats de la versió '+version);
+const notes=releases.map(entry=>{
+  const [title,...items]=entry.trim().replaceAll('&','&amp;').replaceAll('<','&lt;').split(/\r?\n/);
+  return '<article><h3>'+title+'</h3><ul>'+items.filter(s=>s.startsWith('- ')).map(s=>'<li>'+s.slice(2)+'</li>').join('')+'</ul></article>';
+}).join('\n');
+const asset=name=>fs.readFileSync('assets/'+name).toString('base64');
+const html = fs.readFileSync('template.html','utf8')
+  .replace('{{version}}',version).replace('{{notes}}',()=>notes)
+  .replace('{{portrait}}',asset('aaron-fortuno.png')).replace('{{qr}}',asset('lightning.svg'))
+  .replace('/*APP*/',
   () => result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 fs.writeFileSync('docs/index.html',html+'\n<!--\n'+licenses.replaceAll('--','—')+'\n-->\n');

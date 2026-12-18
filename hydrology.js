@@ -98,7 +98,7 @@ const pondSizes={capcalera:[.24,.21],estanyol:[.18,.15],embassament:[.25,.21]};
 // Un sol graf governa cotes, amplades i tipus disponibles. Només se'n desen
 // els camins i les decisions de l'usuari. Les dades de malla es deriven de nou.
 export function solve(board){
-  if(board.version===7)syncPlaces(board);
+  if(board.version>=7)syncPlaces(board);
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);

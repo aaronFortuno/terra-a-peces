@@ -1,3 +1,5 @@
+import {crossings,approach} from './bridges.js';
+
 // Distàncies horitzontals en km i símbols en mm d'impressió.
 // La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
 export const scales={
@@ -82,18 +84,19 @@ function arm(t,n,p,port,hub){
 }
 
 // Corredor de rasant suau, amb cota compartida al nus i als extrems.
-// Les interseccions amb l'aigua es fan a gual, mantenint el perfil de la llera.
+// La v7 manté els guals originals per reimprimir taulers desats.
 function roads(t,n,z,wet,mask,ports,hub,profile){
   const pitch=50/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
-  const [u,v,h]=hub;
+  const [u,v,h]=hub,plans=[];
   for(const [p,[x,y,start]] of ports.entries()){
     const curve=arm(t,n,p,ports[p],hub);
     const steps=Math.max(16,Math.ceil(Math.hypot(x-u,y-v)*2));
     // Quan la carretera creua un riu afegim la cota real dels guals al perfil.
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
     const anchors=[[0,start]];
-    for(let i=1;i<steps;i++){
+    if(t.revision>=8)anchors.push(...crossings(samples,n,wet,z,radius,plans));
+    else for(let i=1;i<steps;i++){
       const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
       if(wet[k])anchors.push([i,z[k]]);
     }
@@ -133,6 +136,8 @@ function roads(t,n,z,wet,mask,ports,hub,profile){
     z[k]=mix(z[k],grade[k]+lift,bank*(1-smooth((distance[k]-radius)/2.6)));
     if(road)mask[k]=1;
   }
+  approach(plans,n,z,wet,mask,distance,grade,radius);
+  return plans;
 }
 
 function houses(t,n,z,wet,mask,hub,profile){
@@ -181,7 +186,7 @@ function houses(t,n,z,wet,mask,hub,profile){
 }
 
 export function buildPlaces(tiles,positions,water,n,cols,stride){
-  const built=new Uint8Array(water.length),counts=[];
+  const built=new Uint8Array(water.length),counts=[],bridges=[];
   // Llegim totes les vores abans d'aplicar-hi els canvis. En un bloc una vora
   // només té una fila de vèrtexs, compartida per les dues peces.
   const changes=[];
@@ -193,7 +198,9 @@ export function buildPlaces(tiles,positions,water,n,cols,stride){
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=scales[t.scale],ports=t.links.map(d=>port(d,n,t,z,wet));
     const hub=junction(n,z,wet,ports);
-    if(ports.length)roads(t,n,z,wet,mask,ports,hub,profile);
+    if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile)){
+      bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
+    }
     counts[index]=t.town?houses(t,n,z,wet,mask,hub,profile):0;
     for(let k=0;k<z.length;k++){
       const a=at(k);
@@ -201,5 +208,5 @@ export function buildPlaces(tiles,positions,water,n,cols,stride){
     }
   }
   for(const [a,z,m] of changes){positions[a*3+2]=z;built[a]=m}
-  return {built,counts};
+  return {built,counts,bridges};
 }

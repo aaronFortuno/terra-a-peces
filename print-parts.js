@@ -21,7 +21,7 @@ export function* printParts(area){
     }
     return i;
   }
-  function polygon(label,points){
+  function polygon(label,points,contact=false){
     const {lookup,rim,faces,vertices}=parts[label];
     for(let i=0;i<points.length;i++){
       const p=points[i];
@@ -36,7 +36,8 @@ export function* printParts(area){
     }
     for(let i=2;i<points.length;i++){
       const a=points[0],b=points[i-1],c=points[i];
-      faces.push(a,b,c,a+1,c+1,b+1);
+      if(!contact)faces.push(a,b,c);
+      faces.push(a+1,c+1,b+1);
     }
     for(let i=0;i<points.length;i++){
       const a=points[i],b=points[(i+1)%points.length];
@@ -46,7 +47,7 @@ export function* printParts(area){
   for(let i=0;i<indices.length;i+=3){
     let a=indices[i],b=indices[i+1],c=indices[i+2];
     if(labels[a]===labels[b]&&labels[b]===labels[c]){
-      polygon(labels[a],[a,b,c]);continue;
+      polygon(labels[a],[a,b,c],g.deck.contacts.has(Math.floor(i/6)));continue;
     }
     if(labels[a]===labels[b])[a,b,c]=[c,a,b];
     else if(labels[a]===labels[c])[a,b,c]=[b,c,a];
@@ -58,6 +59,13 @@ export function* printParts(area){
       for(let j=0;j<3;j++)xyz.push((xyz[3*a+j]+xyz[3*b+j]+xyz[3*c+j])/3);
       polygon(labels[a],[a,ab,m,ca]);polygon(labels[b],[b,bc,m,ab]);polygon(labels[c],[c,ca,m,bc]);
     }
+  }
+  // Cosim el pont a la superfície del filament de terra pels mateixos
+  // índexs de contacte de l’STL. La cara inferior del recobriment no canvia.
+  if(g.deck.faces.length){
+    const {lookup,vertices,faces}=parts[0],start=vertices.length/3;
+    vertices.push(...g.deck.vertices);
+    for(const i of g.deck.faces)faces.push(i<count?lookup.get(i):start+i-count);
   }
   while(parts.length){
     const p=parts.shift();

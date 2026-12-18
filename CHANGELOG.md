@@ -1,0 +1,36 @@
+# Historial de versions de Terra a peces
+
+## 0.8.0-beta.1 · Ponts sobre els rius
+
+- Les carreteres poden travessar el riu amb un pont. Compara els ponts i els guals a la mateixa illa.
+- El visor, l’STL i el 3MF incorporen el pas d’aigua sota el tauler i les rampes d’accés.
+- El peu de pàgina reuneix el projecte, el codi, el suport voluntari i les novetats.
+
+## 0.7.0-beta.1 · Pobles i carreteres
+
+- Tres escales de treball, nuclis de població i calçades contínues entre peces.
+- Fonts de muntanya i rius que s’eixamplen amb el recorregut i els afluents.
+
+## 0.6.0-beta.1 · Color i vegetació
+
+- Impressió en quatre colors i múltiples plaques amb 3MF. Boscos en relleu i sortides de riu pels marges del tauler.
+
+## 0.5.0-beta.1 · Paisatges editables
+
+- Costes, deltes, estuaris i conques independents. Taulers rectangulars i exportació per blocs.
+
+## 0.4.0-beta.1 · Dibuixa un riu
+
+- Traçat lliure de conques i afluents amb ajust automàtic de les cotes fins al mar.
+
+## 0.3.0-beta.1 · De l’estany al mar
+
+- Conca de muntanya de 24 peces amb cascades, embassaments i meandres en llaç.
+
+## 0.2.0-beta.1 · Perfils compartits
+
+- Vèrtexs i vores editables, illes amb llavor, perspectiva i blocs de diverses peces.
+
+## 0.1.0-beta.1 · Primer taller
+
+- Composició de paisatges amb tessel·les de 50 mm, desament local i descàrrega en STL.

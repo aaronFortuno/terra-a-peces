@@ -64,6 +64,28 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #places .pair{align-items:center;gap:6px}#roadBar{display:flex;gap:6px}
 #roadMode{flex:1}#roadBar button,#roadTool{font-size:13px}
 #work:has(+aside #roadBar:not([hidden])) canvas{cursor:crosshair}
+footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 24px;font-size:12px}
+footer nav,footer p,footer a{display:flex;align-items:center;gap:4px}footer nav{justify-self:end;gap:16px;white-space:nowrap}
+footer a,footer button{font:inherit;text-decoration:none;background:none;border:0;padding:0;color:inherit}
+footer button:hover,footer a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px;background:none}
+footer nav svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6}
+footer .umbrella{font:700 15px/1 Georgia,serif;color:#234d43;letter-spacing:-.5px;gap:1px}
+.umbrella svg{width:22px;height:22px}.umbrella span span{color:#b84f34}#about{color:#416947}
+.info{width:840px;max-width:94vw;padding:0;max-height:88dvh;box-shadow:0 12px 64px #162b2338}
+.info[open]{display:flex;flex-direction:column;overflow:hidden}
+.info-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.info-head h2{flex:1}.info-head button{font-size:23px;line-height:1;padding:5px;width:36px;border:0;background:transparent}
+.info-head button:hover{background:#e8ecdf}.info-body{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#adbeaf transparent}
+.info h3{margin:0 0 10px;font-size:15px}.info p,.info ul{margin:0 0 10px;font-size:14px;line-height:1.55;color:#465e51}
+.info p:last-child,.info ul{margin-bottom:0}.info a{font-size:13px;font-weight:600}.info article{padding:20px;min-width:0;background:#fffef9}
+.about-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+.portrait,.qr{float:left;margin:1px 14px 8px 0}.portrait{border-radius:50%}.qr img{display:block}
+.address{clear:both;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 6px 6px 10px;font-size:13px;border-radius:8px;background:#eff1e9}
+.address code{overflow-wrap:anywhere;user-select:all}.address button{font-size:12px;padding:4px 8px;min-height:32px}
+#historyDialog{width:620px}.info ul{padding-left:18px}.info li+li{margin-top:5px}#historyDialog article+article{border-top:1px solid var(--line)}
+@media(max-width:1020px){footer{grid-template-columns:auto 1fr}footer>span{display:none}}
+@media(max-width:730px){.about-grid{grid-template-columns:1fr}footer{padding:6px 12px}footer nav{gap:10px}#about span,footer p>span{display:none}.info-head h2{font-size:21px}.info-head,.info article{padding:14px}.info-head{gap:6px}}
+@media(max-width:420px){footer{grid-template-columns:1fr;justify-items:center;gap:0;padding-top:12px}footer nav{justify-self:center;gap:15px}footer p>span{display:inline}}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
@@ -90,6 +112,7 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
   <div id="places" hidden>
     <div class="pair"><button id="roadTool">Traça vies</button><select id="town" aria-label="Població de la peça"><option value="">Sense nucli</option><option value="village">Poble</option><option value="city">Ciutat</option></select></div>
     <p id="townInfo"></p>
+    <label><input id="bridges" type="checkbox" checked> Ponts sobre els rius</label>
   </div>
   <div id="roadBar" hidden><select id="roadMode" aria-label="Edita la xarxa viària"><option value="add">Traça carreteres</option><option value="erase">Esborra trams</option></select><button id="roadEnd" class="primary">Fet</button></div>
   <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option></select><button id="finishPaint" class="primary">Fet</button></div>
@@ -120,5 +143,39 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 <p>Quatre filaments · plaques de 256 × 256 mm. Revisa l’espai de purga al laminador.</p>
 <button id="all">Tauler per peces · ZIP</button><p>Un STL monocrom per bloc i la composició en JSON.</p></div></div>
 </aside></main>
-<footer><span>Un projecte d’<a href="https://ortogra.fi/">ortogra.fi</a></span><a href="https://github.com/aaronFortuno/terra-a-peces">Codi i guia del taller</a></footer>
+<footer>
+  <span>Geografia per construir amb les mans.</span>
+  <p><span>Un projecte d’</span><a class="umbrella" href="https://ortogra.fi/" target="_blank" rel="noreferrer">
+    <svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="22" cy="28" r="14" stroke="currentColor" stroke-width="5.5"/><path d="m27 9 7-6" stroke="#b84f34" stroke-width="4.5"/></svg><span>ortogra<span>.</span>fi</span></a></p>
+  <nav aria-label="Informació del projecte">
+    <a href="https://github.com/aaronFortuno/terra-a-peces" target="_blank" rel="noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a>
+    <a href="https://github.com/aaronFortuno/terra-a-peces/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>
+    <button id="versions" aria-haspopup="dialog" aria-label="Historial de versions">v{{version}}</button>
+    <button id="about" aria-haspopup="dialog" aria-label="Sobre el projecte · V4V">♡ <span>Sobre el projecte · </span>V4V</button>
+  </nav>
+</footer>
+<dialog class="info" id="project" aria-labelledby="projectTitle">
+  <div class="info-head"><h2 id="projectTitle">Sobre Terra a peces</h2><button aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body about-grid">
+    <article><h3>Sobre l’autor · Aarón Fortuño</h3>
+      <img class="portrait" src="data:image/png;base64,{{portrait}}" width="62" height="62" alt="">
+      <p>Soc docent i creo eines educatives de codi obert. Amb Terra a peces podem inventar paisatges a l’aula i construir-los peça a peça amb una impressora 3D.</p>
+      <a href="https://aaronfortuno.github.io/portfolio/" target="_blank" rel="noreferrer">Explora el meu portfoli ↗</a>
+    </article>
+    <article><h3>Value for Value (V4V)</h3>
+      <a class="qr" href="lightning:LNURL1DP68GURN8GHJ7AMPD3KX2AR0VEEKZAR0WD5XJTNRDAKJ7TNHV4KXCTTTDEHHWM30D3H82UNVWQHKZUR5WDMKJMFEXQESLJTDDS" aria-label="Obre la cartera Lightning"><img src="data:image/svg+xml;base64,{{qr}}" width="104" height="104" alt="Codi QR de Lightning"></a>
+      <p>Si et resulta útil, pots recomanar el taller a altres docents o fer una aportació voluntària per Lightning.</p>
+      <div class="address"><code id="lightning">aptswim903@walletofsatoshi.com</code><button id="copyAddress" aria-live="polite">Copia</button></div>
+    </article>
+    <article><h3>Privadesa</h3><p>El navegador genera els paisatges i les descàrregues al teu dispositiu. Els fitxers que obres es processen localment. El taller no utilitza analítica ni envia els taulers a cap servidor.</p>
+      <p>Desa el tauler en JSON abans de tancar la pestanya per recuperar-lo després.</p></article>
+    <article><h3>Codi i recursos oberts</h3><p>El relleu es genera a partir de la llavor i les teves decisions. Per treballar amb llocs reals, visita <a href="https://relleu.ortogra.fi/" target="_blank" rel="noreferrer">Relleu Obert ↗</a>.</p>
+      <p>Fet amb Three.js, Earcut i fflate. El codi del taller té llicència MIT.</p>
+      <a href="https://github.com/aaronFortuno/terra-a-peces#readme" target="_blank" rel="noreferrer">Codi i guia del taller ↗</a></article>
+  </div>
+</dialog>
+<dialog class="info" id="historyDialog" aria-labelledby="historyTitle">
+  <div class="info-head"><h2 id="historyTitle">Historial de versions</h2><a href="https://github.com/aaronFortuno/terra-a-peces/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">GitHub ↗</a><button aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body">{{notes}}</div>
+</dialog>
 <script>/*APP*/</script></body></html>

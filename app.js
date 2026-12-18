@@ -3,7 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {landscape,landscapes,sceneType,paint} from './landscape.js';
-import {geometry,region,regions,stl} from './mesh.js';
+import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
@@ -92,10 +92,13 @@ function place(){
   $('spread').setAttribute('aria-pressed',String(spread));
 }
 function tileObject(tile,index){
-  const {positions,indices,water,walls,nx,ny,labels,canopy,built,counts}=geometry(tile);
+  const g=geometry(tile),{water,walls,nx,ny,canopy,built,counts}=g;
+  const {positions,indices}=surface(g),labels=new Uint8Array(positions.length/3);
+  labels.set(g.labels);
   // El visor didàctic distingeix teulades i calçades. Vista 3MF aplica els quatre filaments.
   const colors=new Float32Array(positions.length);
   for(let k=0;k<water.length;k++)(water[k]?blue:built[k]?symbols[built[k]]:canopy[k]?treeColor:shade(positions[k*3+2])).toArray(colors,k*3);
+  for(let k=water.length;k<labels.length;k++)symbols[1].toArray(colors,k*3);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.BufferAttribute(positions,3));
   geo.setAttribute('color',new T.BufferAttribute(colors,3));geo.setIndex(new T.BufferAttribute(indices,1));geo.computeVertexNormals();
@@ -105,7 +108,7 @@ function tileObject(tile,index){
   wallGeo.setAttribute('position',new T.BufferAttribute(walls,3));wallGeo.computeVertexNormals();
   const under=new T.Mesh(wallGeo,side);
   under.castShadow=under.receiveShadow=true;
-  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,labels,built,houses:counts[0]??0,natural:colors.slice(),nx,cols:nx/80,rows:ny/80};
+  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,labels,built,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,natural:colors.slice(),nx,cols:nx/80,rows:ny/80};
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>water.length-1-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -321,9 +324,12 @@ function choose(i){
     if(data.land){
       const count=data.routes.filter((_,index)=>isMain(index)).length;
       const label=preset==='random'?landscapes[sceneType(data)]+' · '+data.seed+' · ':'';
-      $('seedInfo').textContent=label+count+(count===1?' conca':' conques');
+      const bridges=group.children.reduce((sum,g)=>sum+g.userData.bridges.length,0);
+      $('seedInfo').textContent=label+count+(count===1?' conca':' conques')+
+        (bridges?' · '+bridges+(bridges===1?' pont':' ponts'):'');
       $('seedInfo').hidden=false;
       if(!segments.length)$('note').textContent=coast(i,data)?'Peça d’aigua. Hi pots fer desembocar un riu si connecta amb el mar.':'Canvia la variant per modelar el relleu.';
+      for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
       if(t.hydro.forms.includes('delta'))$('note').textContent+=' · Tria un delta per dividir el curs o un estuari per eixamplar-lo.';
     }else if(data.routes){
@@ -464,6 +470,7 @@ function syncTools(){
   if(modern){
     const {km}=scales[data.scale];
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+(km*data.nx)+' × '+(km*data.ny)+' km · Altures i símbols exagerats';
+    $('bridges').checked=data.version>=8;
     $('town').value=t.town??'';
     $('town').disabled=!data.land[active];
     const count=group.children[active].userData.houses;
@@ -484,10 +491,14 @@ function editPlaces(change,index=active){
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=7;b.towns={};b.roads=[];
-    for(const tile of b.tiles)tile.revision=7;
+    b.version=8;b.towns={};b.roads=[];
+    for(const tile of b.tiles)tile.revision=8;
   }
   b.scale=$('scale').value;
+});
+$('bridges').onchange=()=>editPlaces(b=>{
+  b.version=$('bridges').checked?8:7;
+  for(const t of b.tiles)t.revision=b.version;
 });
 $('town').onchange=()=>editPlaces(b=>{
   if($('town').value)b.towns[active]=$('town').value;
@@ -601,7 +612,7 @@ $('undoRiver').onclick=()=>{
     applyBasin(last.board,last.index,false);
   }
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(draft)stopDrawing();else if(roadEdit)editRoad(false);else if(painting)setPaint(false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(draft)stopDrawing();else if(roadEdit)editRoad(false);else if(painting)setPaint(false)}});
 map.onclick=e=>{
   const box=map.getBoundingClientRect(),cell=(box.width-gap*2)/data.nx;
   const x=(e.clientX-box.x-gap)/cell,y=(e.clientY-box.y-gap)/cell;
@@ -687,7 +698,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,7,$('newScale').value));
+  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,8,$('newScale').value));
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))
@@ -766,5 +777,22 @@ $('all').onclick=async()=>{
       blocks:parts.map(({c,r,cols,rows})=>({c,r,cols,rows}))},null,2));
     save(zipSync(files,{level:1}),name+(x*y>1?'-blocs-'+x+'x'+y:'')+'.zip');
   }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo()}
+};
+for(const [trigger,name] of [['about','project'],['versions','historyDialog']]){
+  const dialog=$(name);
+  $(trigger).onclick=()=>{dialog.showModal();dialog.querySelector('.info-body').scrollTop=0};
+  dialog.querySelector('.info-head button').onclick=()=>dialog.close();
+}
+$('copyAddress').onclick=async()=>{
+  const code=$('lightning'),button=$('copyAddress');
+  try{
+    await navigator.clipboard.writeText(code.textContent);
+    button.textContent='Copiada';
+  }catch{
+    const range=document.createRange();range.selectNodeContents(code);
+    const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+    button.textContent='Copia el text';
+  }
+  setTimeout(()=>button.textContent='Copia',2200);
 };
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);

@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.7
+# Terra a peces · Beta 0.8
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -20,7 +20,11 @@ A **Illa**, compara el poble de B3 amb la ciutat de B6. Tria una peça de terra 
 
 Prem **Traça vies**, toca una peça de terra i continua per costats consecutius. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i toca els dos extrems. Acaba amb **Fet**. Cada pas es pot desfer.
 
-El mapa lateral dibuixa les connexions de forma esquemàtica. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Els passos sobre cursos d’aigua són guals. El canal conserva la seva cota i pot interrompre la franja de color de la calçada. La vista didàctica distingeix teulades de terracota i vies clares. Al 3MF tots dos elements comparteixen el filament de terra per mantenir quatre materials.
+El mapa lateral dibuixa les connexions de forma esquemàtica. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
+
+A l’**Illa** de 8 × 8, busca B4, F5 i D7. Selecciona la peça per consultar el pas lliure mínim sobre l’aigua. Prem **Previsualitza la peça** i gira-la fins a veure el pont de costat. Compara’l amb la vista del laminador abans d’imprimir. La llum que pot salvar la impressora sense suports depèn de la màquina, el filament i els ajustos.
+
+La vista didàctica distingeix teulades de terracota i vies clares. Al 3MF tots dos elements comparteixen el filament de terra per mantenir quatre materials.
 
 ## Primer repte
 
@@ -53,7 +57,7 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Recuperar una composició
 
-**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v7 i pots afegir-hi vies i poblacions. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
+**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v8 i pots afegir-hi vies i poblacions. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Materials i vegetació
 
@@ -79,8 +83,9 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v7. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v7. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v8. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v8. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `mesh.js` construeix els sòlids i escriu STL binari.
+- `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
 - `places.js` defineix les escales de treball i calcula les connexions, les rasants i els nuclis urbans.
 - `cover.js` genera els boscos i els materials. `print-parts.js` separa la base i els colors. `bambu.js` adapta l’exportador de Relleu Obert i empaqueta les plaques.
 - `composition.js` gestiona el format de recuperació.

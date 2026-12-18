@@ -1,3 +1,4 @@
+import {bridgeSurface} from './bridges.js';
 import earcut from 'earcut';
 import {side} from './land.js';
 import {sampleFor} from './terrain.js';
@@ -42,7 +43,7 @@ export function geometry(input,n=80,lower=0){
     positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  const {built,counts}=buildPlaces(tiles,positions,water,n,cols,stride);
+  const {built,counts,bridges}=buildPlaces(tiles,positions,water,n,cols,stride);
   const {labels,canopy}=cover(tiles,positions,water,nx,ny,n,cols,built);
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
@@ -50,6 +51,7 @@ export function geometry(input,n=80,lower=0){
     const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
     indices.set(Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d))?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
   }
+  const deck=bridgeSurface(bridges,positions,nx);
   // Mantén les mateixes diagonals a la interfície entre la base i els colors.
   if(lower)for(let k=2;k<positions.length;k+=3)positions[k]-=lower;
   const vertices=[];
@@ -95,10 +97,25 @@ export function geometry(input,n=80,lower=0){
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck};
+}
+// El visor i l’STL comparteixen la mateixa pell exterior.
+export function surface({positions,indices,deck}){
+  if(!deck.faces.length)return {positions,indices};
+  const xyz=new Float32Array(positions.length+deck.vertices.length);
+  xyz.set(positions);xyz.set(deck.vertices,positions.length);
+  const faces=new Uint32Array(indices.length-6*deck.contacts.size+deck.faces.length);
+  let k=0;
+  for(let i=0;i<indices.length;i+=6){
+    if(deck.contacts.has(i/6))continue;
+    for(let j=0;j<6;j++)faces[k++]=indices[i+j];
+  }
+  faces.set(deck.faces,k);
+  return {positions:xyz,indices:faces};
 }
 export function mesh(tile,n=80){
-  const {positions,indices,walls}=geometry(tile,n);
+  const g=geometry(tile,n),{walls}=g;
+  const {positions,indices}=surface(g);
   const out=new Float32Array(indices.length*3+walls.length);
   let k=0;
   for(const i of indices){
