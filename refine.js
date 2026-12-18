@@ -46,13 +46,20 @@ export function refine(grid,tiles,samples,n,cols,nx){
     }else if(boundary&&built[a]===1){
       // Intersecció amb el marge de la plataforma, no amb el punt mig
       // entre la calçada i una mostra del bosc o del vessant.
-      const {distance,height}=grid.verge;
-      const inside=distance[a],outside=distance[b];
+      const {distance,height,dx:ax,dy:ay}=grid.verge;
+      const outside=distance[b];
+      let inside=distance[a];
+      // Si una diagonal travessa l'eix d'una via estreta, la mostra
+      // interior té el signe contrari respecte al marge que retallem.
+      if(ax&&ax[a]*ax[b]+ay[a]*ay[b]<0&&inside<0){
+        inside-=2*Math.hypot(ax[a],ay[a]);
+      }
       const root=inside<=0&&outside>0&&Number.isFinite(outside)?inside/(inside-outside):.5;
       const f=Math.max(.04,Math.min(.96,root)),pad=Math.min(.035,f/2,(1-f)/2);
       const dz=Number.isFinite(outside)?height[b]-z(a):0;
       const level=z(a)+f*Math.max(-.25,Math.min(.25,dz));
-      points=[add(a,b,f-pad,level,0,0,1),add(a,b,f+pad,level,labels[b],0,built[b])];
+      const outsideZ=ax&&built[b]===2?z(b):level;
+      points=[add(a,b,f-pad,level,0,0,1),add(a,b,f+pad,outsideZ,labels[b],0,built[b])];
     }else if(boundary&&built[a]===2){
       // La façana segueix la petjada rectangular. La vegetació no pot
       // enfilar-se per la paret quan l'edifici limita amb el bosc.

@@ -1,4 +1,5 @@
-import {crossings,approach} from './bridges.js';
+import {crossings,approach,alignMouths,fitAbutments} from './bridges.js';
+import {localFeatures} from './details.js';
 
 // Distàncies horitzontals en km i símbols en mm d'impressió.
 // La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
@@ -9,6 +10,12 @@ export const scales={
 };
 
 export const edgeKey=(a,b)=>a<b?[a,b]:[b,a];
+export function profileFor(t){
+  const profile=scales[t.scale];
+  if(t.revision<12||t.scale==='local')return profile;
+  return t.scale==='regional'?{...profile,road:1.6,height:1.75}:
+    {...profile,road:.9};
+}
 export function canLink(b,a,c){
   if(!Number.isInteger(a)||!Number.isInteger(c)||!b.land[a]||!b.land[c])return false;
   return Math.abs(a-c)===b.nx||Math.abs(a-c)===1&&Math.floor(a/b.nx)===Math.floor(c/b.nx);
@@ -20,6 +27,7 @@ export function syncPlaces(b){
   for(const t of tiles){
     t.scale=scale;t.links=[];t.town=null;
     if(b.version>=9)t.bridges=b.bridges;
+    if(b.version>=12)t.details=b.details;
   }
   for(const [key,kind] of Object.entries(towns)){
     if(String(+key)!==key||!b.land[+key]||!['village','city'].includes(kind))throw Error('Població invàlida');
@@ -112,7 +120,8 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     // Quan la carretera creua un riu afegim la cota real dels guals al perfil.
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
     const anchors=[[0,start]];
-    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,radius,plans));
+    // Conservem l'espai de seguretat de la detecció encara que estrenyem el tauler.
+    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,scales[t.scale].road/2,plans));
     else for(let i=1;i<steps;i++){
       const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
       if(wet[k])anchors.push([i,z[k]]);
@@ -126,17 +135,22 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
       for(let j=Math.max(0,Math.ceil(Y-reach));j<=Math.min(n,Y+reach);j++)
         for(let l=Math.max(0,Math.ceil(X-reach));l<=Math.min(n,X+reach);l++){
           const k=j*(n+1)+l;
-          let dist=Math.hypot(l-X,j-Y)*pitch,altitude=level;
+          let ax=l-X,ay=j-Y,dist=Math.hypot(ax,ay)*pitch,altitude=level;
           if(verge&&i){
             // Projecció sobre el segment continu. La rasant no depèn
             // del pendent transversal del terreny.
             const [px,py]=samples[i-1],dx=X-px,dy=Y-py;
             const q=clamp(((l-px)*dx+(j-py)*dy)/(dx*dx+dy*dy||1));
-            dist=Math.hypot(l-px-q*dx,j-py-q*dy)*pitch;
+            ax=l-px-q*dx;ay=j-py-q*dy;
+            dist=Math.hypot(ax,ay)*pitch;
             altitude=mix(za,zb,smooth((i-1+q-a)/(b-a)));
           }
           if(dist>=distance[k])continue;
           distance[k]=dist;grade[k]=altitude;
+          if(verge?.dx){
+            const p=at(k);
+            verge.dx[p]=ax*pitch;verge.dy[p]=ay*pitch;
+          }
         }
     }
   }
@@ -146,8 +160,13 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     for(let i=0;i<=n;i++){
       const k=horizontal?y*(n+1)+i:i*(n+1)+x;
       distance[k]=Math.abs(i-(horizontal?x:y))*pitch;grade[k]=start;
+      if(verge?.dx){
+        verge.dx[at(k)]=horizontal?(i-x)*pitch:0;
+        verge.dy[at(k)]=horizontal?0:(i-y)*pitch;
+      }
     }
   }
+  if(t.revision>=12)alignMouths(plans,n,distance,radius);
   for(let k=0;k<distance.length;k++){
     if(wet[k]||distance[k]>radius+2.6)continue;
     const road=distance[k]<=radius;
@@ -173,7 +192,42 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
   return plans;
 }
 
+// A 1:1.000.000 cada volum resumeix un barri. Les vies existents i dos
+// corredors interiors separen les illes, sense teulades individuals.
+function districts(t,n,z,wet,mask,[cx,cy]){
+  const city=t.town==='city',pitch=50/n,radius=city?3.7:1.65;
+  const index=(x,y)=>y*(n+1)+x,free=new Set();
+  const phase=t.variant+t.seed%37;
+  const reach=Math.ceil(radius*1.3/pitch);
+  for(let y=Math.max(2,cy-reach);y<=Math.min(n-2,cy+reach);y++)
+    for(let x=Math.max(2,cx-reach);x<=Math.min(n-2,cx+reach);x++){
+      const k=index(x,y),u=x-cx,v=y-cy;
+      if(mask[k]||wet[k]||Math.abs(z[k]-z[index(cx,cy)])>1.1)continue;
+      if([k-1,k+1,k-n-1,k+n+1].some(p=>wet[p]))continue;
+      const angle=Math.atan2(v,u);
+      if(Math.hypot(u,v)*pitch>radius*(1+.14*Math.sin(3*angle+phase)+.1*Math.cos(5*angle-phase)))continue;
+      if(city&&(v===-2||u===2&&v>=-2))continue;
+      free.add(k);
+    }
+  const blocks=[];
+  for(const start of free){
+    const cells=[start];free.delete(start);
+    for(const k of cells)for(const p of [k-1,k+1,k-n-1,k+n+1])if(free.delete(p))cells.push(p);
+    if(cells.length>=4)blocks.push(cells);
+  }
+  blocks.sort((a,b)=>b.length-a.length);
+  let count=0;
+  for(const cells of blocks.slice(0,city?6:1)){
+    const high=Math.max(...cells.map(k=>z[k]));
+    const rise=city ? .46+.22*Math.cos(phase+count*2) : .4;
+    for(const k of cells){z[k]=Math.max(z[k]+.22,Math.min(z[k]+.88,high+rise));mask[k]=2}
+    count++;
+  }
+  return count;
+}
+
 function houses(t,n,z,wet,mask,hub,profile){
+  if(t.revision>=12&&t.scale==='continental')return districts(t,n,z,wet,mask,hub);
   const [cx,cy]=hub,step=50/n;
   let seed=(t.seed+97*t.variant+541*t.c+239*t.r)>>>0;
   const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -183,7 +237,7 @@ function houses(t,n,z,wet,mask,hub,profile){
   for(let j=0;j<320;j++){
     const a=roll()*Math.PI*2,r=(3+15*roll())/step;
     const x=Math.round(cx+r*Math.cos(a)),y=Math.round(cy+r*Math.sin(a));
-    const size=t.scale==='local'?2.15:t.scale==='regional'?1.65:1.35;
+    const size=t.scale==='local'?2.15:t.revision>=12?1.12:t.scale==='regional'?1.65:1.35;
     const w=Math.max(1,Math.round(size*(.8+.45*roll())/step));
     const l=Math.max(1,Math.round(size*(.85+.5*roll())/step));
     if(x-w<3||x+w>n-3||y-l<3||y+l>n-3)continue;
@@ -218,30 +272,41 @@ function houses(t,n,z,wet,mask,hub,profile){
   return placed;
 }
 
-export function buildPlaces(tiles,positions,water,n,cols,stride){
-  const built=new Uint8Array(water.length),counts=[],bridges=[];
-  const verge=tiles[0].revision>=11&&tiles.some(t=>t.links?.length)?
+export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
+  const built=new Uint8Array(water.length),counts=[],bridges=[],features=[];
+  const local=tiles[0].revision>=12&&tiles[0].scale==='local';
+  const verge=tiles[0].revision>=11&&(local||tiles.some(t=>t.links?.length))?
     {distance:new Float32Array(water.length).fill(Infinity),height:new Float32Array(water.length)}:null;
   // Llegim totes les vores abans d'aplicar-hi els canvis. En un bloc una vora
   // només té una fila de vèrtexs, compartida per les dues peces.
+  if(verge&&tiles[0].revision>=12){
+    verge.dx=new Float32Array(water.length);
+    verge.dy=new Float32Array(water.length);
+  }
   const changes=[];
   for(const [index,t] of tiles.entries()){
-    if(!t.links?.length&&!t.town)continue;
+    const decorate=local&&t.hydro.near[4]>0&&n>=60;
+    if(!t.links?.length&&!t.town&&!decorate)continue;
     const start=index%cols*n+Math.floor(index/cols)*n*stride;
     const at=k=>start+k%(n+1)+Math.floor(k/(n+1))*stride;
     const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
-    const profile=scales[t.scale],ports=t.links.map(d=>port(d,n,t,z,wet));
-    const hub=junction(n,z,wet,ports,t);
+    const profile=profileFor(t),ports=t.links.map(d=>port(d,n,t,z,wet));
+    const hub=ports.length||t.town?junction(n,z,wet,ports,t):null;
     if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile,verge,at)){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }
     counts[index]=t.town?houses(t,n,z,wet,mask,hub,profile):0;
+    if(decorate){
+      const {sample,...info}=localFeatures(t,n,z,wet,mask,verge,at,samples[index]);
+      samples[index]=sample;features[index]=info;
+    }
     for(let k=0;k<z.length;k++){
       const a=at(k);
-      if(mask[k]||positions[3*a+2]!==z[k])changes.push([a,z[k],mask[k]]);
+      if(mask[k]||positions[3*a+2]!==z[k]||wet[k]!==water[a])changes.push([a,z[k],mask[k],wet[k]]);
     }
   }
-  for(const [a,z,m] of changes){positions[a*3+2]=z;built[a]=m}
-  return {built,counts,bridges,verge};
+  for(const [a,z,m,w] of changes){positions[a*3+2]=z;built[a]=m;water[a]=w}
+  fitAbutments(bridges,positions,verge);
+  return {built,counts,bridges,verge,features};
 }

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.12.0-beta.1 · Ponts i detalls del territori
+
+- Els taulers i les calçades comparteixen amplada i rasant als dos accessos.
+- A escala local, el terreny pot tenir torrents, masies aïllades i senders. Pots activar cada detall per separat i desar la tria amb el tauler.
+- A escala regional i continental, les vies són més fines. En continental els pobles es veuen com un petit nucli i les ciutats com un conjunt compacte d’illes urbanes.
+
 ## 0.11.0-beta.1 · Vies, boscos i vista d’impressió
 
 - Les carreteres segueixen la rasant fins als marges i els contorns dels boscos es retallen amb més precisió.

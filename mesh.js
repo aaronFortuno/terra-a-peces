@@ -44,13 +44,19 @@ export function geometry(input,n=80,lower=0){
     positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  let {built,counts,bridges,verge}=buildPlaces(tiles,positions,water,n,cols,stride);
+  let {built,counts,bridges,verge,features}=buildPlaces(tiles,positions,water,n,cols,stride,samples);
   let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
-    indices.set(Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d))?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
+    let ac=Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d));
+    if(tiles[0].revision>=12){
+      // Un traç estret que travessa la cel·la en diagonal ha de ser continu.
+      if(built[a]===1&&built[c]===1&&built[b]!==1&&built[d]!==1)ac=true;
+      if(built[b]===1&&built[d]===1&&built[a]!==1&&built[c]!==1)ac=false;
+    }
+    indices.set(ac?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
   }
   let between;
   if(tiles[0].revision>=10){
@@ -114,7 +120,7 @@ export function geometry(input,n=80,lower=0){
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features};
 }
 // El visor i l’STL comparteixen la mateixa pell exterior.
 export function surface({positions,indices,deck}){

@@ -665,6 +665,65 @@ for(const scale of Object.keys(scales)){
     }
   }
 }
+const local11=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',11,'local').tiles)local11.update(stl(t));
+assert.equal(local11.digest('hex'),'f8b1d9332fa00b513330115cdcfcbc4bd92f874144e15448be45bdc9f13b3709');
+for(const [scale,width] of [['local',2.9],['regional',1.6],['continental',.9]]){
+  const b=landscape('island',8,8,1,'mixed',12,scale);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const bridges=[],details={stream:0,path:0,farm:0};
+  const borders=b.tiles.map((t,i)=>{
+    const g=geometry(t),p=g.positions;
+    for(const {at,lo,hi,half,vertical,level,gap} of g.bridges){
+      bridges.push(i);
+      assert(gap>=.99999);
+      const axis=vertical?0:1;
+      for(const s of [lo,hi]){
+        const span=p[3*at(s,half)+axis]-p[3*at(s,-half)+axis];
+        assert(Math.abs(span-width)<1e-5,'amplada de l’estrep');
+        for(let w=-half;w<=half;w++){
+          assert.equal(p[3*at(s,w)+2],level);
+          const next=at(s+(s===lo?-1:1),w);
+          if(g.built[next]===1)assert.equal(p[3*next+2],level,'graó a la rampa');
+        }
+      }
+      check(t);
+      for(const part of printParts(t,defaults(8)))checkPart(part);
+    }
+    const info=g.features[0];
+    for(const k of Object.keys(details))if(info?.[k])details[k]++;
+    if(info?.stream){
+      const bare=geometry({...t,details:{...t.details,streams:false}});
+      const seen=new Set(),queue=[];
+      for(let j=0;j<6561;j++)if(bare.water[j]){
+        assert.equal(p[j*3+2],bare.positions[j*3+2]);queue.push(j);seen.add(j);
+      }
+      // Recorre el torrent en sentit invers, des del riu, sense baixar.
+      for(const j of queue)for(const d of [1,-1,81,-81]){
+        const k=j+d;
+        if(k<0||k>=6561||seen.has(k)||!g.water[k]||Math.abs(j%81-k%81)>1||p[k*3+2]<p[j*3+2])continue;
+        seen.add(k);queue.push(k);
+      }
+      for(let j=0;j<6561;j++)if(g.water[j])assert(seen.has(j),'torrent sense sortida');
+    }
+    if(scale==='continental'&&t.town)assert(t.town==='city'?g.counts[0]>=2:g.counts[0]===1);
+    g.labels=typesFor(g).slice(0,g.water.length);
+    return [0,1,2,3].map(d=>refinedBorder(g,d));
+  });
+  assert.deepEqual(bridges,[25,37,51]);
+  for(const n of Object.values(details))assert(scale==='local'?n>0&&n<64:n===0);
+  for(const [i,t] of b.tiles.entries()){
+    if(t.c<7)assert.deepEqual(borders[i][1],borders[i+1][3].reverse());
+    if(t.r<7)assert.deepEqual(borders[i][2],borders[i+8][0].reverse());
+  }
+  if(scale==='local'){
+    checkNetwork(b);drainage(b,false);
+    const empty={...structuredClone(b),details:{streams:false,farms:false,paths:false}};
+    solve(empty);
+    for(const t of empty.tiles)assert.deepEqual(geometry(t).features[0]??{},{});
+    assert.throws(()=>deserialize(serialize({...b,details:{...b.details,paths:2}})));
+  }
+}
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);

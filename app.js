@@ -7,7 +7,7 @@ import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
-import {scales,canLink,edgeKey} from './places.js';
+import {scales,canLink,edgeKey,profileFor} from './places.js';
 import {outerLayers} from './layers.js';
 import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
@@ -130,7 +130,7 @@ function tileObject(tile,index){
   wallGeo.setAttribute('position',new T.BufferAttribute(walls,3));wallGeo.computeVertexNormals();
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
-  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,nx,cols:nx/80,rows:ny/80};
+  const part=new T.Group();part.add(top,under);part.userData={index,water,positions,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/80,rows:ny/80};
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -497,11 +497,16 @@ function syncTools(){
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+(km*data.nx)+' × '+(km*data.ny)+' km · Altures i símbols exagerats';
     if(data.version>=9)$('extent').textContent+=' · '+landscapesByScale[data.scale].description;
     $('bridges').checked=data.bridges??data.version>=8;
+    $('localOptions').hidden=data.version<12||data.scale!=='local';
+    if(data.details)for(const key of ['streams','farms','paths'])$(key).checked=data.details[key];
+    if(data.version>=12)$('extent').textContent+=' Vies de '+profileFor(t).road.toLocaleString('ca')+' mm.';
     $('town').value=t.town??'';
     $('town').disabled=!data.land[active];
-    const count=group.children[active].userData.houses;
-    $('townInfo').textContent=t.town?(count?count+(data.scale==='local'?' edificis':' agrupacions')+' · '+id(t):'Sense espai prou planer. Prova una altra peça.'):
+    const {houses:count,features}=group.children[active].userData;
+    const what=data.scale==='local'?' edificis':data.version>=12&&data.scale==='continental'?(count===1?' nucli':' illes urbanes'):' agrupacions';
+    $('townInfo').textContent=t.town?(count?count+what+' · '+id(t):'Sense espai prou planer. Prova una altra peça.'):
       data.land[active]?'Pots afegir un poble o una ciutat a '+id(t)+'.':'Tria una peça de terra per afegir-hi un nucli.';
+    $('detailInfo').textContent=[features?.stream&&'Torrent',features?.farm&&'Masia',features?.path&&'Sender'].filter(Boolean).join(' · ');
   }else $('extent').textContent='Tria una escala per activar poblacions i vies amb el generador nou.';
   $('places').hidden=!modern||!!draft||painting||roadEdit;
   $('roadBar').hidden=!roadEdit;
@@ -517,10 +522,13 @@ function editPlaces(change,index=active){
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=11;b.bridges=true;b.towns={};b.roads=[];
-    for(const tile of b.tiles)tile.revision=11;
+    b.version=12;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};
+    for(const tile of b.tiles)tile.revision=12;
   }
   b.scale=$('scale').value;
+});
+for(const key of ['streams','farms','paths'])$(key).onchange=()=>editPlaces(b=>{
+  b.details[key]=$(key).checked;
 });
 $('bridges').onchange=()=>editPlaces(b=>{
   if(b.version>=9){b.bridges=$('bridges').checked;return}
@@ -764,7 +772,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,11,$('newScale').value));
+  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,12,$('newScale').value));
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))

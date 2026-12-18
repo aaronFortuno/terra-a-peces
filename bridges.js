@@ -49,6 +49,28 @@ export function crossings(samples,n,wet,z,radius,plans){
   return anchors;
 }
 
+// L'eix es redreça abans de l'estrep. La interpolació també s'aplica al
+// camp de distàncies que determina l'amplada del paviment al 3MF.
+export function alignMouths(plans,n,distance,radius){
+  const pitch=50/n;
+  for(const plan of plans){
+    const {lo,hi,half,key,center}=plan;
+    plan.width=2*radius;
+    for(const dir of [-1,1]){
+      const start=dir<0?lo:hi,reach=Math.min(dir<0?lo:n-hi,Math.ceil(5/pitch));
+      for(let j=0;j<reach;j++){
+        const weight=1-smooth((j-2)/(reach-2));
+        for(let w=-half-3;w<=half+3;w++){
+          const across=center+(plan.vertical?w:-w);
+          if(across<=0||across>=n)continue;
+          const k=key(start+j*dir,w),d=Math.abs(w)*pitch;
+          distance[k]=d+(Math.min(distance[k],d+2.6)-d)*(1-weight);
+        }
+      }
+    }
+  }
+}
+
 export function approach(plans,n,z,wet,mask,distance,grade,radius){
   const pitch=50/n;
   for(const plan of plans){
@@ -73,8 +95,13 @@ export function approach(plans,n,z,wet,mask,distance,grade,radius){
       const mouth=1-smooth((across-half)*pitch/1.5);
       const strength=ramp*Math.max(lateral,mouth*(1-smooth((along-1)/5)));
       if(!strength)continue;
+      if(plan.width){
+        const target=grade[k]+.38;
+        if(distance[k]<=radius)z[k]=target;
+        grade[k]+=(plan.level-target)*ramp;
+      }
       z[k]+=(plan.level-z[k])*strength;
-      if(across<=half&&along<=2)mask[k]=1;
+      if(!plan.width&&across<=half&&along<=2)mask[k]=1;
     }
   }
   // Reservem els estreps després de les rampes perquè un segon pont no
@@ -89,27 +116,50 @@ export function approach(plans,n,z,wet,mask,distance,grade,radius){
   }
 }
 
+// Adapta les dues files de contacte a l'amplada real del símbol. Les
+// mostres del fons del riu i les vores de la peça es mantenen intactes.
+export function fitAbutments(plans,positions,verge){
+  for(const {lo,hi,half,at,vertical,width,level} of plans){
+    if(!width)continue;
+    const axis=vertical?0:1;
+    for(const s of [lo,lo+1,hi-1,hi]){
+      const middle=positions[3*at(s,0)+axis];
+      for(let w=-half;w<=half;w++){
+        const k=at(s,w);
+        positions[3*k+axis]=middle+width*w/(2*half);
+        verge.distance[k]=(Math.abs(w)/half-1)*width/2;
+      }
+      for(const w of [-half-1,half+1]){
+        const k=at(s,w);
+        verge.height[k]=s===lo||s===hi?level:level-thickness;
+      }
+    }
+  }
+}
+
 // La superfície comuna s'empalma amb la calçada. Als estreps substituïm
 // la cara de contacte pel tauler, sense parets internes ni sòlids superposats.
 export function bridgeSurface(plans,positions,nx){
   const vertices=[],faces=[],contacts=new Set(),offset=positions.length/3;
-  const point=(k,z)=>{
+  const point=(k,z,axis,origin)=>{
     const i=offset+vertices.length/3;
     vertices.push(positions[3*k],positions[3*k+1],Math.fround(z));
+    if(axis!==undefined)vertices[vertices.length-3+axis]=positions[3*origin+axis];
     return i;
   };
   const quad=(a,b,c,d)=>{
     if(a!==b&&b!==c&&c!==a)faces.push(a,b,c);
     if(a!==c&&c!==d&&d!==a)faces.push(a,c,d);
   };
-  for(const {lo,hi,half,at,level} of plans){
+  for(const {lo,hi,half,at,level,width,vertical} of plans){
+    const axis=width?(vertical?0:1):undefined;
     let prev,under;
     for(let s=lo;s<=hi;s++){
       const top=[],bottom=[],end=Math.min(s-lo,hi-s);
       for(let w=-half;w<=half;w++){
         const k=at(s,w);
-        top.push(end===0?k:point(k,level));
-        bottom.push(end<=1?k:point(k,level-thickness));
+        top.push(end===0?k:point(k,level,axis,at(lo,w)));
+        bottom.push(end<=1?k:point(k,level-thickness,axis,at(lo,w)));
       }
       if(prev){
         const m=2*half;

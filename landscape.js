@@ -45,7 +45,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=11,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=12,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -54,6 +54,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
+  if(version>=12)board.details={streams:true,farms:true,paths:true};
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -98,6 +99,10 @@ export function restoreLandscape(raw){
   if(raw.version>=9){
     if(typeof raw.bridges!=='boolean')throw Error('Opció de ponts invàlida');
     b.bridges=raw.bridges;
+  }
+  if(raw.version>=12)for(const key of Object.keys(b.details)){
+    if(typeof raw.details?.[key]!=='boolean')throw Error('Detalls locals invàlids');
+    b.details[key]=raw.details[key];
   }
   b.land=land;b.routes=routes;
   b.tiles.forEach((t,i)=>{

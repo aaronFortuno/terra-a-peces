@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.11
+# Terra a peces · Beta 0.12
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -14,9 +14,15 @@ El taller s’obre a **Illa**. Desplega **Tauler i territori**, **Forma de la pe
 
 Prova de seleccionar C4 a l’illa i canvia l’escala sense moure la càmera. Observa com entra l’afluent, com canvia la vall i on es distingeixen les capçades. Es conserven les peces, els rius i les connexions que has dibuixat. Les formes interiors es tornen a generar. Si ja n’has imprès una part, mantén l’escala del tauler original per conservar l’encaix.
 
-L’escala permet treballar les distàncies al mapa. Les alçades, les amplades de rius i carreteres i la mida dels edificis són convencions visuals per facilitar la lectura i la impressió. Per exemple, una via de 2 mm a escala regional representa un símbol. Mesura les distàncies entre pobles, evita deduir l’amplada real de la calçada. Els tres taulers clàssics Costa, Riu i Alta muntanya conserven l’editor de vèrtexs.
+L’escala permet treballar les distàncies al mapa. Les alçades, les amplades de rius i carreteres i la mida dels edificis són convencions visuals per facilitar la lectura i la impressió. Per exemple, una via d’1,6 mm a escala regional representa un símbol. Mesura les distàncies entre pobles, evita deduir l’amplada real de la calçada. Els tres taulers clàssics Costa, Riu i Alta muntanya conserven l’editor de vèrtexs.
 
 Per comparar les ribes, obre una **Illa** nova de 8 × 8 a escala **Local** i mira la confluència de C4 i el bosc al costat del pont de B4. A partir de la v10, el visor, l’STL i el 3MF afegeixen detall als marges de l’aigua. A escala local també es refinen les capçades i s’abaixa la vegetació a tocar de les vies. Si obres un JSON antic es conserva la malla de la seva versió.
+
+## Detalls de l’entorn
+
+En un tauler nou a escala **Local**, desplega **Tauler i territori → Detalls automàtics**. Pots activar per separat **Torrents**, **Masies aïllades** i **Senders**. A l’illa de llavor 1, observa el torrent de C4 i la masia de G3. Els torrents baixen fins a un curs existent. Les masies busquen un replà sec, amb sender o sense. Els detalls acaben dins de la peça i es poden desactivar sense esborrar els rius i les vies que has traçat. El JSON conserva la tria.
+
+Les carreteres i els seus ponts comparteixen amplada als accessos. El traç fa 2,9 mm en local, 1,6 mm en regional i 0,9 mm en continental. En aquesta última escala el taller representa els pobles amb un nucli compacte i les ciutats amb diverses illes urbanes si hi ha prou espai.
 
 ## Connecta poblacions
 
@@ -61,7 +67,7 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Recuperar una composició
 
-**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v11 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9 i v10 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
+**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v12 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9, v10 i v11 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Materials i vegetació
 
@@ -89,7 +95,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v11. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v11. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v12. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v12. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
