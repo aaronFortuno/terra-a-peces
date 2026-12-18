@@ -1,21 +1,46 @@
 import earcut from 'earcut';
-import {surface,side} from './land.js';
+import {side} from './land.js';
+import {sampleFor} from './terrain.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
-export function mesh(tile,n=80){
-  const heights=surface(tile,n),stride=n+1;
+export function region(data,index,cols,rows,groove=false){
+  if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>data.nx||rows>data.ny||cols*rows>4)
+    throw Error('Mida de bloc invàlida');
+  const c=Math.min(data.tiles[index].c,data.nx-cols),r=Math.min(data.tiles[index].r,data.ny-rows);
+  const tiles=Array.from({length:cols*rows},(_,i)=>data.tiles[(r+Math.floor(i/cols))*data.nx+c+i%cols]);
+  return {c,r,cols,rows,tiles,groove};
+}
+
+// Mateixes posicions, diagonals i parets per a la impressió i el visor.
+export function geometry(input,n=80){
+  const {tiles=[input],cols=1,rows=1,groove=false}=input;
+  const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
+  const samples=tiles.map(sampleFor);
+  const positions=new Float32Array(stride*(ny+1)*3),water=new Uint8Array(stride*(ny+1));
+  const indices=new Uint32Array(nx*ny*6);
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
+    const c=Math.min(cols-1,Math.floor(i/n)),r=Math.min(rows-1,Math.floor(j/n));
+    const [z,wet]=samples[r*cols+c]((i-c*n)/n,(j-r*n)/n);
+    const k=j*stride+i;
+    const mark=groove&&i>0&&i<nx&&j>0&&j<ny&&(!(i%n)||!(j%n));
+    positions[3*k]=side*i/n;
+    positions[3*k+1]=side*(ny-j)/n;
+    positions[3*k+2]=z-(mark?.3:0);
+    water[k]=+wet;
+  }
+  const Z=k=>positions[3*k+2];
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
+    const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
+    indices.set(Math.abs(Z(a)-Z(c))<Math.abs(Z(b)-Z(d))?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
+  }
   const vertices=[];
   const point=(x,y,z)=>[fround(x),fround(y),fround(z)];
-  const grid=(i,j)=>point(side*i/n,side*(n-j)/n,heights[j*stride+i]);
+  const grid=(i,j)=>point(side*i/n,side*(ny-j)/n,Z(j*stride+i));
   const tri=(a,b,c)=>vertices.push(...a,...b,...c);
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-    const a=grid(i,j),b=grid(i,j+1),c=grid(i+1,j+1),d=grid(i+1,j);
-    if(Math.abs(a[2]-c[2])<Math.abs(b[2]-d[2])){tri(a,b,c);tri(a,c,d);}
-    else{tri(a,b,d);tri(d,b,c);}
-  }
-  const base=[],turns=[(x,y)=>[x,y],(x,y)=>[side-y,x],(x,y)=>[side-x,side-y],(x,y)=>[y,side-x]];
-  for(const turn of turns){
+  const base=[],turns=[(x,y)=>[x,y],(x,y)=>[width-y,x],(x,y)=>[width-x,height-y],(x,y)=>[y,height-x]];
+  for(let d=0;d<4;d++)for(let seg=0;seg<(d%2?rows:cols);seg++){
+    const turn=(x,y)=>turns[d](x+seg*side,y);
     const border=notch.map(([x,y])=>point(...turn(x,y),0));
     const middle=notch.map(([x,y])=>point(...turn(x,y),2.6));
     base.push(...border.slice(0,-1));
@@ -24,17 +49,45 @@ export function mesh(tile,n=80){
       tri(middle[i],border[i+1],middle[i+1]);
     }
     tri(middle[1],middle[2],middle[3]);tri(middle[1],middle[3],middle[4]);
-    const loop=[middle[0],middle[1],middle[4],middle[5]];
-    for(let i=n;i>=0;i--){
+    const lower=[middle[0],middle[1],middle[4],middle[5]];
+    const upper=Array.from({length:n+1},(_,i)=>{
       const [x,y]=turn(i*side/n,0);
-      loop.push(grid(Math.round(x*n/side),n-Math.round(y*n/side)));
+      return grid(Math.round(x*n/side),ny-Math.round(y*n/side));
+    });
+    if(!tiles[0].edges&&tiles.length===1){
+      // Reprodueix l'ordre de triangles dels STL del pilot.
+      const loop=lower.concat(upper.reverse()),hub=point(...turn(25,0),3.4);
+      for(let i=0;i<loop.length;i++)tri(hub,loop[i],loop[(i+1)%loop.length]);
+    }else{
+      // Paret vertical de tires curtes fins a la cota comuna, fins i tot en cingles.
+      const chain=upper.map((_,i)=>point(...turn(i*side/n,0),3.4));
+      for(let i=0;i<n;i++){
+        tri(chain[i],chain[i+1],upper[i]);
+        tri(upper[i],chain[i+1],upper[i+1]);
+      }
+      let a=0,b=0;
+      while(a<3||b<n){
+        if(b===n||a<3&&[21.7,28.3,50][a]<=(b+1)*side/n){
+          tri(lower[a],lower[a+1],chain[b]);a++;
+        }else{
+          tri(lower[a],chain[b+1],chain[b]);b++;
+        }
+      }
     }
-    const hub=point(...turn(25,0),3.4);
-    for(let i=0;i<loop.length;i++)tri(hub,loop[i],loop[(i+1)%loop.length]);
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return Float32Array.from(vertices);
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny};
+}
+export function mesh(tile,n=80){
+  const {positions,indices,walls}=geometry(tile,n);
+  const out=new Float32Array(indices.length*3+walls.length);
+  let k=0;
+  for(const i of indices){
+    out[k++]=positions[3*i];out[k++]=positions[3*i+1];out[k++]=positions[3*i+2];
+  }
+  out.set(walls,k);
+  return out;
 }
 export function stl(tile){
   const pts=mesh(tile),len=pts.length/9,buf=new Uint8Array(84+50*len),data=new DataView(buf.buffer);
