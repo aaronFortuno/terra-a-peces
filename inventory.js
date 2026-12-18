@@ -1,4 +1,4 @@
-import {edgeCode,fits} from './fits.js';
+import {edgeCode,fits,mate} from './fits.js';
 import {geometry} from './mesh.js';
 import {solve} from './hydrology.js';
 
@@ -33,18 +33,17 @@ export function reuse(target,stock){
   return placed.filter(Boolean);
 }
 
-// El signe escrit és el de la peça que tenim a la mà. En cas de tenir
-// el perfil al catàleg, validem la geometria a més de la clau abreujada.
-export function searchEdge(code,stock,known){
-  if(!/^\d{8}[+-]?$/.test(code))return [];
-  const mate=code.replace(/[+-]$/,s=>s==='+'?'-':'+');
-  const anchors=known.flatMap(a=>a.codes.flatMap((c,d)=>c===code?[{a,d}]:[]));
+// El número és una família. Amb la vora d'origen podem comprovar també
+// l'alçada de l'aigua, les amplades i el perfil exacte del relleu.
+export function searchEdge(code,stock,anchor){
+  if(!code)return [];
+  const wanted=mate(code);
   return stock.flatMap(({codes,rim},i)=>{
     const sides=[];
     codes.forEach((c,k)=>{
-      if(c===mate&&(!anchors.length||anchors.every(({a,d})=>fits(a.rim,rim,(d+6-k)%4,d))))sides.push(k);
+      if(c===wanted&&(!anchor||fits(anchor.rim,rim,(anchor.d+6-k)%4,anchor.d)))sides.push(k);
     });
-    return sides.length?[{i,sides,verified:!!anchors.length}]:[];
+    return sides.length?[{i,sides,verified:!!anchor}]:[];
   });
 }
 

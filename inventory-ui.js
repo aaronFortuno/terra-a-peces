@@ -3,6 +3,7 @@ import {geometry,stl} from './mesh.js';
 import {scales} from './places.js';
 import {names} from './terrain.js';
 import {indexTile,position,angle,directions,reuse,searchEdge,nextVariant} from './inventory.js';
+import {describe,mate} from './fits.js';
 import {fits} from './fits.js';
 
 const $=id=>document.getElementById(id);
@@ -32,22 +33,26 @@ export function inventory(getBoard,save){
   let saved=[],current,source,active,target,stock,selected,preview,run=0,plan=[],anchor;
   const notice=text=>{$('stockNotice').textContent=text;$('stockNotice').hidden=!text};
   const label=i=>position(source.tiles[i]);
-  function codes(el,ref,values,origin){
-    el.replaceChildren(...values.map((c,d)=>button(ref+' · '+directions[d]+' '+c,()=>{
-      anchor=origin;mode.value='edge';input.value=c;filter();
-    })));
+  function codes(el,ref,entry,origin){
+    el.replaceChildren(...entry.codes.map((c,d)=>{
+      const item=button(ref+' · '+directions[d]+' '+c,()=>{
+        anchor={...origin,rim:entry.rim,d,ref};mode.value='edge';input.value=c;filter();
+      });
+      item.title=describe(c)+' · Busca '+mate(c);
+      return item;
+    }));
   }
   function display(board){
     preview=board;
     const t=board.tiles[selected],sample=draw(t);
     $('stockTitle').textContent=label(selected)+' · '+names[t.kind]+' · Variant '+t.variant;
-    codes($('sampleCodes'),label(selected),sample.codes,source===board?{source,i:selected}:null);
+    codes($('sampleCodes'),label(selected),sample,source===board?{source,i:selected}:null);
     $('variantNote').textContent=board===source?'Vista sense gir.':'Mateixes quatre vores. La peça del lot es conserva.';
     $('sampleBoard').hidden=board===source;
     $('pieceInfo').hidden=false;
   }
   function filter(){
-    const type=mode.value,edge=type==='edge',code=input.value.trim().replace('−','-');
+    const type=mode.value,edge=type==='edge',code=input.value;
     input.hidden=!edge;$('targetCodes').hidden=!edge;$('tryCurrent').hidden=true;
     $('planFile').hidden=type!=='plan'||!plan.length;
     const shelf=$('shelf');shelf.replaceChildren();shelf.scrollTop=0;
@@ -66,12 +71,14 @@ export function inventory(getBoard,save){
       });
       summary=list.length+' substitutes per a '+position(current.tiles[active])+' amb les quatre vores compatibles. Girs en sentit horari.';
     }else if(edge){
-      list=searchEdge(code,stock,[...target,...stock])
+      list=searchEdge(code,stock,anchor)
         .filter(x=>source!==anchor?.source||x.i!==anchor.i)
         .map(x=>({...x,note:x.sides.map(d=>directions[d]).join(' · ')}));
-      $('tryCurrent').hidden=source===current||list.length>0||!searchEdge(code,target,target).length;
-      summary=!/^\d{8}[+-]?$/.test(code)?'Tria una vora o escriu les vuit xifres amb el signe, si en té.':
-        list.length+' peces per continuar la vora '+code+'. '+(list.length&&!list[0].verified?'Només coincideix el codi. Importa el lot original per verificar el perfil.':'S’indica el costat de la peça que hi encaixa.');
+      $('tryCurrent').hidden=source===current||list.length>0||!searchEdge(code,target,anchor).length;
+      summary=!code?'Tria un tipus de vora o prem un costat de la peça per comprovar-ne l’encaix exacte.':
+        code+' encaixa amb '+mate(code)+'. '+(anchor?
+          list.length+' encaixos comprovats per a '+anchor.ref+' · '+directions[anchor.d]+'.':
+          list.length+' candidates per família. Prem una vora concreta per comprovar les cotes i les amplades.');
     }else{
       list=stock.map((x,i)=>({i,note:source.tiles[i].town?'Amb població':x.land?'Amb terra':'Mar'}));
       summary='Tria una peça per consultar-ne les vores o generar una altra forma interior.';
@@ -106,6 +113,13 @@ export function inventory(getBoard,save){
       entries.push(board===current?target[i]:indexTile(t));
     }
     stock=entries;plan=reuse(target,stock);
+    const previous=input.value;
+    const families=new Set([...target,...stock].flatMap(a=>a.codes));
+    for(const c of families)families.add(mate(c));
+    const sorted=[...families].sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length||a.localeCompare(b));
+    input.replaceChildren(new Option('Tria el tipus de vora',''),...sorted.map(c=>new Option(c+' · '+describe(c),c)));
+    if(families.has(previous))input.value=previous;
+    else anchor=null;
     if(board.scale!==current.scale)notice('Les escales són diferents. Comprovem l’encaix físic, però els símbols i les distàncies poden variar.');
     filter();
   }
@@ -129,7 +143,7 @@ export function inventory(getBoard,save){
     const ref=position(current.tiles[active]);
     $('destination').textContent='Destí · '+title(current)+' · Peça '+ref;
     mode.options[1].textContent='Substitueix '+ref;
-    codes($('targetCodes'),ref,target[active].codes,{source:current,i:active});
+    codes($('targetCodes'),ref,target[active],{source:current,i:active});
     anchor=null;
     input.value='';mode.value='all';
     let inaccessible=false;
@@ -159,7 +173,7 @@ export function inventory(getBoard,save){
     }catch{notice('No s’ha pogut llegir el tauler. Tria un JSON de Terra a peces.')}
   };
   $('tryCurrent').onclick=()=>populate(-1);
-  lot.onchange=load;mode.onchange=filter;input.oninput=()=>{anchor=null;filter()};
+  lot.onchange=load;mode.onchange=filter;input.onchange=()=>{anchor=null;filter()};
   $('variant').onclick=()=>{
     const b=nextVariant(preview,selected);
     if(b)display(b);

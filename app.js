@@ -542,6 +542,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
+  $('upgradeCodes').hidden=!data.modular||data.version>=16;
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
   $('joinText').textContent=data.modular?'Perfils comuns. Imprimeix en blocs d’1 × 1 per intercanviar peces.':'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
@@ -583,12 +584,16 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=15;b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=15;
+      b.version=16;b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=16;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
+$('upgradeCodes').onclick=()=>editPlaces(b=>{
+  b.version=16;b.engrave=true;
+  for(const t of b.tiles)t.revision=16;
+});
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
 const fitSide=()=>Number($('matchSide').value);
@@ -679,8 +684,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=15;b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=15;
+    b.version=16;b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=16;
   }
   b.scale=$('scale').value;
 });
@@ -975,7 +980,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,15,$('newScale').value);
+  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,16,$('newScale').value);
   if($('newModular').checked){next.modular=true;solve(next)}
   $('generate').close();init('random',next);
 };

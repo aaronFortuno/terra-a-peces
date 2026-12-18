@@ -206,7 +206,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #library .stock{margin:14px 0;padding:13px 0;border-block:1px solid var(--line);display:grid;gap:8px}
 #library select{min-width:0;margin:0;flex:1}
 #library .lookup{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#library .lookup input{font:16px monospace;width:10em;margin:0}
+#library .lookup select{flex:1 1 190px}
 #library .results{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}
 #library .results>div{min-width:0}
 #shelf{display:grid;align-content:start;max-height:310px;overflow:auto;gap:5px}
@@ -319,6 +319,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
+<button id="upgradeCodes" hidden>Actualitza el tauler als codis curts</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>
@@ -352,7 +353,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <div class="lookup"><select id="filterBy" aria-label="Cerca de peces">
     <option value="plan">Reutilitza al tauler actual</option><option value="replace">Substitueix la peça triada</option>
     <option value="edge">Continua un costat</option><option value="all">Totes les peces del lot</option>
-  </select><input id="edgeInput" placeholder="Codi de vora" maxlength="10" aria-label="Codi de la vora, inclòs el signe" hidden>
+  </select><select id="edgeInput" aria-label="Tipus de vora que tens a la mà" hidden></select>
   <button id="planFile">Guia de muntatge</button></div>
   <div class="codes" id="targetCodes"></div>
   <p id="summaryStock" role="status"></p>
@@ -366,7 +367,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
       <p id="variantNote" role="status"></p><button class="quiet" id="sampleBoard">Desa el tauler d’aquesta variant · JSON</button>
     </div>
   </div>
-  <p>Llegeix la base amb la vora a baix. Ajunta números iguals i signes oposats. Prem un codi per buscar com continuar. Els lots es desen en aquest navegador.</p>
+  <p>Llegeix la base amb la vora a baix. L’1 és mar, el 2 té mar a l’esquerra i el 3 a la dreta. Ajunta 1 amb 1 i 2 amb 3. El signe = marca una carretera. Al riu, ↓ surt i ↑ entra.</p>
+  <p>Els lots es desen en aquest navegador.</p>
 </dialog>
 <dialog class="info" id="project" aria-labelledby="projectTitle">
   <div class="info-head"><h2 id="projectTitle">Sobre Terra a peces</h2><button aria-label="Tanca" autofocus>×</button></div>

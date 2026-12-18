@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.16.0-beta.1 · Codis per jugar
+
+- L’1 és mar, el 2 té mar a l’esquerra, el 3 a la dreta i el 4 és plana. Les carreteres porten el signe = i els rius una fletxa.
+- A l’inventari pots explorar una família o prémer una vora concreta per comprovar-ne l’encaix. La guia de paper inclou la llegenda i les parelles que requereixen una cota específica.
+- Els gravats nous són més grans. Els taulers desats anteriorment es poden reimprimir tal com eren o actualitzar des d’Impressió i descàrrega.
+
 ## 0.15.0-beta.1 · Inventari i codis de connexió
 
 - Desa lots modulars al navegador o importa taulers JSON. Calcula quines peces pots reaprofitar alhora i descarrega la llista amb els girs.

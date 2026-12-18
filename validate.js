@@ -15,7 +15,7 @@ import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
 import {setRoutes,solve,canAdd} from './hydrology.js';
-import {edgeCodes,fits,rimOf,optionsFor} from './fits.js';
+import {edgeCodes,fits,rimOf,optionsFor,mate} from './fits.js';
 import {indexTile,reuse,searchEdge,nextVariant} from './inventory.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
@@ -817,7 +817,7 @@ for(const scale of Object.keys(scales)){
     for(const [i,t] of scope.tiles.entries()){
       for(const [d,j] of [[1,t.c===7?-1:i+1],[2,i+8]])if(rims[j]){
         assert(fits(rims[i],rims[j],0,d),scale+' · unió '+i+' / '+j);
-        assert.equal(parseInt(codes[i][d]),parseInt(codes[j][(d+2)%4]));
+        assert.equal(mate(codes[i][d]),codes[j][(d+2)%4]);
       }
       if(!included(i))continue;
       const options=optionsFor(rims,i);
@@ -859,14 +859,26 @@ const [stock,target]=[kit,continent].map(b=>{
     for(const [d,j] of [[1,t.c===7?-1:i+1],[2,i+8]])if(entries[j]){
       assert(fits(ref.rim,entries[j].rim,0,d));
       const code=ref.codes[d];
-      assert.match(code,/^\d{8}[+-]?$/);
-      assert(searchEdge(code,[entries[j]],[ref]).some(x=>x.verified&&x.sides.includes((d+2)%4)));
+      assert.match(code,/^\d{1,2}=?[↑↓]?$/);
+      assert(searchEdge(code,[entries[j]],{rim:ref.rim,d}).some(x=>x.verified&&x.sides.includes((d+2)%4)));
     }
     if(b===kit)assert(fits(ref.rim,indexTile(previousIsland.tiles[i]).rim,0));
   }
   return entries;
 });
 const allocation=reuse(target,stock);
+const kit15=landscape('island',8,8,1,'mixed',15);
+kit15.modular=true;solve(kit15);
+const digest15=createHash('sha256');
+for(const t of kit15.tiles)digest15.update(stl(t));
+assert.equal(digest15.digest('hex'),'97f264800839e2e3dbeca70cb71e22502bd65b2f41286d46aeb253d29d2e983c');
+assert.deepEqual(stock[0].codes,['1','1','1','1']);
+assert.deepEqual(stock[17].codes,['2','4','4=','3']);
+assert.deepEqual(stock[25].codes,['4=','4↑','4=','4↓']);
+const byFamily=searchEdge('4↑',stock),exact=searchEdge('4↑',stock,{rim:stock[25].rim,d:1});
+assert(byFamily.length>exact.length&&exact.length>0);
+assert(byFamily.every(x=>!x.verified)&&exact.every(x=>x.verified));
+for(const {codes} of stock)for(const c of codes)assert.equal(mate(mate(c)),c);
 assert.equal(allocation.length,12);
 assert.equal(allocation.filter(x=>x.turn).length,4);
 assert.equal(new Set(allocation.map(x=>x.i)).size,allocation.length);

@@ -21,7 +21,15 @@ export function rimOf(g,tile){
   }
   return points.map((list,d)=>{
     list.sort((a,b)=>a[0]-b[0]);
-    return {shape:Int32Array.from(list.flat()),flow:flow[d]};
+    const shape=Int32Array.from(list.flat());
+    // La frontera entre roca i neu pot introduir punts al mig d'un
+    // segment recte. El color no altera el perfil físic de l'encaix.
+    const physical=list.filter(([x,h,m],k)=>{
+      if(x%6250===0||!k||k===list.length-1)return true;
+      const [x0,h0,m0]=list[k-1],[x1,h1,m1]=list[k+1];
+      return m!==m0||m!==m1||x0===x1||Math.abs(h-h0-(h1-h0)*(x-x0)/(x1-x0))>1;
+    });
+    return {shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d]};
   });
 }
 function equal(a,b,reverse=false){
@@ -36,12 +44,12 @@ function equal(a,b,reverse=false){
 export function fits(a,b,turn,d=-1){
   if(d>=0){
     const first=a[d],other=b[(d+6-turn)%4];
-    return equal(first.shape,other.shape,true)&&(!first.flow&&!other.flow||
+    return equal(first.profile,other.profile,true)&&(!first.flow&&!other.flow||
       first.flow==='in'&&other.flow==='out'||first.flow==='out'&&other.flow==='in');
   }
-  return a.every(({shape,flow},i)=>{
+  return a.every(({profile,flow},i)=>{
     const other=b[(i+4-turn)%4];
-    return equal(other.shape,shape)&&flow===other.flow;
+    return equal(other.profile,profile)&&flow===other.flow;
   });
 }
 export function optionsFor(rims,origin,side=-1){
@@ -49,9 +57,8 @@ export function optionsFor(rims,origin,side=-1){
     (origin!==i||side<0&&turn>0)&&fits(rims[origin],b,turn,side)));
 }
 
-// El número és una clau curta de cerca. Per confirmar un encaix sempre
-// comparem les malles completes amb fits(), també si coincideix el número.
-export function edgeCode({shape,flow}){
+// Exclusivament per reproduir la cara inferior dels fitxers v15.
+export function legacyCode({shape,flow}){
   const direct=[],back=[];
   for(let i=0;i<shape.length;i+=3){
     const j=shape.length-3-i;
@@ -64,6 +71,40 @@ export function edgeCode({shape,flow}){
   let hash=2166136261;
   for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
   return String((hash>>>0)%100000000).padStart(8,'0')+sign;
+}
+// Lectura amb la base cap amunt i el costat que volem llegir a baix.
+// Les parelles contenen els dos extrems, en ordre d'esquerra a dreta.
+const terrain=['Mar','Plana','Muntanya','Cim'];
+const ends=[null,[0,0],[0,1],[1,0],[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3],
+  [0,2],[2,0],[0,3],[3,0],[1,3],[3,1]];
+const special=['Illa entre dos trams de mar','Entrada de mar','Coll de muntanya'];
+const level=z=>z<53500?0:z<138000?1:z<210000?2:3;
+export function edgeCode({shape,flow}){
+  const left=level(shape[1]),right=level(shape.at(-2));
+  let number=ends.findIndex(pair=>pair&&pair[0]===left&&pair[1]===right);
+  let road=false,high=0,low=3;
+  for(let i=1;i<shape.length;i+=3){
+    road||=shape[i+1]===2;
+    high=Math.max(high,level(shape[i]));low=Math.min(low,level(shape[i]));
+  }
+  if(!flow&&left===right){
+    if(!left&&high)number=17;
+    else if(left===1&&!low)number=18;
+    else if(left===2&&low<2)number=19;
+  }
+  return String(number)+(road?'=':'')+(flow==='in'?'↑':flow==='out'?'↓':'');
+}
+export function mate(code){
+  const n=parseInt(code),pair=ends[n];
+  const opposite=pair?ends.findIndex(p=>p&&p[0]===pair[1]&&p[1]===pair[0]):n;
+  return opposite+code.slice(String(n).length).replace(/[↑↓]/,s=>s==='↑'?'↓':'↑');
+}
+export function describe(code){
+  const n=parseInt(code),pair=ends[n];
+  const name=n===2?'Mar a l’esquerra':n===3?'Mar a la dreta':!pair?special[n-17]:
+    pair[0]===pair[1]?terrain[pair[0]]:terrain[pair[0]]+' → '+terrain[pair[1]].toLowerCase();
+  return name+(code.includes('=')?' · carretera':'')+
+    (code.endsWith('↑')?' · entra el riu':code.endsWith('↓')?' · surt el riu':'');
 }
 export function edgeCodes(rims){
   return rims.map(rim=>rim.map(edgeCode));

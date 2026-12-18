@@ -5,7 +5,7 @@ import {sampleFor} from './terrain.js';
 import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
 import {refine} from './refine.js';
-import {rimOf,edgeCode} from './fits.js';
+import {rimOf,edgeCode,legacyCode} from './fits.js';
 import {opening,engrave} from './engrave.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
@@ -126,7 +126,8 @@ export function geometry(input,n=80,lower=0){
   const holes=marked?[base.length]:null;
   if(marked){
     base.push(...opening);
-    engrave(rim.map(edgeCode),turns,tri);
+    const old=tiles[0].revision===15;
+    engrave(rim.map(old?legacyCode:edgeCode),turns,tri,old);
   }
   const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
