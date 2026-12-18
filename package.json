@@ -1,0 +1,18 @@
+{
+  "name": "terra-a-peces",
+  "version": "0.1.0-beta.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node validate.js",
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "earcut": "3.0.2",
+    "fflate": "0.8.2",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
