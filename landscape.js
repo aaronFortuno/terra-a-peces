@@ -1,0 +1,135 @@
+import {sea} from './land.js';
+import {solve,example} from './hydrology.js';
+import {noise,rock,channel} from './water.js';
+
+export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
+export const limits=[4,12];
+const clamp=x=>Math.min(1,Math.max(0,x));
+const smooth=x=>clamp(x)**2*(3-2*clamp(x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const types=Object.keys(landscapes).slice(1);
+export const sceneType=b=>b.style==='mixed'?types[b.seed%types.length]:b.style;
+
+// Les cotes de control es troben als centres de les peces. Les vores del
+// continent continuen fora del tauler. Només les illes es tanquen amb mar.
+function generate(b){
+  const {nx,ny,seed}=b,type=sceneType(b);
+  const a=seed%233,bias=seed%41;
+  return Array.from({length:nx*ny},(_,i)=>{
+    let x=2*(i%nx+.5)/nx-1,y=2*(Math.floor(i/nx)+.5)/ny-1;
+    for(let n=0;n<(seed>>>2)%4;n++)[x,y]=[y,-x];
+    const rough=rock(1.3*x+a,1.3*y+bias);
+    const ridge=1-Math.abs(noise(x*2.3+bias,y*2.1+a));
+    const distance=Math.hypot(x,y);
+    let z;
+    if(type==='island'){
+      const border=i%nx===0||i%nx===nx-1||i<nx||i>=nx*(ny-1);
+      if(border)return 0;
+      z=.82-distance+.24*rough;
+      if(distance<.42)z=Math.max(z,.4);
+    }else if(type==='peninsula'){
+      z=.42-Math.abs(y-.17*Math.sin(4*x+bias))-.22*x+.18*rough;
+      if(x>.7)return 0;
+    }else if(type==='continent')z=.51-.8*x+.32*rough+.22*y;
+    else return ridge+.35*rough>.77?3:2;
+    if(z<0)return 0;
+    const elevation=z*.87+.3*ridge+.23*rough;
+    return elevation>.95?3:elevation>.54?2:1;
+  });
+}
+function validateSize(nx,ny,seed){
+  if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
+    !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
+}
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed'){
+  if(preset==='island'){nx=ny=8;style='island'}
+  if(preset==='basin'){nx=6;ny=4;style='continent'}
+  validateSize(nx,ny,seed);
+  if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
+  const board={version:5,preset,nx,ny,seed,style,routes:[]};
+  const kinds={};
+  if(preset==='island'){
+    board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
+    board.routes=[[27,26,25,24],[18,26],[28,20,12,4],[36,37,38,39],[35,43,51,59]];
+    Object.assign(kinds,{24:'delta',4:'estuari',39:'estuari',59:'delta',20:'cascada',43:'estanyol',37:'meandre'});
+  }else if(preset==='basin'){
+    board.land=Array.from({length:24},(_,i)=>[3,3,2,1,1,0][i%6]);
+    board.routes=example();
+    Object.assign(kinds,{1:'cascada',7:'estanyol',8:'embassament',15:'llacada',16:'meandre',18:'estanyol'});
+  }else board.land=generate(board);
+  board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:5,edges:[],
+    variant:1+((i*7+seed)%15),kind:kinds[i]}));
+  solve(board);
+  return board;
+}
+
+export function restoreLandscape(raw){
+  const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
+  const b=landscape(preset,nx,ny,seed,style);
+  if(nx!==b.nx||ny!==b.ny||seed!==b.seed||style!==b.style||preset!==b.preset||
+     !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
+     !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');
+  b.land=land;b.routes=routes;
+  b.tiles.forEach((t,i)=>{
+    const {variant,kind}=tiles[i];
+    if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
+    t.variant=variant;t.kind=kind;
+  });
+  solve(b);
+  if(b.tiles.some((t,i)=>t.kind!==tiles[i].kind))throw Error('Forma incompatible');
+  return b;
+}
+
+export function paint(board,i,level){
+  if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
+    throw Error('Retira primer el curs que passa per aquesta peça.');
+  const next=structuredClone(board);
+  next.land[i]=level;
+  try{solve(next)}catch{throw Error('Deixa la desembocadura connectada al mar o retira primer el riu.')}
+  return next;
+}
+
+// Interpolació comuna a banda i banda de cada unió. El soroll és global i
+// s'atenua prop dels centres per conservar les decisions de l'editor.
+export function landscapeSampler(t){
+  const {near,anchors,segments,fan}=t.hydro;
+  const flow=segments.length?channel(t):null;
+  const ox=t.seed%173,oy=(t.seed>>>8)%127;
+  return (u,v)=>{
+    const x=t.c+u,y=t.r+v,k=(u<.5?0:1)+(v<.5?0:3);
+    const a=near[k],b=near[k+1],c=near[k+3],d=near[k+4];
+    const fx=smooth(u<.5?u+.5:u-.5),fy=smooth(v<.5?v+.5:v-.5);
+    const blend=(a,b,c,d)=>mix(mix(a,b,fx),mix(c,d,fx),fy);
+    const h=rock(x+ox,y+oy),detail=noise(x*5+oy,y*5-ox);
+    const coast=blend(Math.sign(a),Math.sign(b),Math.sign(c),Math.sign(d))-.42+.15*h+.072*detail;
+    const elevation=blend(a,b,c,d);
+    const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+t.variant,v*4);
+    const ridge=1-Math.abs(noise(2.4*x+.28*h+ox,y*2.4+oy));
+    const level=Math.max(0,elevation-1);
+    let height=6.4+.68*h+.32*local+level*(6.55+1.9*h+2.6*ridge+.96*local);
+    let sum=0,weight=0;
+    for(const [a,b,z] of anchors){
+      const w=Math.max(0,1-((x-a)**2+(y-b)**2)/2.25)**3;
+      sum+=z*w;weight+=w;
+    }
+    if(weight){
+      const bed=sum/weight;
+      const relief=mix(.85,4.2,smooth((bed-5)/14));
+      height=mix(height,bed+relief*(1+.48*h+.38*ridge+.25*local),smooth(2.4*weight));
+    }
+    let z=sea+smooth(coast/.51)*Math.max(.4,height-sea);
+    if(fan){
+      // El lòbul de sediments comença a terra i ocupa les dues peces.
+      const [a,b,dx,dy,variant]=fan;
+      const s=(x-a)*dx+(y-b)*dy;
+      const l=dx?y-t.r:x-t.c;
+      const center=mix(dx?b-t.r:a-t.c,.5,smooth(s/.43));
+      const offset=l-center;
+      const spread=.235+.105*smooth((s+.03)/.32)+.03*noise(s*10,variant);
+      const reach=.47-.95*offset**2+.044*noise(l*16,variant);
+      const silt=smooth((reach-s)/.1)*smooth((spread-Math.abs(offset))/.08)*smooth((s+.38)/.3);
+      z=Math.max(z,sea+silt*(.83+.24*noise(l*13,s*12)));
+    }
+    return flow?flow(u,v,z):[z,z===sea];
+  };
+}

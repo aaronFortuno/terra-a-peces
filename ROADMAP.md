@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.4
+## Què es pot combinar a la beta 0.5
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,7 +28,19 @@ Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatr
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
-## Conca de muntanya a mar
+## Paisatges editables i conques independents · v5
+
+**Illa**, **Conca** i **Aleatori** utilitzen una cota de control al centre de cada peça. La interpolació i les irregularitats de la costa es calculen en coordenades globals. L’usuari pot pintar mar, plana, muntanya o alta muntanya. El tauler aleatori admet de 4 a 12 peces per eix i pot quedar obert cap a terra. El mode sorpresa determina la família a partir de la llavor.
+
+Cada riu principal acaba en una peça d’aigua que té un camí de mar fins al perímetre, sense passos en diagonal. Els afluents acaben en un curs existent. La xarxa es resol des de cada desembocadura per separat. Els canvis de desnivell en una conca mantenen les cotes de les altres. El terreny de les peces veïnes sí que pot canviar per mantenir la continuïtat.
+
+La desembocadura simple té un sol canal. L’estuari eixampla l’últim tram i el delta estén una plana de sediments amb tres braços. La bifurcació del delta ocupa la peça de desembocadura. Les formes són didàctiques, sense simulació de marees ni transport físic de sediments.
+
+L’exemple d’illa té 64 peces. Una conca amb afluent baixa cap a A4 i tres cursos més arriben a E1, H5 i D8. Les proves remunten la malla des de la mar exterior, comparen vèrtexs i materials a les unions i comproven els tres canals dels deltes en les quatre orientacions.
+
+**Exportació per regions.** El ZIP agrupa blocs rectangulars de fins a 4 × 4 peces. El tall comença al nord-oest i els blocs dels extrems s’escurcen si cal. El solc opcional s’atura a l’aigua. La compatibilitat de les ranures, la tolerància d’impressió i les mides útils de placa requereixen comprovació física.
+
+## Referència dels JSON v4 · Conca de muntanya a mar
 
 La conca editable v4 ocupa 6 × 4 peces. Els traçats comencen en una peça de terra i avancen per costats contigus. El curs principal acaba en una de les quatre peces de costa de la columna F. Cada afluent acaba a la primera peça d’un curs existent. D’aquesta manera cada tram té una única sortida i no es formen cicles. Les bifurcacions aigües avall, els deltes i les desembocadures múltiples queden pendents.
 
@@ -55,7 +67,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 
 ## Properes famílies i proves
 
-1. **Aigua i costa.** Fer editable la línia de costa i permetre diverses sortides. Afegir aiguamolls, deltes, estuaris, istmes, penínsules, fiords i cordons litorals.
+1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
 4. **Colors.** Separar aigua, terra, vegetació i roca en volums tancats per a 3MF. Fer servir l’estany elevat per comprovar que l’aigua no depèn del nivell del mar. Després, arbres, nuclis urbans i vies amb punts d’unió entre peces.

@@ -1,14 +1,20 @@
 import {codeAt, side} from './land.js';
 import {choices,refresh} from './terrain.js';
 import {basinRows} from './water.js';
+import {restoreLandscape} from './landscape.js';
 
 const format = 'terra-a-peces';
 export function serialize(data) {
+  if(data.version===5){
+    const {tiles,...settings}=data;
+    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant})=>({kind,variant}))},null,2);
+  }
   return JSON.stringify({format, version: 1, side, ...data}, (k,v)=>k==='hydro'?undefined:v, 2);
 }
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
+  if(raw?.version===5&&raw.format===format&&raw.side===side)return restoreLandscape(raw);
   // El pilot desava la mateixa graella sense capçalera dins del ZIP.
   const legacy = raw && !('format' in raw) && !('version' in raw) && !('side' in raw);
   const basin=(raw.version===3||raw.version===4)&&raw.preset==='basin';
@@ -53,6 +59,7 @@ export function deserialize(text) {
 }
 // Compara els camps canònics, independentment de l'ordre de les claus del JSON.
 export function sameBoard(a,b){
+  if(a.version===5||b.version===5)return serialize(a)===serialize(b);
   return a.version===b.version&&a.preset===b.preset&&a.seed===b.seed&&a.tiles.length===b.tiles.length&&
     JSON.stringify(a.routes)===JSON.stringify(b.routes)&&
     a.tiles.every((t,i)=>['code','kind','variant','edges'].every(key=>String(t[key])===String(b.tiles[i][key])));

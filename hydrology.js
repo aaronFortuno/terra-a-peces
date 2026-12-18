@@ -1,26 +1,44 @@
 import {sea,family} from './land.js';
 
-// Tauler de 6 × 4. La columna F conté la costa. Cada traçat va aigües avall.
+// La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
 export const example=()=>[[0,1,7,8,14,15,16,17],[18,19,13,14]];
-export const coast=i=>i%6===5;
-export const adjacent=(a,b)=>Math.abs(a%6-b%6)+Math.abs(Math.floor(a/6)-Math.floor(b/6))===1;
-export function canAdd(routes,path,i){
+export const coast=(i,b)=>b?.land?b.land[i]===0:i%6===5;
+export const adjacent=(a,b,nx=6)=>Math.abs(a%nx-b%nx)+Math.abs(Math.floor(a/nx)-Math.floor(b/nx))===1;
+function ocean(board){
+  const {nx,ny,land}=board,open=new Set();
+  for(let i=0;i<land.length;i++)if(!land[i]&&(i<nx||i>=nx*(ny-1)||i%nx===0||i%nx===nx-1))open.add(i);
+  for(const i of open)for(const j of [i-1,i+1,i-nx,i+nx])
+    if(land[j]===0&&adjacent(i,j,nx))open.add(j);
+  return open;
+}
+export function canAdd(routes,path,i,b,branch,open){
+  if(b?.land){
+    if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i))return false;
+    const taken=routes.some(r=>r.includes(i));
+    if(!path.length)return !taken&&!coast(i,b);
+    if(!adjacent(path.at(-1),i,b.nx)||finished(routes,path,b))return false;
+    if(branch)return !coast(i,b);
+    return !taken&&(!coast(i,b)||(open??ocean(b)).has(i));
+  }
   if(!Number.isInteger(i)||i<0||i>=24||path.includes(i))return false;
   if(!path.length)return !coast(i)&&!routes.some(r=>r.includes(i));
   if(finished(routes,path)||!adjacent(path.at(-1),i))return false;
   return !routes.length||!coast(i);
 }
-export function finished(routes,path){
+export function finished(routes,path,b){
+  if(b?.land)return path.length>=2&&(coast(path.at(-1),b)||routes.some(r=>r.includes(path.at(-1))));
   return path.length>=2&&(routes.length?routes.some(r=>r.includes(path.at(-1))):coast(path.at(-1)));
 }
-function topology(routes){
-  if(!Array.isArray(routes)||!routes.length||routes.length>20)throw Error('Conca invàlida');
+function topology(board){
+  const {routes,land}=board,open=land&&ocean(board);
+  if(!Array.isArray(routes)||(!land&&!routes.length)||routes.length>(land?.length??20))throw Error('Conca invàlida');
   const used=[],nodes=new Map();
   for(const path of routes){
-    if(!Array.isArray(path)||path.length>21||!finished(used,path))throw Error('Traçat incomplet');
+    if(!Array.isArray(path)||path.length>(land?.length??21)||!finished(used,path,board))throw Error('Traçat incomplet');
+    const branch=!coast(path.at(-1),board);
     const prefix=[];
     for(const i of path){
-      if(!canAdd(used,prefix,i))throw Error('Tram invàlid');
+      if(!canAdd(used,prefix,i,board,branch,open))throw Error('Tram invàlid');
       if(!nodes.has(i))nodes.set(i,{i,inputs:[]});
       if(prefix.length){
         const prev=nodes.get(prefix.at(-1)),next=nodes.get(i);
@@ -41,54 +59,65 @@ function forms({inputs,next,i}){
   const straight=inputs[0].i+next.i===2*i;
   return ['riu','cascada','estanyol','embassament',...(straight?['meandre','llacada']:[])];
 }
-const cx=i=>i%6+.5,cy=i=>Math.floor(i/6)+.5;
+const cx=(i,nx)=>i%nx+.5,cy=(i,nx)=>Math.floor(i/nx)+.5;
 const width=n=>Math.min(.063,.028+.007*(n.count-1)+.002*n.steps);
-function port(n){
+function port(n,nx){
   const i=n.i,j=n.next.i;
   // Desplaçament lateral d'un nombre enter de mostres de la malla.
   const shift=((i*17+j*31)%17-8)/80;
-  return [(cx(i)+cx(j))/2+(Math.abs(i-j)===6?shift:0),
-          (cy(i)+cy(j))/2+(Math.abs(i-j)===1?shift:0),n.bottom,width(n)];
+  return [(cx(i,nx)+cx(j,nx))/2+(Math.abs(i-j)===nx?shift:0),
+          (cy(i,nx)+cy(j,nx))/2+(Math.abs(i-j)===1?shift:0),n.bottom,width(n)];
 }
 const pondSizes={capcalera:[.24,.21],estanyol:[.18,.15],embassament:[.25,.21]};
 
 // Un sol graf governa cotes, amplades i tipus disponibles. Només se'n desen
 // els camins i les decisions de l'usuari. Les dades de malla es deriven de nou.
 export function solve(board){
-  const nodes=topology(board.routes);
+  const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
     t.hydro={forms:n?forms(n):[],segments:[]};
+    if(land&&!n){t.kind=['mar','plana','serralada','cim'][land[i]];continue}
     if(!n){t.kind=family(t.code.replaceAll('3','2'));continue}
+    if(land&&!n.next)t.hydro.forms.push('delta','estuari');
     if(!t.hydro.forms.includes(t.kind))t.kind=t.hydro.forms[0];
     n.weight=!n.next?0:t.kind==='cascada'?3.4:
-      [.8,1.3,1.55,.72,.48][t.c];
+      land?[0,.65,1.45,2][land[i]]:[.8,1.3,1.55,.72,.48][t.c];
   }
   // Rang des del mar. Cap afluent pot alterar la cota del punt on desemboca.
-  function rank(n,base){
+  function rank(n,base,root){
+    n.root=root;
     n.rank=base+n.weight;
+    root.high=Math.max(root.high,n.rank);
     n.count=0;n.steps=0;
     for(const p of n.inputs){
-      rank(p,n.rank);n.count+=p.count;n.steps=Math.max(n.steps,p.steps+1);
+      rank(p,n.rank,root);n.count+=p.count;n.steps=Math.max(n.steps,p.steps+1);
     }
     if(!n.count)n.count=1;
   }
-  rank(nodes.get(board.routes[0].at(-1)),0);
-  const unit=Math.min(3,16.55/Math.max(...Array.from(nodes.values(),n=>n.rank)));
-  const level=n=>Math.round((sea+.55+n.rank*unit)*100)/100;
+  for(const n of nodes.values())if(!n.next)rank(n,0,{high:0});
+  const level=n=>Math.round((sea+.55+n.rank*Math.min(3,16.55/n.root.high))*100)/100;
   for(const n of nodes.values()){
     n.top=level(n);
     n.bottom=n.next?level(n.next):sea;
-    if(n.next)n.port=port(n);
+    if(n.next){
+      n.port=port(n,nx);
+      if(land&&board.tiles[n.next.i].kind==='estuari')n.port[3]=.145;
+    }
   }
   const anchors=[];
   for(const n of nodes.values()){
     const t=board.tiles[n.i],h=t.hydro;
-    const x=cx(n.i),y=cy(n.i);
+    const x=cx(n.i,nx),y=cy(n.i,nx);
     const mid=n.inputs.length?Math.round((n.top+n.bottom)*50)/100:n.top;
     const center=[x,y,mid,width(n)];
-    const end=n.port??[5.85,y,sea,.098];
+    const end=n.port??(land?[x,y,sea,.08]:[5.85,y,sea,.098]);
     const starts=n.inputs.map(p=>p.port);
+    if(land&&t.kind==='delta'){
+      const [inlet]=n.inputs;
+      const fan=[...starts[0].slice(0,2),x-cx(inlet.i,nx),y-cy(inlet.i,nx),t.variant];
+      h.fan=board.tiles[inlet.i].hydro.fan=fan;
+    }
     h.top=n.top;h.bottom=n.bottom;h.sources=n.count;
     if(pondSizes[t.kind])h.pool=[.5,.5,mid,...pondSizes[t.kind]];
     if(starts.length===1&&!h.pool)h.segments=[[starts[0],end]];
@@ -96,15 +125,21 @@ export function solve(board){
     if(n.next)anchors.push([x,y,mid]);
   }
   // El terreny acompanya la llera fins i tot quan el curs torna cap a l'oest.
-  for(const t of board.tiles)t.hydro.anchors=anchors.filter(([x,y])=>
-    Math.abs(t.c+.5-x)<=2&&Math.abs(t.r+.5-y)<=2);
+  for(const t of board.tiles){
+    t.hydro.anchors=anchors.filter(([x,y])=>Math.abs(t.c+.5-x)<=2&&Math.abs(t.r+.5-y)<=2);
+    if(land){
+      t.hydro.near=[];
+      for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++)
+        t.hydro.near.push(land[Math.min(board.ny-1,Math.max(0,y))*nx+Math.min(nx-1,Math.max(0,x))]);
+    }
+  }
 }
 
 export function setRoutes(board,routes,fresh=false){
   const next=structuredClone(board);
-  next.version=4;next.routes=structuredClone(routes);
+  next.version=board.land?5:4;next.routes=structuredClone(routes);
   for(const t of next.tiles){
-    t.basin=true;t.revision=4;
+    t.basin=true;t.revision=next.version;
     if(fresh)delete t.kind;
   }
   solve(next);

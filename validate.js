@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
-import {geometry,mesh,region,stl} from './mesh.js';
+import {geometry,mesh,region,regions,stl} from './mesh.js';
+import {landscape,paint,sceneType} from './landscape.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {serialize,deserialize} from './composition.js';
@@ -208,9 +209,16 @@ function drainage(board,solidsToo){
       ports.add(k);
     }
   }
-  const end=index(6,board.routes?Math.floor(board.routes[0].at(-1)/6)+.5:2.5),queue=[end],seen=new Uint8Array(total);
-  assert.equal(z[end],Math.fround(sea));assert.equal(wet[end],1);
-  seen[end]=1;
+  const queue=[],seen=new Uint8Array(total);
+  if(board.land){
+    for(let i=0;i<total;i++)if((i<width||i>=total-width||i%width===0||i%width===width-1)&&wet[i]&&z[i]===Math.fround(sea)){
+      queue.push(i);seen[i]=1;
+    }
+  }else{
+    const end=index(6,board.routes?Math.floor(board.routes[0].at(-1)/6)+.5:2.5);
+    assert.equal(z[end],Math.fround(sea));assert.equal(wet[end],1);
+    queue.push(end);seen[end]=1;
+  }
   for(let i=0;i<queue.length;i++){
     const k=queue[i];
     for(const n of [k-width,k+width,k-1,k+1]){
@@ -220,7 +228,7 @@ function drainage(board,solidsToo){
   }
   if(board.routes)assert(ports.size>=new Set(board.routes.flat()).size);
   else assert.equal(ports.size,14);
-  for(const k of ports)assert(seen[k],'connexió tallada a '+k);
+  for(const k of ports)assert(seen[k],'connexió tallada a '+[k%width/80,Math.floor(k/width)/80]);
 }
 const basin=newBoard('basin',1,3);
 assert.deepEqual(deserialize(serialize(basin)),basin);
@@ -287,6 +295,65 @@ const plainBlock=geometry(crossing),grooved=geometry({...crossing,groove:true});
 for(let i=0;i<grooved.water.length;i++)if(grooved.water[i])assert.equal(grooved.positions[3*i+2],plainBlock.positions[3*i+2]);
 check({...crossing,groove:true});
 const original=board(true);
+const island=landscape('island');
+assert.deepEqual(deserialize(serialize(island)),island);
+drainage(island,false);
+// Quatre orientacions, amb tres canals separats al delta i un sol canal ample a l'estuari.
+for(const kind of ['delta','estuari','desembocadura']){
+  const b=structuredClone(island);
+  const mouths=b.tiles.filter(t=>t.hydro.forms.includes('delta'));
+  assert.equal(mouths.length,4);
+  for(const t of mouths)t.kind=kind;
+  solve(b);drainage(b,false);
+  for(const t of mouths){
+    const {water}=geometry(t),[x,y]=t.hydro.segments[0][0];
+    const samples=Array.from({length:81},(_,i)=>water[
+      x===t.c?i*81+24:x===t.c+1?i*81+56:y===t.r?24*81+i:56*81+i]);
+    // Exclou la mar oberta a banda i banda de la plana deltaica.
+    if(kind==='delta')assert.equal(samples.slice(20,61).join('').match(/1+/g)?.length,3);
+    if(kind==='estuari')assert(samples.reduce((a,b)=>a+b)>24);
+  }
+}
+const plus=paint(island,8,1);
+const extra=setRoutes(plus,[...plus.routes,[8,0]]);
+assert.deepEqual(extra.tiles[20].hydro.segments,island.tiles[20].hydro.segments);
+drainage(extra,false);
+assert.throws(()=>paint(island,24,1));assert.throws(()=>paint(island,27,0));
+assert.throws(()=>setRoutes(island,[...island.routes,[17,24]]));
+assert.throws(()=>setRoutes(island,[...island.routes,[17,25,24]]));
+for(const size of [0,3,13,4.5])assert.throws(()=>landscape('random',size,5));
+const alpine=landscape('random',6,9,119,'mountains');
+assert(!alpine.land.includes(0));
+const bayTile=paint(alpine,20,0);
+assert.throws(()=>setRoutes(bayTile,[[19,20]]));
+const carved=paint(paint(paint(bayTile,21,0),22,0),23,0);
+const coastBoard=setRoutes(carved,[[6,12,18,19,20],[30,24,18]]);
+drainage(coastBoard,false);
+assert.throws(()=>paint(coastBoard,22,1));
+const rectangular=landscape('random',9,7,341,'peninsula');
+assert.deepEqual(deserialize(serialize(rectangular)),rectangular);
+assert.deepEqual(rectangular,landscape('random',9,7,341,'peninsula'));
+assert.equal(new Set([0,1,2,3].map(seed=>sceneType(landscape('random',8,8,seed)))).size,4);
+for(const [x,y] of [[1,1],[2,3],[4,3],[4,4]]){
+  const chunks=regions(rectangular,x,y);
+  assert.equal(chunks.length,Math.ceil(9/x)*Math.ceil(7/y));
+  assert.deepEqual(chunks.flatMap(c=>c.tiles).map(t=>t.r*9+t.c).sort((a,b)=>a-b),rectangular.tiles.map((_,i)=>i));
+  for(const part of chunks)assert(part.cols<=x&&part.rows<=y);
+}
+assert.throws(()=>regions(island,0,2));
+assert.equal(regions(island,4,4).length,4);
+for(const part of regions(island,4,4)){
+  const g=geometry(part);
+  for(const t of part.tiles){
+    const single=geometry(t);
+    for(let y=0;y<=80;y++)for(let x=0;x<=80;x++){
+      const a=((t.r-part.r)*80+y)*(g.nx+1)+(t.c-part.c)*80+x,b=81*y+x;
+      assert.equal(g.positions[3*a+2],single.positions[3*b+2]);
+      assert.equal(g.water[a],single.water[b]);
+    }
+  }
+}
+check(regions(island,4,4)[0]);check(regions(rectangular,4,3,true).at(-2));
 assert.deepEqual(stl(region(original,31,1,1)),stl(original.tiles[31]));
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

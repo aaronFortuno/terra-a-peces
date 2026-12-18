@@ -5,11 +5,19 @@ const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
 export function region(data,index,cols,rows,groove=false){
-  if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>data.nx||rows>data.ny||cols*rows>4)
+  if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>data.nx||rows>data.ny||cols>4||rows>4)
     throw Error('Mida de bloc invàlida');
   const c=Math.min(data.tiles[index].c,data.nx-cols),r=Math.min(data.tiles[index].r,data.ny-rows);
   const tiles=Array.from({length:cols*rows},(_,i)=>data.tiles[(r+Math.floor(i/cols))*data.nx+c+i%cols]);
   return {c,r,cols,rows,tiles,groove};
+}
+export function regions(data,cols,rows,groove=false){
+  if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=4))throw Error('Mida de bloc invàlida');
+  const result=[];
+  for(let y=0;y<data.ny;y+=rows)for(let x=0;x<data.nx;x+=cols){
+    result.push(region(data,y*data.nx+x,Math.min(cols,data.nx-x),Math.min(rows,data.ny-y),groove));
+  }
+  return result;
 }
 
 // Mateixes posicions, diagonals i parets per a la impressió i el visor.

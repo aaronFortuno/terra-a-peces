@@ -47,6 +47,7 @@ const network={
 };
 export const waterNames={font:'Font',capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
 const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
+Object.assign(waterNames,{delta:'Delta',estuari:'Estuari'});
 export function feature(tile){return tile.hydro?tile.hydro.forms[0]:tile.basin?network[key(tile)]?.[0]:undefined}
 export function courses(tile){
   if(tile.hydro)return tile.hydro.segments;
@@ -141,6 +142,7 @@ function pathBetween(a,b,via,kind,level,editable=false){
   return {a,b,pieces,length,grade};
 }
 function routedPoints(t,a,b){
+  if(t.revision===5&&t.hydro.forms.includes('delta'))return [];
   if(t.kind==='desembocadura')return [[.24,a[1]],[.44,.48],[.64,.52]];
   if(t.kind==='meandre'||t.kind==='llacada'){
     const vertical=a[1]===0||a[1]===1,axis=vertical?1:0,cross=1-axis;
@@ -160,7 +162,13 @@ export function reaches(t){
   if(t.basin)return courses(t).map(([from,to],i)=>{
     const local=([x,y,z,w])=>[x-t.c,y-t.r,z,w];
     const a=local(from),b=local(to);
-    if(t.hydro)return pathBetween(a,b,routedPoints(t,a,b),t.kind,pond(t)?.[2],true);
+    if(t.hydro){
+      const path=pathBetween(a,b,routedPoints(t,a,b),t.kind,pond(t)?.[2],true);
+      // L'estuari comença al tram anterior. En un meandre en llaç,
+      // espera a superar el coll abans d'eixamplar la llera.
+      if(t.revision===5&&b[3]>.1)path.flareStart=t.kind==='llacada'?.82:.32;
+      return path;
+    }
     return pathBetween(a,b,controlPoints(t,a,b,i),t.kind,pond(t)?.[2]);
   });
   const ends=[[.5,0],[1,.5],[.5,1],[0,.5]].filter((_,i)=>t.edges[i]==='riu');
@@ -180,7 +188,8 @@ function closest(path,u,v){
     const dist=(x-k*s.dx)**2+(y-k*s.dy)**2;
     if(dist<d){d=dist;at=(s.start+k*s.len)/path.length}
   }
-  const width=mix(path.a[3],path.b[3],smooth(at));
+  const start=path.flareStart??0;
+  const width=mix(path.a[3],path.b[3],smooth((at-start)/(1-start)));
   return [Math.sqrt(d)-width,path.grade(at)];
 }
 
@@ -199,7 +208,7 @@ export function channel(t){
     for(const [x,y,h,w] of ports){
       const cross=x===0||x===1?abs(v-y):abs(u-x);
       const along=x===0||x===1?abs(u-x):abs(v-y);
-      if(along>=.12||cross>.27)continue;
+      if(along>=.12||cross>(t.revision===5?.35:.27))continue;
       const m=smooth(along/.039);
       distance=mix(cross-w,distance,m);
       z=mix(h,z,m);
@@ -215,6 +224,32 @@ export function channel(t){
           distance=mix(distance,d,influence);z=mix(z,h,influence);
         }else{distance=d;z=h}
       }
+    }
+    if(t.revision===5&&t.hydro.forms.includes('delta')){
+      // Marc local orientat de la vora d'entrada fins al mar. Els braços
+      // comparteixen el mateix perfil longitudinal fins a la cota marina.
+      const [x,y,h,w]=ports[0],vertical=y===0||y===1;
+      const s=vertical?abs(v-y):abs(u-x),l=vertical?u:v,at=vertical?x:y;
+      const lateral=l-mix(at,.5,smooth(s/.43));
+      const fan=smooth((s-.12)/.33);
+      if(s>=.62)return [base,base<=sea];
+      z=mix(h,sea,smooth(s/.27));
+      if(t.kind==='delta'){
+        const arm=.21*fan,half=mix(w,.024,smooth(s/.24));
+        const sway=.04*noise(s*13,t.variant)*fan;
+        distance=min(abs(lateral+sway),abs(lateral-arm-sway),abs(lateral+arm*.91-sway))-half;
+      }else{
+        const flare=t.kind==='estuari'?.16:.055;
+        distance=abs(lateral)-w-flare*smooth(s/.44);
+      }
+      if(distance<=0)return [z,true];
+      const width=mix(.18,.062,smooth(s/.11));
+      const rim=z+min(.48,distance*6);
+      const ground=mix(z,max(rim,base),smooth(distance/width));
+      const value=mix(ground,base,smooth((distance-width/2)/(width/2)));
+      const bankHeight=mix(value,base,smooth((s-.51)/.11));
+      const shore=base<=sea?mix(bankHeight,sea,smooth(s/.11)):bankHeight;
+      return [shore,shore<=sea];
     }
     if(t.hydro&&margin===0&&bank===0)return [max(base,sea),base<=sea];
     if(distance<=0)return [z,true];
