@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
+import {scales,canLink} from './places.js';
 import {landscape,paint,sceneType} from './landscape.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
@@ -304,7 +305,7 @@ const plainBlock=geometry(crossing),grooved=geometry({...crossing,groove:true});
 for(let i=0;i<grooved.water.length;i++)if(grooved.water[i])assert.equal(grooved.positions[3*i+2],plainBlock.positions[3*i+2]);
 check({...crossing,groove:true});
 const original=board(true);
-const island=landscape('island');
+const island=landscape('island',8,8,1,'island',6);
 assert.deepEqual(deserialize(serialize(island)),island);
 drainage(island,false);
 // Quatre orientacions, amb tres canals separats al delta i un sol canal ample a l'estuari.
@@ -427,6 +428,79 @@ for(const area of [region(island,18,2,2),region(island,24,2,1,true),classic.tile
   const printed=Array.from(printParts(area),checkPart).reduce((a,b)=>a+b,0);
   assert(Math.abs(volume-printed)<.01,'volum multicolor');
 }
+// v7. Cap pas de carretera pot dependre del sentit en què s'imprimeix el bloc.
+function checkNetwork(b){
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const geos=b.tiles.map(t=>geometry(t));
+  let road=0,roofs=0;
+  for(const [i,t] of b.tiles.entries()){
+    const g=geos[i];
+    if(t.town)assert(g.counts[0]>0);
+    for(let k=0;k<g.built.length;k++){
+      if(!g.built[k])continue;
+      assert(!g.water[k]&&!g.canopy[k]);assert.equal(g.labels[k],0);
+      if(g.built[k]===1)road++;else roofs++;
+    }
+    for(const delta of [1,b.nx]){
+      if(delta===1?t.c===b.nx-1:t.r===b.ny-1)continue;
+      const other=geos[i+delta];let count=0;
+      for(let j=0;j<=80;j++){
+        const a=delta===1?81*j+80:81*80+j,c=delta===1?81*j:j;
+        assert.equal(g.positions[3*a+2],other.positions[3*c+2]);
+        for(const key of ['water','labels','built'])assert.equal(g[key][a],other[key][c]);
+        if(g.built[a]){assert.equal(g.built[a],1);count++}
+        comparisons++;
+      }
+      assert.equal(count>0,b.roads.some(([a,c])=>a===i&&c===i+delta));
+    }
+  }
+  for(const block of regions(b,4,4)){
+    const g=geometry(block);
+    for(const t of block.tiles){
+      const single=geos[t.r*b.nx+t.c];
+      for(let y=0;y<=80;y++)for(let x=0;x<=80;x++){
+        const a=((t.r-block.r)*80+y)*(g.nx+1)+(t.c-block.c)*80+x,c=y*81+x;
+        assert.equal(g.positions[3*a+2],single.positions[3*c+2]);
+        assert.equal(g.labels[a],single.labels[c]);assert.equal(g.built[a],single.built[c]);
+      }
+    }
+  }
+  return {road,roofs};
+}
+let prior;
+for(const scale of Object.keys(scales)){
+  const demo=landscape('island',8,8,1,'mixed',7,scale);
+  assert.equal(demo.tiles.filter(t=>t.kind==='font').length,4);
+  for(const t of demo.tiles.filter(t=>t.kind==='font'))assert(!pond(t));
+  assert(pond(demo.tiles[28]));
+  const size=checkNetwork(demo);
+  if(prior)assert(size.road<prior.road&&size.roofs<prior.roofs);
+  prior=size;
+  drainage(demo,false);
+  const inland=landscape('basin',6,4,1,'continent',7,scale);
+  drainage(inland,false);
+  checkNetwork(inland);
+  const test=region(demo,41,2,1,true);
+  check(test);
+  for(const part of printParts(test))checkPart(part);
+}
+const current=landscape('island');
+for(const data of [{roads:[[1,2]]},{roads:[[17,19]]},{roads:[[17,18],[17,18]]},{towns:{0:'city'}},{towns:{17:'bad'}},{scale:'invalid'}])
+  assert.throws(()=>deserialize(serialize({...current,...data})));
+assert.throws(()=>paint(current,17,0));
+assert.throws(()=>paint(current,33,0));
+assert(!canLink(current,15,16));
+const network=landscape('random',6,6,82,'mountains');
+network.roads=[[8,14],[13,14],[14,15],[14,20]];network.towns={14:'city'};
+network.land.fill(1);
+const flowing=setRoutes(network,[[1,7,13,19,25,31],[10,9,8,7]],false,{31:{side:'sud',mode:'valley'}});
+checkNetwork(flowing);drainage(flowing,false);
+let last=0;
+for(const i of flowing.routes[0]){
+  const h=flowing.tiles[i].hydro,span=h.segments.at(-1)[1][3];
+  assert(span>last);last=span;
+}
+assert(flowing.tiles[7].hydro.sources===2);
 const small=landscape('random',4,4,91,'continent');
 const zip=unzipSync(new Uint8Array(await (await bambuProject(small,2,2)).arrayBuffer()));
 assert.deepEqual(deserialize(strFromU8(zip['Metadata/composicio.json'])),small);

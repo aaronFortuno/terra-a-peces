@@ -1,0 +1,205 @@
+// Distàncies horitzontals en km i símbols en mm d'impressió.
+// La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
+export const scales={
+  local:{name:'Local',km:2,road:2.9,river:1.13,trees:1,relief:1.08,houses:[7,14],height:3.2},
+  regional:{name:'Regional',km:10,road:2,river:1,trees:.69,relief:1,houses:[5,10],height:2.35},
+  continental:{name:'Continental',km:50,road:1.36,river:.77,trees:.32,relief:.76,houses:[2,4],height:1.35}
+};
+
+export const edgeKey=(a,b)=>a<b?[a,b]:[b,a];
+export function canLink(b,a,c){
+  if(!Number.isInteger(a)||!Number.isInteger(c)||!b.land[a]||!b.land[c])return false;
+  return Math.abs(a-c)===b.nx||Math.abs(a-c)===1&&Math.floor(a/b.nx)===Math.floor(c/b.nx);
+}
+export function syncPlaces(b){
+  const {scale,roads,towns,tiles,nx}=b;
+  if(!Object.hasOwn(scales,scale)||typeof scale!=='string'||!Array.isArray(roads)||roads.length>2*tiles.length||
+    !towns||typeof towns!=='object'||Array.isArray(towns))throw Error('Escala o xarxa invàlida');
+  for(const t of tiles){t.scale=scale;t.links=[];t.town=null}
+  for(const [key,kind] of Object.entries(towns)){
+    if(String(+key)!==key||!b.land[+key]||!['village','city'].includes(kind))throw Error('Població invàlida');
+    tiles[key].town=kind;
+  }
+  for(const pair of roads){
+    if(!Array.isArray(pair)||pair.length!==2)throw Error('Via invàlida');
+    const [a,c]=pair;
+    if(!canLink(b,a,c)||a>=c)throw Error('Les carreteres han d’unir peces de terra veïnes.');
+    const d=c-a===nx?2:1;
+    if(tiles[a].links.includes(d))throw Error('Via duplicada');
+    tiles[a].links.push(d);tiles[c].links.push((d+2)%4);
+  }
+  for(const t of tiles)t.links.sort();
+}
+const clamp=v=>Math.max(0,Math.min(1,v));
+const smooth=v=>clamp(v)**2*(3-2*clamp(v));
+const mix=(a,b,t)=>a+(b-a)*t;
+const vectors=[[0,-1],[1,0],[0,1],[-1,0]];
+
+// Cada peça es calcula aïllada. Un port depèn exclusivament de la vora comuna,
+// en ordre oest-est o nord-sud. Totes dues meitats hi arriben perpendicularment.
+function port(d,n,t,z,wet){
+  const [dx,dy]=vectors[d],horizontal=!!dy;
+  const phase=t.seed+17*(t.c+(dx===1))+31*(t.r+(dy===1));
+  const preferred=.5+.16*Math.sin(phase*7.37);
+  let best=Infinity,point;
+  for(let i=Math.ceil(.2*n);i<=.8*n;i++){
+    const x=horizontal?i:(1+dx)*n/2,y=horizontal?(1+dy)*n/2:i;
+    const k=y*(n+1)+x,step=horizontal?1:n+1;
+    let score=Math.abs(i/n-preferred)*3;
+    for(let j=-Math.round(.07*n);j<=.07*n;j++){
+      const p=k+j*step;
+      score+=wet[p]?100:.12*Math.abs(z[k]-z[p]);
+    }
+    if(score<best){point=[x,y,z[k]];best=score}
+  }
+  return point;
+}
+
+function junction(n,z,wet,ports){
+  let score=Infinity,best;
+  for(let y=Math.ceil(n*.26);y<=n*.74;y+=Math.max(1,Math.round(n/20)))
+    for(let x=Math.ceil(n*.26);x<=n*.74;x+=Math.max(1,Math.round(n/20))){
+      const k=y*(n+1)+x,h=z[k],r=Math.round(n*.065);
+      let cost=Math.hypot(x/n-.5,y/n-.5)*5+(wet[k]?100:0);
+      for(const p of [k-r,k+r,k-r*(n+1),k+r*(n+1)])cost+=wet[p]?3:.18*Math.abs(h-z[p]);
+      for(const [a,b,c] of ports)cost+=.22*Math.abs(h-c)+Math.hypot(x-a,y-b)/n;
+      if(cost<score){score=cost;best=[x,y,h]}
+    }
+  return best;
+}
+
+// En una corba, els dos braços arriben al nus amb tangents oposades.
+// Als encreuaments mantenim una entrada per cada direcció.
+function arm(t,n,p,port,hub){
+  const [x,y]=port,[u,v]=hub,[dx,dy]=vectors[t.links[p]];
+  const bend=t.links.length===2&&(t.links[0]+t.links[1])%2;
+  const [bx,by]=bend?vectors[t.links[1-p]]:[0,0];
+  const reach=Math.min(n*.24,Math.hypot(x-u,y-v)*.43);
+  const tangent=bend?n*.115:reach;
+  const point=(a,b,c,d,q)=>a*(1-q)**3+3*b*q*(1-q)**2+3*c*q*q*(1-q)+d*q**3;
+  return q=>[point(x,x-dx*reach,u+(dx-bx)*tangent,u,q),
+             point(y,y-dy*reach,v+(dy-by)*tangent,v,q)];
+}
+
+// Corredor de rasant suau, amb cota compartida al nus i als extrems.
+// Les interseccions amb l'aigua es fan a gual, mantenint el perfil de la llera.
+function roads(t,n,z,wet,mask,ports,hub,profile){
+  const pitch=50/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
+  const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
+  const [u,v,h]=hub;
+  for(const [p,[x,y,start]] of ports.entries()){
+    const curve=arm(t,n,p,ports[p],hub);
+    const steps=Math.max(16,Math.ceil(Math.hypot(x-u,y-v)*2));
+    // Quan la carretera creua un riu afegim la cota real dels guals al perfil.
+    const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
+    const anchors=[[0,start]];
+    for(let i=1;i<steps;i++){
+      const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
+      if(wet[k])anchors.push([i,z[k]]);
+    }
+    anchors.push([steps,h]);
+    let segment=0;
+    for(let i=0;i<=steps;i++){
+      if(i>anchors[segment+1][0])segment++;
+      const [a,za]=anchors[segment],[b,zb]=anchors[segment+1];
+      const [X,Y]=samples[i],level=mix(za,zb,smooth((i-a)/(b-a)));
+      for(let j=Math.max(0,Math.ceil(Y-reach));j<=Math.min(n,Y+reach);j++)
+        for(let l=Math.max(0,Math.ceil(X-reach));l<=Math.min(n,X+reach);l++){
+          const k=j*(n+1)+l,dist=Math.hypot(l-X,j-Y)*pitch;
+          if(dist>=distance[k])continue;
+          distance[k]=dist;grade[k]=level;
+        }
+    }
+  }
+  // La secció de tall és exacta fins i tot si la corba gira molt a prop de la vora.
+  for(const [p,[x,y,start]] of ports.entries()){
+    const horizontal=t.links[p]%2===0;
+    for(let i=0;i<=n;i++){
+      const k=horizontal?y*(n+1)+i:i*(n+1)+x;
+      distance[k]=Math.abs(i-(horizontal?x:y))*pitch;grade[k]=start;
+    }
+  }
+  for(let k=0;k<distance.length;k++){
+    if(wet[k]||distance[k]>radius+2.6)continue;
+    const road=distance[k]<=radius;
+    const lift=road ? .38 : .38*(1-smooth((distance[k]-radius)/.68));
+    // Atenua el desmunt als marges d'un gual, sense modificar cap mostra d'aigua.
+    const x=k%(n+1),y=Math.floor(k/(n+1));
+    let bank=1;
+    if(Math.min(x,y,n-x,n-y)>3){
+      for(const offset of [1,-1,n+1,-n-1])for(let j=1;j<=3;j++)
+        if(wet[k+offset*j])bank=Math.min(bank,j/4);
+    }
+    z[k]=mix(z[k],grade[k]+lift,bank*(1-smooth((distance[k]-radius)/2.6)));
+    if(road)mask[k]=1;
+  }
+}
+
+function houses(t,n,z,wet,mask,hub,profile){
+  const [cx,cy]=hub,step=50/n;
+  let seed=(t.seed+97*t.variant+541*t.c+239*t.r)>>>0;
+  const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const city=t.town==='city',count=profile.houses[+city];
+  const taken=new Uint8Array(mask.length);
+  const candidates=[];
+  for(let j=0;j<320;j++){
+    const a=roll()*Math.PI*2,r=(3+15*roll())/step;
+    const x=Math.round(cx+r*Math.cos(a)),y=Math.round(cy+r*Math.sin(a));
+    const size=t.scale==='local'?2.15:t.scale==='regional'?1.65:1.35;
+    const w=Math.max(1,Math.round(size*(.8+.45*roll())/step));
+    const l=Math.max(1,Math.round(size*(.85+.5*roll())/step));
+    if(x-w<3||x+w>n-3||y-l<3||y+l>n-3)continue;
+    let lo=Infinity,hi=-Infinity,near=12;
+    for(let b=y-l-1;b<=y+l+1;b++)for(let a=x-w-1;a<=x+w+1;a++){
+      const k=b*(n+1)+a;
+      if(wet[k]||mask[k])lo=-Infinity;
+      lo=Math.min(lo,z[k]);hi=Math.max(hi,z[k]);
+    }
+    if(!Number.isFinite(lo)||hi-lo>2.6)continue;
+    if(t.links.length)for(let b=y-10;b<=y+10;b++)for(let a=x-10;a<=x+10;a++){
+      if(a>=0&&a<=n&&mask[b*(n+1)+a])near=Math.min(near,Math.hypot(a-x,b-y));
+    }
+    candidates.push({x,y,w,l,hi,score:r*step+3*(hi-lo)+near*.55});
+  }
+  let placed=0;
+  for(const {x,y,w,l,hi} of candidates.sort((a,b)=>a.score-b.score)){
+    let busy=false;
+    for(let j=y-l;j<=y+l;j++)for(let i=x-w;i<=x+w;i++)if(taken[j*(n+1)+i])busy=true;
+    if(busy)continue;
+    const eave=hi+profile.height*(.5+.32*roll()+(city&&placed===0 ? .55 : 0));
+    const pitched=t.scale!=='continental'&&(!city||roll()>.28);
+    for(let j=y-l-2;j<=y+l+2;j++)for(let i=x-w-2;i<=x+w+2;i++){
+      const k=j*(n+1)+i;
+      taken[k]=1;
+      if(Math.abs(i-x)>w||Math.abs(j-y)>l)continue;
+      const ridge=w>l?1-Math.abs(j-y)/l:1-Math.abs(i-x)/w;
+      z[k]=eave+(pitched?ridge*profile.height*.4:0);mask[k]=2;
+    }
+    if(++placed===count)break;
+  }
+  return placed;
+}
+
+export function buildPlaces(tiles,positions,water,n,cols,stride){
+  const built=new Uint8Array(water.length),counts=[];
+  // Llegim totes les vores abans d'aplicar-hi els canvis. En un bloc una vora
+  // només té una fila de vèrtexs, compartida per les dues peces.
+  const changes=[];
+  for(const [index,t] of tiles.entries()){
+    if(!t.links?.length&&!t.town)continue;
+    const start=index%cols*n+Math.floor(index/cols)*n*stride;
+    const at=k=>start+k%(n+1)+Math.floor(k/(n+1))*stride;
+    const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
+    for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
+    const profile=scales[t.scale],ports=t.links.map(d=>port(d,n,t,z,wet));
+    const hub=junction(n,z,wet,ports);
+    if(ports.length)roads(t,n,z,wet,mask,ports,hub,profile);
+    counts[index]=t.town?houses(t,n,z,wet,mask,hub,profile):0;
+    for(let k=0;k<z.length;k++){
+      const a=at(k);
+      if(mask[k]||positions[3*a+2]!==z[k])changes.push([a,z[k],mask[k]]);
+    }
+  }
+  for(const [a,z,m] of changes){positions[a*3+2]=z;built[a]=m}
+  return {built,counts};
+}

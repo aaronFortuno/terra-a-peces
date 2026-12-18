@@ -29,7 +29,7 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
-  if([5,6].includes(raw?.version)&&raw.format===format&&raw.side===side)return restoreLandscape(raw);
+  if([5,6,7].includes(raw?.version)&&raw.format===format&&raw.side===side)return restoreLandscape(raw);
   // El pilot desava la mateixa graella sense capçalera dins del ZIP.
   const legacy = raw && !('format' in raw) && !('version' in raw) && !('side' in raw);
   const basin=(raw.version===3||raw.version===4)&&raw.preset==='basin';

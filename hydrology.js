@@ -1,3 +1,4 @@
+import {scales,syncPlaces} from './places.js';
 import {sea,family} from './land.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
@@ -77,7 +78,14 @@ function forms({inputs,next,i}){
   return ['riu','cascada','estanyol','embassament',...(straight?['meandre','llacada']:[])];
 }
 const cx=(i,nx)=>i%nx+.5,cy=(i,nx)=>Math.floor(i/nx)+.5;
-const width=n=>Math.min(.063,.028+.007*(n.count-1)+.002*n.steps);
+function width(n){
+  if(!n.scale)return Math.min(.063,.028+.007*(n.count-1)+.002*n.steps);
+  // Semiamplada en fraccions de peça. El mínim assegura el pas a la malla.
+  const length=1-Math.exp(-(n.steps+1)/5);
+  const descent=Math.min(1,Math.max(0,(21.5-n.bottom)/17));
+  const flow=.011*length+.019*descent*length+.011*Math.log2(n.count);
+  return Math.min(.069,.0126+scales[n.scale].river*flow);
+}
 function port(n,nx){
   const i=n.i,j=n.next.i;
   // Desplaçament lateral d'un nombre enter de mostres de la malla.
@@ -90,13 +98,18 @@ const pondSizes={capcalera:[.24,.21],estanyol:[.18,.15],embassament:[.25,.21]};
 // Un sol graf governa cotes, amplades i tipus disponibles. Només se'n desen
 // els camins i les decisions de l'usuari. Les dades de malla es deriven de nou.
 export function solve(board){
+  if(board.version===7)syncPlaces(board);
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
-    if(board.version===6)t.forest=board.forest;
+    if(board.version>=6)t.forest=board.forest;
     t.hydro={forms:n?forms(n):[],segments:[]};
     if(land&&!n){t.kind=['mar','plana','serralada','cim'][land[i]];continue}
     if(!n){t.kind=family(t.code.replaceAll('3','2'));continue}
+    if(t.scale){
+      n.scale=t.scale;
+      if(!n.inputs.length)t.hydro.forms=['font','capcalera','estanyol'];
+    }
     if(n.exit)t.hydro.forms=['sortida'];
     else if(land&&!n.next)t.hydro.forms.push('delta','estuari');
     if(!t.hydro.forms.includes(t.kind))t.kind=t.hydro.forms[0];
@@ -144,7 +157,7 @@ export function solve(board){
     const t=board.tiles[n.i],h=t.hydro;
     const x=cx(n.i,nx),y=cy(n.i,nx);
     const mid=n.inputs.length?Math.round((n.top+n.bottom)*50)/100:n.top;
-    const center=[x,y,mid,width(n)];
+    const center=[x,y,mid,t.scale&&!n.inputs.length ? .0105 :width(n)];
     const end=n.port??(land?[x,y,sea,.08]:[5.85,y,sea,.098]);
     const starts=n.inputs.map(p=>p.port);
     if(land&&t.kind==='delta'){

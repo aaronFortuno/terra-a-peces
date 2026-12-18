@@ -1,6 +1,7 @@
 import earcut from 'earcut';
 import {side} from './land.js';
 import {sampleFor} from './terrain.js';
+import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
@@ -37,12 +38,13 @@ export function geometry(input,n=80,lower=0){
     positions[3*k]=side*i/n;
     positions[3*k+1]=side*(ny-j)/n;
     // El solc opcional no ha de canviar la posició dels arbres.
-    if(mark&&tiles[0].forest)cuts.push([3*k+2,z-.3]);
-    positions[3*k+2]=z-(mark&&!tiles[0].forest ? .3 : 0);
+    if(mark&&(tiles[0].forest||tiles[0].scale))cuts.push([k,z-.3]);
+    positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  const {labels,canopy}=cover(tiles,positions,water,nx,ny,n,cols);
-  for(const [k,z] of cuts)positions[k]=z;
+  const {built,counts}=buildPlaces(tiles,positions,water,n,cols,stride);
+  const {labels,canopy}=cover(tiles,positions,water,nx,ny,n,cols,built);
+  for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
     const a=j*stride+i,b=a+stride,c=b+1,d=a+1;
@@ -93,7 +95,7 @@ export function geometry(input,n=80,lower=0){
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts};
 }
 export function mesh(tile,n=80){
   const {positions,indices,walls}=geometry(tile,n);

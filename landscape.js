@@ -1,3 +1,4 @@
+import {scales} from './places.js';
 import {sea} from './land.js';
 import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
@@ -42,22 +43,34 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=6){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=7,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
-  if(version===6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
+  if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
+  if(version===7)Object.assign(board,{scale,roads:[],towns:{}});
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
     board.routes=[[27,26,25,24],[18,26],[28,20,12,4],[36,37,38,39],[35,43,51,59]];
     Object.assign(kinds,{24:'delta',4:'estuari',39:'estuari',59:'delta',20:'cascada',43:'estanyol',37:'meandre'});
+    if(version===7){
+      kinds[28]='capcalera';
+      board.towns={17:'village',41:'city',44:'village',30:'city',21:'village'};
+      board.roads=[[17,25],[25,33],[33,41],[41,42],[42,50],[50,51],[51,52],[44,52],
+        [44,45],[37,45],[29,37],[29,30],[22,30],[21,22]];
+    }
   }else if(preset==='basin'){
     board.land=Array.from({length:24},(_,i)=>[3,3,2,1,1,0][i%6]);
     board.routes=example();
     Object.assign(kinds,{1:'cascada',7:'estanyol',8:'embassament',15:'llacada',16:'meandre',18:'estanyol'});
+    if(version===7){
+      kinds[0]='capcalera';
+      board.towns={9:'village',22:'city'};
+      board.roads=[[9,10],[10,16],[16,22],[21,22]];
+    }
   }else board.land=generate(board);
   board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:version,edges:[],
     variant:1+((i*7+seed)%15),kind:kinds[i]}));
@@ -68,7 +81,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
   const b=landscape(preset,nx,ny,seed,style,raw.version);
-  if(raw.version===6){
+  if(raw.version>=6){
     const {forest,colors,exits}=raw;
     if(typeof forest!=='boolean'||!Array.isArray(colors)||colors.length!==4||
       !colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c))||
@@ -78,6 +91,7 @@ export function restoreLandscape(raw){
   if(nx!==b.nx||ny!==b.ny||seed!==b.seed||style!==b.style||preset!==b.preset||
      !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
      !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');
+  if(raw.version===7)Object.assign(b,{scale:raw.scale,roads:raw.roads,towns:raw.towns});
   b.land=land;b.routes=routes;
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
@@ -90,6 +104,7 @@ export function restoreLandscape(raw){
 }
 
 export function paint(board,i,level){
+  if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');
   const next=structuredClone(board);
@@ -102,6 +117,7 @@ export function paint(board,i,level){
 // s'atenua prop dels centres per conservar les decisions de l'editor.
 export function landscapeSampler(t){
   const {near,anchors,segments,fan}=t.hydro;
+  const detailFactor=t.scale?scales[t.scale].relief:1;
   const flow=segments.length?channel(t):null;
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   return (u,v)=>{
@@ -109,10 +125,10 @@ export function landscapeSampler(t){
     const a=near[k],b=near[k+1],c=near[k+3],d=near[k+4];
     const fx=smooth(u<.5?u+.5:u-.5),fy=smooth(v<.5?v+.5:v-.5);
     const blend=(a,b,c,d)=>mix(mix(a,b,fx),mix(c,d,fx),fy);
-    const h=rock(x+ox,y+oy),detail=noise(x*5+oy,y*5-ox);
+    const h=rock(x+ox,y+oy)*detailFactor,detail=noise(x*5+oy,y*5-ox)*detailFactor;
     const coast=blend(Math.sign(a),Math.sign(b),Math.sign(c),Math.sign(d))-.42+.15*h+.072*detail;
     const elevation=blend(a,b,c,d);
-    const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+t.variant,v*4);
+    const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+t.variant,v*4)*detailFactor;
     const ridge=1-Math.abs(noise(2.4*x+.28*h+ox,y*2.4+oy));
     const level=Math.max(0,elevation-1);
     let height=6.4+.68*h+.32*local+level*(6.55+1.9*h+2.6*ridge+.96*local);

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.6
+## Què es pot combinar a la beta 0.7
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,20 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Escala i connexions viàries · v7
+
+A Illa, Conca i Aleatori es desa l’escala, la llista de connexions entre parelles de peces i la classe dels nuclis. Les vies comparteixen un únic pas per costat. La cota i la posició del pas depenen de la vora comuna, recorreguda sempre en el mateix sentit geogràfic. A l’interior, els braços arriben al mateix nus amb transicions arrodonides. Els cursos d’aigua tenen prioritat als guals. Es reserven les calçades i els edificis abans de plantar els arbres.
+
+| Escala horitzontal | Calçada nominal | Poble / ciutat, màxim de volums | Alçada de la vegetació respecte de la local |
+| --- | ---: | ---: | ---: |
+| 1:40.000 | 2,90 mm | 7 / 14 | 100 % |
+| 1:200.000 | 2,00 mm | 5 / 10 | 69 % |
+| 1:1.000.000 | 1,36 mm | 2 / 4 | 32 % |
+
+El cabal és esquemàtic. Cada tram rep la longitud del camí més llarg aigües amunt en peces, el nombre de fonts tributàries i la cota de sortida. L’amplada creix amb aquestes aportacions i amb el descens, amb un mínim de traç i un màxim per evitar que el riu ocupi tota la peça. L’estuari conserva un eixamplament específic. Les capçaleres es poden editar independentment.
+
+Les proves comproven les unions d’Illa i Conca a les tres escales, una cruïlla de quatre braços, passos d’aigua, el mateix relleu per peça i per bloc, els volums del 3MF i la recuperació de composicions. Cal validar físicament els detalls més fins, en especial a escala continental.
 
 ## Sortides de vall i acabats · v6
 
@@ -78,7 +92,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
-4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Explorar altres formes d’arbre, nuclis urbans i vies amb punts d’unió entre peces.
+4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts sobre els guals, camins secundaris i altres formes d’arbre.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
 
 Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.
