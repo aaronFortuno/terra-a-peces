@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {geometry,region,stl} from './mesh.js';
+import {courses,pond} from './water.js';
 import {zipSync,strToU8} from 'fflate';
 import {serialize,deserialize,sameBoard} from './composition.js';
 const $=id=>document.getElementById(id);
@@ -110,7 +111,7 @@ function appearance(){
   group.children.forEach((g,k)=>{
     g.children[0].material=plain?filament:mat;
     g.children[1].material=plain?filament:side;
-    g.children[2].visible=!plain;
+    g.children[2].visible=!plain&&(spread||k===active);
     g.children[2].material=k===active?ringMaterial:lineMaterial;
   });
   group.visible=!solo;floor.visible=!solo;
@@ -175,14 +176,19 @@ function preview(on,reset=false){
 }
 function choose(i){
   active=i;
-  const t=data.tiles[i],list=choices(t.code,t.edges);
+  const t=data.tiles[i],list=choices(t.code,t.edges,t);
   $('name').textContent=names[t.kind];$('id').textContent=id(t);
   $('type').replaceChildren(...list.map(v=>new Option(names[v],v)));
   $('type').value=t.kind;$('type').disabled=list.length===1;
   $('prev').disabled=$('next').disabled=t.kind==='mar';
   $('count').textContent=t.kind==='mar'?'Mar en calma':'Variant '+t.variant+' de 15';
-  $('note').textContent=t.kind==='mar'?'Aquí també hi encaixen una illa o un arxipèlag.':t.kind==='badia'&&data.version===2?'Amb les últimes variants el mar entra més terra endins.':'Canvia la forma interior sense modificar les vores compartides.';
-  $('edgePanel').hidden=!t.edges;
+  const segments=courses(t),pool=pond(t);
+  const mm=z=>z.toLocaleString('ca',{maximumFractionDigits:2});
+  const water=segments.map(([a,b])=>mm(a[2])+' → '+mm(b[2])+' mm');
+  if(pool&&t.basin)water.unshift('Làmina d’aigua a '+mm(pool[2])+' mm');
+  $('note').textContent=t.basin?water.join(' · ')||'Vessant de la conca. Canvia la variant per modelar el relleu.':
+    t.kind==='mar'?'Aquí també hi encaixen una illa o un arxipèlag.':t.kind==='badia'&&data.version>=2?'Amb les últimes variants el mar entra més terra endins.':'Canvia la forma interior sense modificar les vores compartides.';
+  $('edgePanel').hidden=!t.edges||!!t.basin;
   if(t.edges)$('edges').replaceChildren(...directions.map((label,d)=>{
     const control=document.createElement('select'),wrap=document.createElement('label');
     wrap.append(label,control);
@@ -198,20 +204,21 @@ function choose(i){
   }));
   preview(!!solo);
 }
-const presets=['demo','island','alpine','river','random'],boards=new Map();
+const presets=['demo','island','alpine','river','basin','random'],boards=new Map();
 function init(key,restored){
   if(data)boards.set(preset,data);
   preset=key;data=restored??boards.get(key)??newBoard(key);large=data.nx===8;
-  active=key==='alpine'?0:large?6:1;
+  active=key==='alpine'||key==='basin'?0:large?6:1;
   $('message').textContent='';
   if(solo){scene.remove(solo);dispose(solo);solo=null}
   for(const obj of group.children)dispose(obj);
   group.clear();data.tiles.forEach((t,i)=>group.add(tileObject(t,i)));
-  const span=large?340:170;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});sun.shadow.camera.updateProjectionMatrix();
+  const span=large?340:key==='basin'?245:170;Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});sun.shadow.camera.updateProjectionMatrix();
   for(const k of presets)$(k).setAttribute('aria-pressed',String(key===k));
-  $('seedInfo').textContent=key==='random'?'Llavor '+data.seed:data.version!==2?'Pilot original':'';
+  $('seedInfo').textContent=key==='random'?'Llavor '+data.seed:key==='basin'?'Estany 21,5 mm → mar 4,4 mm':!data.version?'Pilot original':'';
   $('seedInfo').hidden=!$('seedInfo').textContent;
-  $('level').replaceChildren(...levels.slice(0,data.version===2?5:3).map((label,i)=>new Option(label+' · '+(data.version===2?heights[i]:[sea,6.35,17.55][i]).toLocaleString('ca')+' mm',i)));
+  $('edit').parentElement.hidden=key==='basin';
+  $('level').replaceChildren(...levels.slice(0,data.version>=2?5:3).map((label,i)=>new Option(label+' · '+(data.version>=2?heights[i]:[sea,6.35,17.55][i]).toLocaleString('ca')+' mm',i)));
   $('level').value='1';
   const sizes=['1x1','2x1','1x2','3x1','1x3','4x1','1x4','2x2'].filter(s=>+s[2]<=data.ny);
   $('block').replaceChildren(...sizes.map(s=>new Option(s.replace('x',' × ')+' · '+s[0]*50+' × '+s[2]*50+' mm',s)));
@@ -230,7 +237,7 @@ canvas.onpointerup=e=>{
 };
 function updateHelp(){
   $('editor').hidden=!$('edit').checked;
-  $('help').textContent=$('edit').checked?'Tria la cota i toca un vèrtex. Les peces veïnes s’adapten i els perfils incompatibles es restableixen.':'Tria una peça. Arrossega la maqueta per girar-la i fes zoom amb la roda.';
+  $('help').textContent=preset==='basin'?'Segueix l’aigua des d’A1 o A4 fins al mar a F3. Tria una peça per veure’n les cotes. Les connexions són fixes per mantenir el descens.':$('edit').checked?'Tria la cota i toca un vèrtex. Les peces veïnes s’adapten i els perfils incompatibles es restableixen.':'Tria una peça. Arrossega la maqueta per girar-la i fes zoom amb la roda.';
   mapDraw();
 }
 $('edit').onchange=updateHelp;
@@ -263,7 +270,7 @@ $('mark').onchange=()=>preview(true);
 for(const key of presets)$(key).onclick=()=>{if(preset!==key)init(key)};
 function needsConfirmation(key){
   const old=key===preset?data:boards.get(key);
-  return old&&!sameBoard(old,newBoard(key,old.seed));
+  return old&&!sameBoard(old,newBoard(key,old.seed,old.version));
 }
 $('random').onclick=()=>{
   if(preset!=='random'&&boards.has('random')){init('random');return}
@@ -277,13 +284,13 @@ $('randomForm').onsubmit=e=>{
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))
-    init(preset,data.version===2?newBoard(preset,data.seed):board(large));
+    init(preset,data.version>=2?newBoard(preset,data.seed,data.version):board(large));
 };
 function save(bytes,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+'.stl';
-const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',alpine:'alta-muntanya',random:'illa-'+data.seed})[preset];
+const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:'illa-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{

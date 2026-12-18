@@ -1,10 +1,11 @@
 import * as legacy from './land.js';
+import {basinRows,basinSampler,channel,waterNames,waterChoices,rock} from './water.js';
 const {sea,codeAt}=legacy;
 const {sin,cos,hypot,PI,abs}=Math;
 export const lake=15.5;
 export const levels=['Mar','Plana','Muntanya','Alta muntanya','Estany de muntanya'];
 export const heights=[sea,6.35,14,23,lake];
-export const names={...legacy.kinds,cim:'Cim',coll:'Coll de muntanya',glacial:'Vall glacial',estany:'Estany de muntanya',riu:'Riu',meandre:'Meandre'};
+export const names={...legacy.kinds,...waterNames,cim:'Cim',coll:'Coll de muntanya',glacial:'Vall glacial',estany:'Estany de muntanya',riu:'Riu',meandre:'Meandre'};
 export const profiles={natural:'Natural',terra:'Més terra',mar:'Més mar',escarpat:'Penya-segat',vall:'Vall en U',coll:'Coll',riu:'Riu'};
 export const directions=['Nord','Est','Sud','Oest'];
 const clamp=x=>Math.min(1,Math.max(0,x));
@@ -23,9 +24,11 @@ export function available(code,d){
   if((a==='0')!==(b==='0')&&a!=='4'&&b!=='4')list.push('terra','mar','escarpat');
   return list;
 }
-export function choices(code,edges){
+export function choices(code,edges,tile){
   if(!edges)return legacy.options(code);
+  if(tile?.basin)return waterChoices(tile)??[legacy.family(code.replaceAll('3','2'))];
   if(code.includes('4'))return ['estany'];
+  if(tile?.revision===3&&['riu,natural,riu,natural','natural,riu,natural,riu'].includes(edges.join()))return ['riu','meandre','llacada'];
   if(edges.includes('riu'))return ['riu','meandre'];
   if(edges.includes('vall'))return ['glacial'];
   if(code.includes('2')||code.includes('3')){
@@ -39,25 +42,30 @@ export function refresh(data){
   const changed=[];
   data.tiles.forEach((t,i)=>{
     const code=codeAt(data.grid,t.c,t.r);
-    const edges=data.version===2?keys(t.c,t.r).map((key,d)=>{
+    if(data.version===3){
+      t.revision=3;
+      if(data.preset==='basin')t.basin=true;
+    }
+    const edges=data.version>=2?keys(t.c,t.r).map((key,d)=>{
       if(!available(code,d).includes(data.edges[key]))delete data.edges[key];
       return data.edges[key]??'natural';
     }):undefined;
     if(t.code===code&&String(t.edges)===String(edges))return;
     t.code=code;
     if(edges)t.edges=edges;
-    const list=choices(code,edges);
+    const list=choices(code,edges,t);
     if(!list.includes(t.kind))t.kind=list[0];
     changed.push(i);
   });
   return changed;
 }
-export function newBoard(preset='demo',seed=1){
+export function newBoard(preset='demo',seed=1,version=3){
   const large=preset==='island'||preset==='random';
   let state=seed;
   const roll=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
   let rows=large?legacy.island:legacy.demo;
   const edges={};
+  if(preset==='basin')rows=basinRows;
   if(preset==='alpine'){
     rows=['33333','34332','23232'];
     edges['h2,0']=edges['h2,1']=edges['h2,2']='vall';
@@ -79,7 +87,7 @@ export function newBoard(preset='demo',seed=1){
     if(roll()<.5)rows[4]=rows[4].slice(0,4)+'4'+rows[4].slice(5);
   }
   const grid=rows.map(s=>s.split('')),nx=grid[0].length-1,ny=grid.length-1,tiles=[];
-  const data={version:2,preset,seed,grid,nx,ny,tiles,edges};
+  const data={version,preset,seed,grid,nx,ny,tiles,edges};
   if(preset==='random'){
     // Tria un sol perfil per costat i conserva'l per a totes dues peces.
     for(let r=0;r<=ny;r++)for(let c=0;c<=nx;c++){
@@ -101,6 +109,7 @@ export function newBoard(preset='demo',seed=1){
   for(const [i,t] of tiles.entries()){
     if(preset==='demo')t.kind=demo.tiles[i].kind;
     if(preset==='river'&&t.r===0)t.kind=i===0?'riu':'meandre';
+    if(version===3&&preset==='river'&&i===2)t.kind='llacada';
     if(large){
       const list=choices(t.code,t.edges);
       if(list.includes('badia'))t.kind=list[Math.floor(roll()*list.length)];
@@ -112,8 +121,8 @@ export function newBoard(preset='demo',seed=1){
 
 // Altura virtual negativa respecte al mar per poder desplaçar la costa.
 const z0=a=>a==='0'?sea-1.95:heights[a];
-function edge(a,b,mode,t){
-  if(a>b)return edge(b,a,mode,1-t);
+function edge(a,b,mode,t,modern){
+  if(a>b)return edge(b,a,mode,1-t,modern);
   const f=4*t*(1-t),mid=abs(2*t-1);
   if(mode==='escarpat')return mix(z0(a),z0(b),smooth((t-.44)/.13));
   if(mode==='mar'||mode==='terra'){
@@ -124,10 +133,17 @@ function edge(a,b,mode,t){
   if(mode==='vall')return mix(10.2,line,smooth((mid-.19)/.81));
   if(mode==='coll')return mix(12,line,smooth(mid));
   const ridge=mountain(a)&&mountain(b);
+  if(modern){
+    // La signatura depèn dels extrems, mai de la posició dins del tauler.
+    const s=a===b?Math.min(t,1-t):t;
+    const rough=rock(+a+3.1*s,+b+.91*s);
+    return line+smooth(f)*(ridge?2.45:.37)*rough;
+  }
   return line+f*(ridge?(-2.2+1.1*cos(4*PI*t)+.32*cos(10*PI*t)):
     a==='0'&&b==='0'?0:.27*cos(4*PI*t)+.12*cos(10*PI*t));
 }
 export function sampleFor(tile){
+  if(tile.basin)return basinSampler(tile);
   if(!tile.edges){
     const sample=legacy.sampler(tile);
     return (u,v)=>{const z=sample(u,v);return [z,z===sea]};
@@ -140,6 +156,9 @@ export function sampleFor(tile){
   const coast=code.includes('0'),high=code.includes('3');
   const shore=corners.findIndex((a,i)=>a!=='0'&&corners[(i+1)%4]!=='0');
   const river=edges.map(e=>e==='riu'),valley=edges.map(e=>e==='vall');
+  const modern=tile.revision===3;
+  const flow=modern&&!code.includes('4')&&river.filter(Boolean).length===2?channel(tile):null;
+  const weight=corners.map(a=>a==='0'?0:mountain(a)?2.4:.43);
   const amplitude=(kind==='meandre'?.18+.13*hash(6):.04+.055*hash(1))*(variant%2?1:-1);
   const twist=hash(7)-.5;
   const lobes=kind==='illa'?[[.5,.5,.26+.12*hash(2),.24+.14*hash(3)]]:[
@@ -149,7 +168,7 @@ export function sampleFor(tile){
   ];
   return (u,v)=>{
     const x=smooth(u),y=smooth(v),f=16*u*(1-u)*v*(1-v);
-    const w=smooth(f*1.55);
+    const w=modern?smooth(f*2.15):smooth(f*1.55);
     const noise=.49*sin(11*u+5*v+p)*cos(9*v-3*u-p)+.26*sin(20*u-18*v+2*p)+.16*cos(37*u+23*v-p)+.09*sin(63*u-42*v+3*p);
     if(kind==='arxipelag'||kind==='illa'){
       let d=0;
@@ -157,8 +176,13 @@ export function sampleFor(tile){
       return [sea+smooth(d)*w*(3+noise),!d||!w];
     }
     const [a,b,c,d]=corners;
-    let z=mix(edge(a,b,edges[0],u),edge(d,c,edges[2],u),y)
-         +mix(edge(a,d,edges[3],v),edge(b,c,edges[1],v),x)-blend(alt,x,y);
+    let z=mix(edge(a,b,edges[0],u,modern),edge(d,c,edges[2],u,modern),y)
+         +mix(edge(a,d,edges[3],v,modern),edge(b,c,edges[1],v,modern),x)-blend(alt,x,y);
+    if(modern){
+      const fade=smooth(2*f);
+      const rough=rock(tile.c+u,tile.r+v);
+      z+=fade*blend(weight,x,y)*rough;
+    }
     const h=blend(wet,x,y);
     if(coast){
       z+=w*(1.12*noise+.54*sin(6*u+p)+.37*cos(8*v-p));
@@ -184,6 +208,7 @@ export function sampleFor(tile){
       if(kind==='penya-segat')z=mix(z,sea-1.6+smooth((z-sea-.5)/1.9)*(high?19:11),w);
       z+=w*(high?1:.8)*(peak+2.3*ridge+2.6*noise)*smooth((z-sea)/2);
     }else if(!coast)z+=w*(.55+noise);
+    if(flow)return flow(u,v,z);
     if(valley.some(Boolean)||river.some(Boolean)){
       const down=[v,1-u,1-v,u],across=[u,v,u,v];
       for(const [ports,isRiver] of [[valley,false],[river,true]]){
@@ -207,7 +232,7 @@ export function sampleFor(tile){
       }
     }
     if(h>0){
-      const basin=h+w*.095*noise;
+      const basin=h+w*.095*noise+(modern?w*.085*rock(tile.c+u,tile.r+v):0);
       if(basin>=.61)return [lake,true];
       z=mix(z,lake+(.61-basin)*8,smooth((basin-.31)/.3));
     }

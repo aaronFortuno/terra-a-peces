@@ -4,6 +4,7 @@ import {geometry,mesh,region,stl} from './mesh.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {serialize,deserialize} from './composition.js';
+import {courses,pond,reaches} from './water.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
 let comparisons=0,solids=0;
@@ -90,11 +91,28 @@ for(let n=0;n<625;n++){
     for(const kind of choices(code,e))verify({code,kind,variant:15,edges:e});
   }
 }
-for(const preset of ['demo','alpine','river','island','random']){
-  const b=newBoard(preset,124);
+const digest2=createHash('sha256');
+for(const preset of ['demo','island','alpine','river','random']){
+  for(const t of newBoard(preset,542,2).tiles)digest2.update(stl(t));
+  const b=newBoard(preset,124,2);
   assert.deepEqual(deserialize(serialize(b)),b);
   for(const t of b.tiles)verify(t);
   if(b.nx===4)for(const t of b.tiles)check(t);
+}
+assert.equal(digest2.digest('hex'),'9cfd0d93da6f40fcd45435a2fcdbe7807da931c3fab48665da528afc58572dc2');
+profiles.clear();
+for(let n=0;n<625;n++){
+  const code=n.toString(5).padStart(4,'0');
+  for(let d=0;d<4;d++)for(const p of available(code,d)){
+    const tile={code,edges:Array(4).fill('natural'),revision:3,c:n%5,r:n%3,variant:n%15+1};
+    tile.edges[d]=p;
+    for(const kind of choices(code,tile.edges,tile))verify({...tile,kind});
+  }
+}
+for(const preset of ['demo','island','alpine','river','random']){
+  const b=newBoard(preset,124);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  for(const t of b.tiles)verify(t);
 }
 const m=newBoard('alpine');
 const block=region(m,0,2,2);
@@ -148,6 +166,83 @@ assert.throws(()=>deserialize(serialize(r)));
 const bay=newBoard().tiles[1];
 const countWater=variant=>geometry({...bay,variant}).water.reduce((a,b)=>a+b,0);
 assert(countWater(15)-countWater(1)>1800);
+// Recorre la malla real, des del mar en sentit invers. No permet salts,
+// diagonals ni passos per terra i no tolera cap contrapendent.
+function drainage(board,solidsToo){
+  const width=board.nx*80+1,total=width*(board.ny*80+1);
+  const z=new Float32Array(total),wet=new Uint8Array(total),ports=new Set();
+  const index=(x,y)=>Math.round(y*80)*width+Math.round(x*80);
+  for(const t of board.tiles){
+    const g=geometry(t);
+    if(solidsToo)check(t);
+    for(let j=0;j<=80;j++)for(let i=0;i<=80;i++){
+      const local=j*81+i,k=(t.r*80+j)*width+t.c*80+i;
+      const h=g.positions[3*local+2];
+      if(z[k]){
+        assert.equal(h,z[k],'salt a la vora');
+        assert.equal(g.water[local],wet[k],'canvi de material a la vora');
+        comparisons++;
+      }
+      z[k]=h;wet[k]=g.water[local];
+    }
+    for(const path of reaches(t)){
+      assert.equal(path.grade(0),path.a[2]);
+      assert(Math.abs(path.grade(1)-path.b[2])<1e-10);
+      for(let i=1;i<=200;i++)assert(path.grade(i/200)<=path.grade((i-1)/200));
+      if(t.kind==='cascada')assert(path.grade(.43)-path.grade(.535)>4);
+    }
+    const pool=pond(t);
+    if(pool){
+      const [x,y,h,rx,ry]=pool;
+      for(let j=0;j<=80;j++)for(let i=0;i<=80;i++){
+        if(Math.hypot((i/80-x)/rx,(j/80-y)/ry)>.65)continue;
+        const k=j*81+i;
+        assert.equal(g.water[k],1);assert.equal(g.positions[3*k+2],Math.fround(h));
+      }
+    }
+    for(const [x,y,h] of courses(t).flat()){
+      const k=index(x,y);
+      assert.equal(wet[k],1);
+      assert(Math.abs(z[k]-h)<.01,'cota incorrecta '+[x,y,z[k],h]);
+      ports.add(k);
+    }
+  }
+  const end=index(6,2.5),queue=[end],seen=new Uint8Array(total);
+  assert.equal(z[end],Math.fround(sea));assert.equal(wet[end],1);
+  seen[end]=1;
+  for(let i=0;i<queue.length;i++){
+    const k=queue[i];
+    for(const n of [k-width,k+width,k-1,k+1]){
+      if(!wet[n]||seen[n]||z[n]<z[k]||Math.abs(n%width-k%width)>1)continue;
+      seen[n]=1;queue.push(n);
+    }
+  }
+  assert.equal(ports.size,14);
+  for(const k of ports)assert(seen[k],'connexió tallada a '+k);
+}
+const basin=newBoard('basin');
+assert.deepEqual(deserialize(serialize(basin)),basin);
+drainage(basin,true);
+for(let v=1;v<=15;v++){
+  for(const t of basin.tiles)t.variant=v;
+  drainage(basin,false);
+}
+// Amb el meandre tancat, la llengua de terra ha de continuar unida a la riba.
+for(const i of [15,16])for(let variant=1;variant<=15;variant++){
+  const {water}=geometry({...basin.tiles[i],kind:'llacada',variant});
+  const step=variant%2?81:-81;
+  for(let k=40*81+40;k>=0&&k<water.length;k+=step)assert(!water[k],'coll de meandre tallat');
+}
+for(const i of [7,8]){
+  basin.tiles[i].kind='riu';
+  drainage(deserialize(serialize(basin)),false);
+}
+for(const kind of ['riu','meandre','llacada']){
+  basin.tiles[15].kind=kind;
+  basin.tiles[16].kind=kind;
+  drainage(basin,false);
+}
+basin.tiles[1].kind='mar';assert.throws(()=>deserialize(serialize(basin)));
 const original=board(true);
 assert.deepEqual(stl(region(original,31,1,1)),stl(original.tiles[31]));
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});

@@ -1,0 +1,218 @@
+import {sea} from './land.js';
+
+const clamp=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>clamp(x)**2*(3-2*clamp(x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const {abs,hypot,min,max}=Math;
+
+// Soroll de valor continu. Les coordenades són del tauler sencer.
+function hash(x,y){
+  let h=Math.imul(x,374761393)+Math.imul(y,668265263);
+  h=Math.imul(h^(h>>>13),1274126177);
+  return ((h^(h>>>16))>>>0)/2147483648-1;
+}
+export function noise(x,y){
+  const i=Math.floor(x),j=Math.floor(y),u=smooth(x-i),v=smooth(y-j);
+  return mix(mix(hash(i,j),hash(i+1,j),u),mix(hash(i,j+1),hash(i+1,j+1),u),v);
+}
+export function rock(x,y){
+  const a=1.53*x+.83*y+1.86,b=1.53*y-.83*x+7.13;
+  return noise(a,b)+.54*noise(2.6*b,-2.6*a)+.24*noise(6*a,6*b)+.09*noise(14*b,14*a);
+}
+
+// Cada pas té una única posició global, cota en mm i semiamplada en unitats de peça.
+const nodes={
+  cirque:[.39,.45,21.5,.032],lip:[1,.43,20.6,.032],
+  pool:[1.42,1,15.8,.034],outlet:[2,1.61,14.8,.036],
+  dam:[2.58,2,11.25,.04],spring:[.39,3.54,17.6,.027],
+  brook:[1,3.45,16.65,.027],gorge:[1.43,3,12.35,.028],
+  fork:[2,2.42,10.15,.03],join:[2.55,2.64,8.3,.048],
+  plain:[3,2.70,7.65,.05],loop:[4,2.64,6.55,.055],
+  delta:[5,2.38,4.95,.061],sea:[5.84,2.56,sea,.098]
+};
+export const basinRows=['3332210','3332210','3321110','3321110','3332110'];
+// Afluent i curs principal comparteixen el mateix node de confluència.
+const network={
+  A1:['capcalera',['cirque','lip']],
+  B1:['cascada',['lip','pool']],
+  B2:['estanyol',['pool','outlet']],
+  C2:['embassament',['outlet','dam']],
+  A4:['estanyol',['spring','brook']],
+  B4:['torrent',['brook','gorge']],
+  B3:['afluent',['gorge','fork']],
+  C3:['confluencia',['dam','join'],['fork','join'],['join','plain']],
+  D3:['llacada',['plain','loop']],
+  E3:['meandre',['loop','delta']],
+  F3:['desembocadura',['delta','sea']]
+};
+export const waterNames={capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
+const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
+export function feature(tile){return tile.basin?network[key(tile)]?.[0]:undefined}
+export function courses(tile){
+  return tile.basin?(network[key(tile)]?.slice(1)??[]).map(([a,b])=>[nodes[a],nodes[b]]):[];
+}
+export function pond(tile){
+  switch(tile.kind){
+    case 'capcalera':return [.39,.45,21.5,.28,.24];
+    case 'estanyol':return tile.r===1?[.49,.53,15.5,.21,.17]:[.39,.54,17.6,.2,.16];
+    case 'embassament':return [.54,.55,11.8,.28,.23];
+  }
+}
+export function waterChoices(tile){
+  const kind=feature(tile);
+  if(kind==='llacada'||kind==='meandre')return [kind,'riu',kind==='llacada'?'meandre':'llacada'];
+  if(kind==='embassament'||kind==='estanyol'&&tile.r===1)return [kind,'riu'];
+  return kind?[kind]:null;
+}
+
+// Corba amb retorn. Les dues ribes queden separades fins i tot al coll del llaç.
+function bends(kind,variant,inY,outY){
+  const sign=variant%2?1:-1,k=hash(variant,3),j=hash(variant,7);
+  if(kind==='llacada'){
+    const y=sign>0?.77:.23;
+    return [[.18,y],[.43+k*.04,y],[.39,y-sign*.17],[.17,y-sign*.34],
+      [.21,y-sign*(.58+j*.04)],[.51+k*.09,y-sign*.67],[.8,y-sign*.58],
+      [.86,y-sign*.34],[.61+k*.025,y-sign*.19],[.59+k*.025,y],[.83,y]];
+  }
+  if(kind==='meandre')return [[.19,inY-sign*.05],[.3,.5-sign*(.32+k*.07)],
+    [.48,.5-sign*.26],[.63,.5+sign*(.39+j*.035)],[.81,.5+sign*.22]];
+  return [[.27,inY+.09*k],[.46,.5+j*.15],[.75,outY-.1*k]];
+}
+function rounded(points){
+  for(let n=0;n<3;n++){
+    const result=[points[0]];
+    for(let i=1;i<points.length;i++){
+      const [x,y]=points[i-1],[u,v]=points[i];
+      for(const t of [.25,.75])result.push([mix(x,u,t),mix(y,v,t)]);
+    }
+    result.push(points.at(-1));points=result;
+  }
+  return points;
+}
+function controlPoints(t,a,b,branch){
+  const j=hash(t.variant,17)*.055,k=hash(4,t.variant)*.065;
+  if(branch===1)return [[.21,.46+j],[.34,.55+k]];
+  if(branch===2)return [[.72,.74+j]];
+  switch(key(t)){
+    case 'B1':return [[.26,.39+j],[.55+j,.33],[.67,.55+k],[.39,.8]];
+    case 'B2':return [[.49,.22],[.49,.53],[.76,.66+k]];
+    case 'C2':return [[.22,.54+k],[.39,.48+j],[.54,.55],[.61,.82]];
+    case 'B4':return [[.24,.45],[.42,.61+k],[.61+j,.38],[.43,.2]];
+    case 'B3':return [[.43,.8],[.27+j,.63],[.42,.34+k],[.72,.42]];
+    case 'C3':return [[.58,.22],[.7+k,.42]];
+    case 'F3':return [[.24,.38],[.41,.59+j],[.67,.5]];
+    case 'D3':case 'E3':return bends(t.kind,t.variant,a[1],b[1]);
+    default:return [[.6,a[1]+k],[.79,b[1]+k-.05]];
+  }
+}
+function stub([x,y,z]){
+  const dx=x===0?.085:x===1?-.085:0,dy=y===0?.085:y===1?-.085:0;
+  const slope=z===5.45?0:hash(Math.round(100*z),22)*.48;
+  return [x+dx+dy*slope,y+dy+dx*slope];
+}
+function pathBetween(a,b,via,kind,level){
+  const pts=rounded([a.slice(0,2),stub(a),...via,stub(b),b.slice(0,2)]);
+  const pieces=[];
+  let length=0;
+  for(let i=1;i<pts.length;i++){
+    const [x,y]=pts[i-1],dx=pts[i][0]-x,dy=pts[i][1]-y,len=hypot(dx,dy);
+    if(len<1e-8)continue;
+    pieces.push({x,y,dx,dy,len,start:length});
+    length+=len;
+  }
+  function grade(t){
+    if(kind==='cascada')return mix(a[2],b[2],.14*smooth(t)+.86*smooth((t-.43)/.105));
+    if(level!==undefined){
+      if(a[2]===level)return mix(level,b[2],smooth((t-.54)/.46));
+      const start=kind==='embassament'?.25:.27,end=kind==='embassament'?.8:.78;
+      return mix(a[2],level,smooth(t/start))+(b[2]-level)*smooth((t-end)/(1-end));
+    }
+    return mix(a[2],b[2],smooth(t/(kind==='desembocadura'?.46:1)));
+  }
+  return {a,b,pieces,length,grade};
+}
+export function reaches(t){
+  if(t.basin)return courses(t).map(([from,to],i)=>{
+    const local=([x,y,z,w])=>[x-t.c,y-t.r,z,w];
+    const a=local(from),b=local(to);
+    return pathBetween(a,b,controlPoints(t,a,b,i),t.kind,pond(t)?.[2]);
+  });
+  const ends=[[.5,0],[1,.5],[.5,1],[0,.5]].filter((_,i)=>t.edges[i]==='riu');
+  if(ends.length!==2)return [];
+  const [a,b]=ends.sort(([x,y],[u,v])=>x-u||y-v);
+  const straight=a[0]===b[0]||a[1]===b[1];
+  let via=straight?bends(t.kind,t.variant,.5,.5):[[.5,.5]];
+  if(a[0]===b[0])via=via.map(([x,y])=>[y,x]);
+  return [pathBetween([...a,5.45,.038],[...b,5.45,.038],via,t.kind)];
+}
+
+function closest(path,u,v){
+  let d=Infinity,at=0;
+  for(const s of path.pieces){
+    const x=u-s.x,y=v-s.y;
+    const k=clamp((x*s.dx+y*s.dy)/(s.len*s.len));
+    const dist=(x-k*s.dx)**2+(y-k*s.dy)**2;
+    if(dist<d){d=dist;at=(s.start+k*s.len)/path.length}
+  }
+  const width=mix(path.a[3],path.b[3],smooth(at));
+  return [Math.sqrt(d)-width,path.grade(at)];
+}
+
+export function channel(t){
+  const paths=reaches(t),lake=pond(t);
+  const ports=paths.flatMap(p=>[p.a,p.b]).filter(([x,y])=>x===0||x===1||y===0||y===1);
+  return (u,v,base)=>{
+    let distance=Infinity,z=0;
+    const margin=min(u,1-u,v,1-v);
+    for(const path of paths){
+      const [d,h]=closest(path,u,v);
+      if(d<distance){distance=d;z=h}
+    }
+    // Mateixa secció i cota als dos costats, encara que el riu entri en diagonal.
+    let bank=smooth(margin/.12);
+    for(const [x,y,h,w] of ports){
+      const cross=x===0||x===1?abs(v-y):abs(u-x);
+      const along=x===0||x===1?abs(u-x):abs(v-y);
+      if(along>=.12||cross>.27)continue;
+      const m=smooth(along/.039);
+      distance=mix(cross-w,distance,m);
+      z=mix(h,z,m);
+      bank=1;
+    }
+    if(lake){
+      const [x,y,h,rx,ry]=lake;
+      const d=(hypot((u-x)/rx,(v-y)/ry)-1+.21*noise(u*8+t.variant,v*8)+.11*noise(u*17,v*17))*ry;
+      if(d<=0)return [h,true];
+      if(d<distance){distance=d;z=h}
+    }
+    if(distance<=0)return [z,true];
+    if(!t.basin){
+      const value=mix(base,mix(z,base,smooth(distance/.077)),bank);
+      return Math.fround(value)<=Math.fround(sea)?[sea,true]:[value,false];
+    }
+    if(t.kind==='desembocadura'&&base<=sea)return [sea,true];
+    const span=.18;
+    const rim=z+min(.48,distance*6);
+    const ground=mix(z,max(rim,base),smooth(distance/span));
+    const value=mix(base,mix(ground,base,smooth((distance-.09)/.09)),bank);
+    return value<=sea?[sea,true]:[value,false];
+  };
+}
+
+// Una sola superfície travessa tota la conca. Les variants locals s'esvaeixen
+// a la vora, però el pendent, les carenes i els detalls de fons la travessen.
+export function basinSampler(tile){
+  const flow=feature(tile)?channel(tile):null;
+  return (u,v)=>{
+    const x=tile.c+u,y=tile.r+v;
+    const h=rock(x,y),low=smooth((x-2.6)/2.4);
+    const offset=noise(x*1.6+7,y*1.6)*.17+noise(x*5,y*5)*.043;
+    const ridge=1-abs(noise(x*2.7+.3*h,y*2.7));
+    const basin=23-3.63*x+2.6*abs(y-2.25);
+    const plains=9.9-.83*x+.34*abs(y-2.5);
+    const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+tile.variant,v*4);
+    const z=mix(basin+3.1*h+3.8*ridge+1.5*local,plains+.43*h+.24*local,low)
+        -smooth((x-5.22-offset)/.48)*4;
+    return flow?flow(u,v,z):[max(sea,z),z<=sea];
+  };
+}

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.2
+## Què es pot combinar a la beta 0.3
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -26,11 +26,28 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
-Els taulers v1 conserven les seves tres cotes, les formes i les triangulacions antigues per reimprimir-los. Els perfils nous requereixen v2. Guarda el JSON, especialment si has editat una illa aleatòria.
+Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Conca de muntanya a mar
+
+El tauler de 6 × 4 té un relleu continu en coordenades globals. Aquí la posició, la cota, la direcció i l’amplada del riu es comparteixen a cada pas entre peces. Les vores depenen del lloc que ocupen al tauler. Les variants d’una posició es poden substituir entre si. Els vèrtexs i els passos es mantenen fixos.
+
+| Peça | Accident | Cotes de l’aigua des de la base, en mm |
+| --- | --- | --- |
+| A1 | Estany de capçalera | 21,5 → 20,6 |
+| B1 | Cascada | 20,6 → 15,8 |
+| B2 | Estany petit | 15,8 → 15,5 → 14,8 |
+| C2 | Embassament | 14,8 → 11,8 → 11,25 |
+| A4, B4, B3 | Estany, torrent i afluent | 17,6 → 16,65 → 12,35 → 10,15 |
+| C3 | Confluència | 11,25 i 10,15 → 8,3 → 7,65 |
+| D3 i E3 | Meandres | 7,65 → 6,55 → 4,95 |
+| F3 | Desembocadura | 4,95 → 4,4 |
+
+El traçat i les cotes estan dissenyats amb finalitat didàctica. L’embassament representa la làmina d’aigua sense modelar la presa. La prova digital recorre la malla des del mar en sentit invers i comprova que es pugui arribar als 14 punts de control sense baixar de cota. També compara les vores i els materials, comprova els plans d’aigua i valida els 24 sòlids. El solc decoratiu dels blocs múltiples es deixa desactivat durant aquesta comprovació.
 
 ## Properes famílies i proves
 
-1. **Aigua i costa.** Connectar font, afluent, confluència, cascada, sortida d’estany, aiguamoll, delta i estuari amb ports d’entrada i sortida a cotes compatibles. Evitar que el riu circuli pendent amunt. Afegir istme, península, fiord i cordó litoral. Provar un riu entre plana i desembocadura a més de dues peces.
+1. **Aigua i costa.** Permetre construir altres conques editant la xarxa i calcular les cotes compatibles aigües amunt i avall. Afegir fonts, aiguamolls, deltes, estuaris, istmes, penínsules, fiords i cordons litorals.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
 4. **Colors.** Separar aigua, terra, vegetació i roca en volums tancats per a 3MF. Fer servir l’estany elevat per comprovar que l’aigua no depèn del nivell del mar. Després, arbres, nuclis urbans i vies amb punts d’unió entre peces.
