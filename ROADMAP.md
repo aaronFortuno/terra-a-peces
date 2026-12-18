@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.8
+## Què es pot combinar a la beta 0.9
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,14 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Escala del paisatge i filaments · v9
+
+Illa, Conca i Aleatori mantenen les connexions escollides i una malla de 80 intervals per costat. La freqüència de les carenes augmenta amb l’extensió representada. L’amplada de les valls i les irregularitats de la llera depenen de l’escala. A les confluències els afluents giren cap a la sortida. El traçat viari prioritza els creuaments curts per evitar passos repetits sobre un meandre.
+
+El bosc es calcula en coordenades globals i pot travessar la vora de dues peces. Les capçades arrodonides de cotes baixes donen pas a formes còniques en altura. A escala continental el bosc es representa amb una textura contínua. La neu és una convenció visual del paisatge inventat. Les alçades dels arbres són exagerades.
+
+El JSON pot incloure una paleta d’un a vuit filaments i vuit assignacions. Es comproven la coincidència del volum amb les diferents paletes, l’assignació del pont, les vores, les cotes d’aigua i la recuperació dels taulers antics. Queda pendent validar al laminador el comportament dels detalls fins i el cost dels canvis de color.
 
 ## Ponts sobre els rius · v8
 

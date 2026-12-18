@@ -1,4 +1,5 @@
 import {sea} from './land.js';
+import {landscapesByScale} from './scales.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
@@ -158,12 +159,40 @@ function routedPoints(t,a,b){
   return [[.5+(a[0]-.5)*.49+.08*j,.5+(a[1]-.5)*.49+.08*k],
     [.5-.14*j,.5-.14*k],[.5+(b[0]-.5)*.53+.06*j,.5+(b[1]-.5)*.53+.06*k]];
 }
-export function reaches(t){
+export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null){
   if(t.basin)return courses(t).map(([from,to],i)=>{
     const local=([x,y,z,w])=>[x-t.c,y-t.r,z,w];
     const a=local(from),b=local(to);
     if(t.hydro){
-      const path=pathBetween(a,b,routedPoints(t,a,b),t.kind,pond(t)?.[2],true);
+      let via=routedPoints(t,a,b);
+      if(profile&&via.length&&!['llacada','meandre'].includes(t.kind)){
+        // Revolts secundaris perpendiculars a l'eix fluvial. Mantenim
+        // immòbils els ports de les vores, la font i les confluències.
+        const dx=b[0]-a[0],dy=b[1]-a[1],length=hypot(dx,dy);
+        const phase=t.variant+31*t.c+71*t.r+t.seed%311;
+        const amount=profile.bend*(length<.7?.85:1);
+        via=via.map(([x,y],j)=>{
+          const d=amount*hash(phase,j+12)/length;
+          return [clamp(x-dy*d),clamp(y+dx*d)];
+        });
+        if(via.length===1&&!pond(t)){
+          const sign=hash(phase,i)<0?-1:1;
+          const offset=(s,d)=>[a[0]+s*dx-dy*d/length,a[1]+s*dy+dx*d/length];
+          via=[offset(.29,sign*amount),offset(.55,-sign*amount*.8),offset(.8,-sign*amount*.25)];
+          if(t.kind==='confluencia'&&i<courses(t).length-1){
+            // La tangent de l'afluent ja apunta aigües avall abans de la unió.
+            const [start,end]=courses(t).at(-1);
+            const ux=end[0]-start[0],uy=end[1]-start[1];
+            const normal=(dx*uy-dy*ux)/length;
+            if(Math.abs(normal)>.25){
+              via[1]=offset(.53,-normal*.23);
+              via[2]=[b[0]-.21*ux-.09*dx,b[1]-.21*uy-.09*dy];
+            }
+          }
+        }
+      }
+      const path=pathBetween(a,b,via,t.kind,pond(t)?.[2],true);
+      if(profile)path.phase=t.seed%173+31*t.c+71*t.r+t.variant;
       // L'estuari comença al tram anterior. En un meandre en llaç,
       // espera a superar el coll abans d'eixamplar la llera.
       if(t.revision>=5&&b[3]>.1)path.flareStart=t.kind==='llacada'?.82:.32;
@@ -189,12 +218,17 @@ function closest(path,u,v){
     if(dist<d){d=dist;at=(s.start+k*s.len)/path.length}
   }
   const start=path.flareStart??0;
-  const width=mix(path.a[3],path.b[3],smooth((at-start)/(1-start)));
+  let width=mix(path.a[3],path.b[3],smooth((at-start)/(1-start)));
+  if(path.phase!==undefined){
+    const fade=smooth(min(at,1-at)/.17);
+    const ripple=.19*noise(at*6,path.phase)+.075*noise(at*14,path.phase+23);
+    width+=max(0,width-.012)*ripple*fade;
+  }
   return [Math.sqrt(d)-width,path.grade(at)];
 }
 
-export function channel(t){
-  const paths=reaches(t),lake=pond(t);
+export function channel(t,profile){
+  const paths=reaches(t,profile),lake=pond(t);
   const ports=paths.flatMap(p=>[p.a,p.b]).filter(([x,y])=>x===0||x===1||y===0||y===1);
   return (u,v,base)=>{
     let distance=Infinity,z=0;
@@ -240,7 +274,8 @@ export function channel(t){
         distance=min(abs(lateral+sway),abs(lateral-arm-sway),abs(lateral+arm*.91-sway))-half;
       }else{
         const flare=t.kind==='estuari'?.16:.055;
-        distance=abs(lateral)-w-flare*smooth(s/.44);
+        const drift=profile ? .09*noise(s*5,t.variant)*fan : 0;
+        distance=abs(lateral+drift)-w-flare*smooth(s/.44);
       }
       if(distance<=0)return [z,true];
       const width=mix(.18,.062,smooth(s/.11));
@@ -258,10 +293,10 @@ export function channel(t){
       return Math.fround(value)<=Math.fround(sea)?[sea,true]:[value,false];
     }
     if(t.kind==='desembocadura'&&base<=sea)return [sea,true];
-    const span=.18;
+    const span=profile?mix(.18,profile.valley*(1+.26*noise((u+t.c)*6,(v+t.r)*6)),smooth(margin/.17)):.18;
     const rim=z+min(.48,distance*6);
     const ground=mix(z,max(rim,base),smooth(distance/span));
-    const value=mix(base,mix(ground,base,smooth((distance-.09)/.09)),bank);
+    const value=mix(base,mix(ground,base,smooth((distance-span/2)/(span/2))),bank);
     return value<=sea?[sea,true]:[value,false];
   };
 }

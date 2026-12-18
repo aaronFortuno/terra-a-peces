@@ -1,16 +1,24 @@
-import {geometry} from './mesh.js';
-import {skin,materials} from './cover.js';
+import {geometry,surface} from './mesh.js';
+import {skin} from './cover.js';
+import {defaults,typesFor,namesFor} from './filaments.js';
 
 // Cada triangle queda cobert exactament una vegada. Quan els seus vèrtexs
 // tenen colors diferents, dividim l'aresta per la meitat. Als punts triples
 // afegim el baricentre. Així dues taques del mateix color no s'uneixen
 // únicament per una aresta vertical.
-export function* printParts(area){
+export function* printParts(area,profile=defaults()){
+  if(profile.colors.length===1){
+    const g=geometry(area);
+    yield core({...g,...surface(g)},0);
+    return;
+  }
   const g=geometry(area,80,skin);
-  yield core(g);
-  const {indices,positions,labels}=g;
+  const {assignments,names=namesFor(profile)}=profile;
+  yield core(g,assignments[0]);
+  const {indices,positions}=g;
+  const labels=typesFor(g).subarray(0,g.labels.length).map(type=>assignments[type]);
   const xyz=Array.from(positions),midpoints=new Map(),count=labels.length;
-  const parts=materials.map((name,id)=>({name,id,vertices:[],faces:[],lookup:new Map(),rim:new Map()}));
+  const parts=names.map((name,id)=>({name,id,vertices:[],faces:[],lookup:new Map(),rim:new Map()}));
   function midpoint(a,b){
     const key=Math.min(a,b)*count+Math.max(a,b);
     let i=midpoints.get(key);
@@ -60,10 +68,10 @@ export function* printParts(area){
       polygon(labels[a],[a,ab,m,ca]);polygon(labels[b],[b,bc,m,ab]);polygon(labels[c],[c,ca,m,bc]);
     }
   }
-  // Cosim el pont a la superfície del filament de terra pels mateixos
+  // Cosim el pont a la superfície del filament de les vies pels mateixos
   // índexs de contacte de l’STL. La cara inferior del recobriment no canvia.
   if(g.deck.faces.length){
-    const {lookup,vertices,faces}=parts[0],start=vertices.length/3;
+    const {lookup,vertices,faces}=parts[assignments[5]],start=vertices.length/3;
     vertices.push(...g.deck.vertices);
     for(const i of g.deck.faces)faces.push(i<count?lookup.get(i):start+i-count);
   }
@@ -79,7 +87,7 @@ export function* printParts(area){
   }
 }
 
-function core({positions,indices,walls,nx,ny}){
+function core({positions,indices,walls,nx,ny},id){
   const v=Array.from(positions),f=Array.from(indices),border=new Map();
   for(let i=0;i<positions.length;i+=3){
     const k=i/3;
@@ -91,5 +99,5 @@ function core({positions,indices,walls,nx,ny}){
     if(!border.has(key)){border.set(key,v.length/3);v.push(...p)}
     f.push(border.get(key));
   }
-  return {id:0,name:'Base',vertices:v,faces:f};
+  return {id,name:'Base',vertices:v,faces:f};
 }

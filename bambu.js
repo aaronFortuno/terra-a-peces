@@ -25,7 +25,7 @@ import {Zip,ZipDeflate,strToU8} from 'fflate';
 import {regions} from './mesh.js';
 import {printParts} from './print-parts.js';
 import {serialize} from './composition.js';
-import {palette,materials} from './cover.js';
+import {printProfile} from './filaments.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 function writeMesh(xml,part,id,index){
   xml.push(`<object id="${id}" name="${esc(part.name)}" type="model" pid="1" pindex="${index}"><mesh><vertices>`);
@@ -68,7 +68,8 @@ export function plateLayout(board,cols,rows,groove=false){
 
 // Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
 export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{}){
-  const plates=plateLayout(board,cols,rows,groove),colors=board.colors??palette;
+  const plates=plateLayout(board,cols,rows,groove),profile=printProfile(board);
+  const {colors,names}=profile;
   const chunks=[],zip=new Zip((err,bytes)=>{if(err)throw err;chunks.push(bytes)});
   function entry(name){
     const stream=new ZipDeflate(name,{level:3});
@@ -85,7 +86,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   xml.push('<?xml version="1.0" encoding="UTF-8"?>','<model unit="millimeter" xml:lang="ca" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">',
     '<metadata name="Title">Terra a peces</metadata>','<metadata name="Application">BambuStudio-02.00.00.00</metadata>','<metadata name="BambuStudio:3mfVersion">1</metadata>','<metadata name="Designer">Terra a peces</metadata>',
     '<resources><basematerials id="1">');
-  colors.forEach((c,i)=>xml.push('<base name="'+materials[i]+'" displaycolor="'+c+'FF"/>'));
+  colors.forEach((c,i)=>xml.push('<base name="'+names[i]+'" displaycolor="'+c+'FF"/>'));
   xml.push('</basematerials>');
   const objects=[],settings=[],build=[];
   let next=2,instance=1;
@@ -94,7 +95,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
     for(const [j,{area,x,y,name}] of blocks.entries()){
       await onProgress(i+1,plates.length,j+1,blocks.length);
       const ids=[],parts=[];
-      for(const part of printParts(area)){
+      for(const part of printParts(area,profile)){
         const id=next++;
         writeMesh(xml,part,id,part.id);
         parts.push(bambuPart(part,id,part.id+1));ids.push(id);
@@ -104,7 +105,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
       for(const id of ids)xml.push('<component objectid="'+id+'"/>');
       xml.push('</components></object>');
       build.push('<item objectid="'+assembly+'" transform="1 0 0 0 1 0 0 0 1 '+x.toFixed(6)+' '+y.toFixed(6)+' 0" printable="1"/>');
-      objects.push('<object id="'+assembly+'"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="1"/>'+parts.join('')+'</object>');
+      objects.push('<object id="'+assembly+'"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="'+(profile.assignments[0]+1)+'"/>'+parts.join('')+'</object>');
       instances.push('<model_instance><metadata key="object_id" value="'+assembly+'"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="'+(instance++)+'"/></model_instance>');
     }
     settings.push('<plate><metadata key="plater_id" value="'+(i+1)+'"/><metadata key="plater_name" value="'+blocks[0].name+'"/><metadata key="locked" value="false"/>'+instances.join('')+'</plate>');

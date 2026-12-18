@@ -17,7 +17,10 @@ export function syncPlaces(b){
   const {scale,roads,towns,tiles,nx}=b;
   if(!Object.hasOwn(scales,scale)||typeof scale!=='string'||!Array.isArray(roads)||roads.length>2*tiles.length||
     !towns||typeof towns!=='object'||Array.isArray(towns))throw Error('Escala o xarxa invàlida');
-  for(const t of tiles){t.scale=scale;t.links=[];t.town=null}
+  for(const t of tiles){
+    t.scale=scale;t.links=[];t.town=null;
+    if(b.version>=9)t.bridges=b.bridges;
+  }
   for(const [key,kind] of Object.entries(towns)){
     if(String(+key)!==key||!b.land[+key]||!['village','city'].includes(kind))throw Error('Població invàlida');
     tiles[key].town=kind;
@@ -57,7 +60,7 @@ function port(d,n,t,z,wet){
   return point;
 }
 
-function junction(n,z,wet,ports){
+function junction(n,z,wet,ports,t){
   let score=Infinity,best;
   for(let y=Math.ceil(n*.26);y<=n*.74;y+=Math.max(1,Math.round(n/20)))
     for(let x=Math.ceil(n*.26);x<=n*.74;x+=Math.max(1,Math.round(n/20))){
@@ -65,6 +68,20 @@ function junction(n,z,wet,ports){
       let cost=Math.hypot(x/n-.5,y/n-.5)*5+(wet[k]?100:0);
       for(const p of [k-r,k+r,k-r*(n+1),k+r*(n+1)])cost+=wet[p]?3:.18*Math.abs(h-z[p]);
       for(const [a,b,c] of ports)cost+=.22*Math.abs(h-c)+Math.hypot(x-a,y-b)/n;
+      // Si hi ha diverses rasants possibles, preferim un pas curt i franc
+      // a resseguir la riba o travessar el mateix revolt diverses vegades.
+      if(t?.revision>=9&&t.hydro.segments.length){
+        for(const [p,port] of ports.entries()){
+          const curve=arm(t,n,p,port,[x,y,h]);
+          let dry=6;
+          for(let j=1;j<n;j++){
+            const [u,v]=curve(j/n),k=Math.round(v)*(n+1)+Math.round(u);
+            if(!wet[k]){dry++;continue}
+            cost+=.036+(dry>=5?2.5:0);
+            dry=0;
+          }
+        }
+      }
       if(cost<score){score=cost;best=[x,y,h]}
     }
   return best;
@@ -95,7 +112,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile){
     // Quan la carretera creua un riu afegim la cota real dels guals al perfil.
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
     const anchors=[[0,start]];
-    if(t.revision>=8)anchors.push(...crossings(samples,n,wet,z,radius,plans));
+    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,radius,plans));
     else for(let i=1;i<steps;i++){
       const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
       if(wet[k])anchors.push([i,z[k]]);
@@ -197,7 +214,7 @@ export function buildPlaces(tiles,positions,water,n,cols,stride){
     const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=scales[t.scale],ports=t.links.map(d=>port(d,n,t,z,wet));
-    const hub=junction(n,z,wet,ports);
+    const hub=junction(n,z,wet,ports,t);
     if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile)){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }

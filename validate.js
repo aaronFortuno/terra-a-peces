@@ -6,6 +6,7 @@ import {landscape,paint,sceneType} from './landscape.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {printParts} from './print-parts.js';
+import {defaults,printProfile,typesFor} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
@@ -532,6 +533,68 @@ for(const scale of Object.keys(scales)){
   assert.deepEqual(crossings,[25,37,51]);
 }
 const current=landscape('island');
+// v9 conserva la reimpressió v8. El paisatge canvia de gra a les tres
+// escales, sense canviar la xarxa ni introduir discontinuïtats als límits.
+const fords8=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',8).tiles.filter(t=>t.links.length))fords8.update(stl(t));
+assert.equal(fords8.digest('hex'),'6ee2c2f1a2e232bd0fe1a4c1decd21eac5c4ecc9d6782a6cd551755a74c3c83f');
+let roughness=0,treePeak=Infinity;
+for(const scale of ['local','regional','continental']){
+  const b=landscape('island',8,8,1,'mixed',9,scale);
+  checkNetwork(b);drainage(b,false);
+  assert.deepEqual(b.routes,current.routes);
+  const mountain=geometry({...b.tiles[19],forest:false});
+  let variation=0;
+  for(let j=1;j<80;j++)for(let i=1;i<80;i++){
+    const k=3*(j*81+i)+2,p=mountain.positions;
+    variation+=Math.abs(p[k-3]-2*p[k]+p[k+3]);
+  }
+  assert(variation>roughness);roughness=variation;
+  let peak=0;
+  const types=new Set();
+  for(const [i,t] of b.tiles.entries()){
+    const g=geometry(t);
+    for(const type of typesFor(g))types.add(type);
+    if([25,37,51].includes(i)){
+      assert(g.bridges.length===1&&g.bridges[0].gap>=.99999);
+      check(t);
+    }
+    peak=Math.max(peak,...g.canopy);
+  }
+  assert.equal(types.size,8);assert(peak>0&&peak<treePeak);treePeak=peak;
+  const basin=landscape('basin',6,4,1,'continent',9,scale);
+  checkNetwork(basin);drainage(basin,false);
+}
+const noCrowns=geometry({...current.tiles[25],forest:false});
+assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
+assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);
+const volumeBySlot=[];
+for(let count=1;count<=8;count++){
+  const print=defaults(count);
+  // El filament del pont pot ser diferent del de la base i també de l'aigua.
+  if(count>=3){print.assignments[5]=2;print.assignments[0]=1;print.assignments[1]=0}
+  const board={...current,print};
+  assert.deepEqual(deserialize(serialize(board)),board);
+  const parts=[...printParts(board.tiles[25],printProfile(board))];
+  assert.equal(parts[0].id,print.assignments[0]);
+  assert(parts.every(p=>p.id<count));
+  assert(parts.some(p=>p.id===print.assignments[5]));
+  if(count===1)assert.equal(parts.length,1);
+  const volume=parts.map(checkPart).reduce((a,b)=>a+b,0);
+  volumeBySlot.push(volume);
+  assert(Math.abs(volume-volumeBySlot[0])<.01);
+}
+for(const print of [null,{},defaults(0),{...defaults(),colors:['#oops']},{...defaults(),assignments:Array(8).fill(4)}])
+  assert.throws(()=>deserialize(serialize({...current,print})));
+const custom=landscape('random',4,4,91,'continent');
+custom.print=defaults(6);custom.print.assignments[0]=5;
+const archive=unzipSync(new Uint8Array(await (await bambuProject(custom,4,4)).arrayBuffer()));
+assert.deepEqual(deserialize(strFromU8(archive['Metadata/composicio.json'])),custom);
+assert.deepEqual(JSON.parse(strFromU8(archive['Metadata/project_settings.config'])).filament_colour,
+  custom.print.colors.map(s=>s.toUpperCase()));
+const slots=strFromU8(archive['Metadata/model_settings.config']);
+assert(slots.includes('key="extruder" value="6"'));
+assert.equal(strFromU8(archive['3D/3dmodel.model']).match(/<base name=/g).length,6);
 for(const data of [{roads:[[1,2]]},{roads:[[17,19]]},{roads:[[17,18],[17,18]]},{towns:{0:'city'}},{towns:{17:'bad'}},{scale:'invalid'}])
   assert.throws(()=>deserialize(serialize({...current,...data})));
 assert.throws(()=>paint(current,17,0));

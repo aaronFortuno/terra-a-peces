@@ -3,6 +3,8 @@ import {sea} from './land.js';
 import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
+import {landform} from './biomes.js';
+import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
 export const limits=[4,12];
@@ -43,7 +45,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=8,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=9,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -51,6 +53,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   const board={version,preset,nx,ny,seed,style,routes:[]};
   if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
+  if(version>=9)board.bridges=true;
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -92,6 +95,10 @@ export function restoreLandscape(raw){
      !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
      !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');
   if(raw.version>=7)Object.assign(b,{scale:raw.scale,roads:raw.roads,towns:raw.towns});
+  if(raw.version>=9){
+    if(typeof raw.bridges!=='boolean')throw Error('Opció de ponts invàlida');
+    b.bridges=raw.bridges;
+  }
   b.land=land;b.routes=routes;
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
@@ -118,7 +125,8 @@ export function paint(board,i,level){
 export function landscapeSampler(t){
   const {near,anchors,segments,fan}=t.hydro;
   const detailFactor=t.scale?scales[t.scale].relief:1;
-  const flow=segments.length?channel(t):null;
+  const profile=t.revision>=9?landscapesByScale[t.scale]:null;
+  const flow=segments.length?channel(t,profile):null;
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   return (u,v)=>{
     const x=t.c+u,y=t.r+v,k=(u<.5?0:1)+(v<.5?0:3);
@@ -141,6 +149,9 @@ export function landscapeSampler(t){
       const bed=sum/weight;
       const relief=mix(.85,4.2,smooth((bed-5)/14));
       height=mix(height,bed+relief*(1+.48*h+.38*ridge+.25*local),smooth(2.4*weight));
+    }
+    if(profile&&coast>0){
+      height+=landform(x+ox,y+oy,level,profile);
     }
     let z=sea+smooth(coast/.51)*Math.max(.4,height-sea);
     if(fan){

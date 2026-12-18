@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.9.0-beta.1 · Paisatges a escala i filaments
+
+- L’escala canvia la forma de les carenes, l’amplada de les valls i el detall dels boscos.
+- Els rius dibuixen revolts més variats i canvien d’amplada dins d’una mateixa peça.
+- Tria entre un i vuit filaments i assigna’ls als elements de la maqueta. La vista 3MF i el tauler desat conserven la tria.
+
 ## 0.8.0-beta.1 · Ponts sobre els rius
 
 - Les carreteres poden travessar el riu amb un pont. Compara els ponts i els guals a la mateixa illa.

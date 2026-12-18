@@ -8,7 +8,9 @@ import {courses,pond} from './water.js';
 import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
 import {scales,canLink,edgeKey} from './places.js';
-import {palette,materials} from './cover.js';
+import {palette} from './cover.js';
+import {landscapesByScale} from './scales.js';
+import {categories,defaults,settings,typesFor} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 const $=id=>document.getElementById(id);
@@ -93,11 +95,10 @@ function place(){
 }
 function tileObject(tile,index){
   const g=geometry(tile),{water,walls,nx,ny,canopy,built,counts}=g;
-  const {positions,indices}=surface(g),labels=new Uint8Array(positions.length/3);
-  labels.set(g.labels);
-  // El visor didàctic distingeix teulades i calçades. Vista 3MF aplica els quatre filaments.
+  const {positions,indices}=surface(g),labels=typesFor(g);
+  // El visor didàctic distingeix els elements. Vista 3MF aplica les assignacions.
   const colors=new Float32Array(positions.length);
-  for(let k=0;k<water.length;k++)(water[k]?blue:built[k]?symbols[built[k]]:canopy[k]?treeColor:shade(positions[k*3+2])).toArray(colors,k*3);
+  for(let k=0;k<water.length;k++)(water[k]?blue:built[k]?symbols[built[k]]:labels[k]===4?treeColor:labels[k]===7?white:shade(positions[k*3+2])).toArray(colors,k*3);
   for(let k=water.length;k<labels.length;k++)symbols[1].toArray(colors,k*3);
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.BufferAttribute(positions,3));
@@ -120,10 +121,11 @@ function tileObject(tile,index){
   return part;
 }
 function paintColors(){
-  const colors=data.colors??palette,inks=colors.map(c=>new T.Color(c));
-  side.color.set(ink?colors[0]:0xb98d5b);
+  const {colors,assignments}=settings(data),inks=assignments.map(i=>new T.Color(colors[i]));
+  side.color.set(ink?colors[assignments[0]]:0xb98d5b);
   if(!ink)$('legend').innerHTML=originalLegend+(data.scale?'<span><i style="background:#fff1cc;border:1px solid #c5b88e"></i>Via</span><span><i style="background:#c3643f"></i>Nucli</span>':'');
-  else $('legend').replaceChildren(...materials.map((name,i)=>{
+  else $('legend').replaceChildren(...colors.map((color,i)=>{
+    const name='F'+(i+1);
     const label=document.createElement('span'),chip=document.createElement('i');
     chip.style.background=colors[i];label.append(chip,name);return label;
   }));
@@ -281,7 +283,7 @@ function choose(i){
   active=i;
   syncTools();
   $('forest').checked=!!data.forest;
-  swatches.forEach((input,i)=>input.value=(data.colors??palette)[i]);
+  syncMaterials();
   const t=data.tiles[i],list=choices(t.code,t.edges,t);
   $('name').textContent=names[t.kind];$('id').textContent=id(t);
   $('type').replaceChildren(...list.map(v=>new Option(names[v],v)));
@@ -436,7 +438,7 @@ function applyBasin(next,index,record=true){
     if(JSON.stringify(previous.tiles[i])!==JSON.stringify(t))replace(i);
   });
   if(!data.routes)$('seedInfo').textContent='Estany 21,5 mm → mar 4,4 mm';
-  if(!!previous.scale!==!!data.scale||ink&&String(previous.colors)!==String(data.colors))paintColors();
+  if(!!previous.scale!==!!data.scale||ink&&JSON.stringify(settings(previous))!==JSON.stringify(settings(data)))paintColors();
   choose(index);updateHelp();
 }
 function updateDraft(){
@@ -470,7 +472,8 @@ function syncTools(){
   if(modern){
     const {km}=scales[data.scale];
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+(km*data.nx)+' × '+(km*data.ny)+' km · Altures i símbols exagerats';
-    $('bridges').checked=data.version>=8;
+    if(data.version>=9)$('extent').textContent+=' · '+landscapesByScale[data.scale].description;
+    $('bridges').checked=data.bridges??data.version>=8;
     $('town').value=t.town??'';
     $('town').disabled=!data.land[active];
     const count=group.children[active].userData.houses;
@@ -491,12 +494,13 @@ function editPlaces(change,index=active){
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=8;b.towns={};b.roads=[];
-    for(const tile of b.tiles)tile.revision=8;
+    b.version=9;b.bridges=true;b.towns={};b.roads=[];
+    for(const tile of b.tiles)tile.revision=9;
   }
   b.scale=$('scale').value;
 });
 $('bridges').onchange=()=>editPlaces(b=>{
+  if(b.version>=9){b.bridges=$('bridges').checked;return}
   b.version=$('bridges').checked?8:7;
   for(const t of b.tiles)t.revision=b.version;
 });
@@ -652,16 +656,54 @@ function finish(forest,colors){
   }
   if(!ink||mono||solo||!data.routes)showInk(true);
 }
-const swatches=materials.map((name,i)=>{
+function assignPrint(profile){
+  const next=structuredClone(data);
+  next.print=profile;
+  if(data.routes)applyBasin(next,active);
+  else{data=next;choose(active)}
+  showInk(true);
+}
+const swatches=categories.map((name,i)=>{
+  $('filamentCount').add(new Option(i+1,i+1));
   const label=document.createElement('label'),input=document.createElement('input');
-  input.type='color';input.value=palette[i];
+  input.type='color';input.setAttribute('aria-label','Color del filament '+(i+1));
   input.onchange=()=>{
-    const colors=[...(data.colors??palette)];colors[i]=input.value;
-    finish(!!data.forest,colors);
+    const profile=structuredClone(settings(data));
+    profile.colors[i]=input.value.toUpperCase();assignPrint(profile);
   };
-  label.append(input,name);$('paints').append(label);return input;
+  label.append(input,'F'+(i+1));$('paints').append(label);
+  const row=document.createElement('label'),chip=document.createElement('i'),select=document.createElement('select');
+  select.setAttribute('aria-label',name);
+  select.onchange=()=>{
+    const profile=structuredClone(settings(data));
+    profile.assignments[i]=+select.value;assignPrint(profile);
+  };
+  row.append(name,chip,select);$('assignments').append(row);
+  return {label,input,row,select,chip};
 });
-$('resetColors').onclick=()=>finish(!!data.forest,palette);
+function syncMaterials(){
+  const {colors,assignments}=settings(data),count=colors.length;
+  $('filamentCount').value=count;
+  $('assignmentPanel').hidden=count===1;
+  $('printHint').textContent=count+(count===1?' filament':' filaments')+' · plaques de 256 × 256 mm.'+(count>1?' Revisa l’espai de purga al laminador.':'');
+  swatches.forEach(({label,input,row,select,chip},i)=>{
+    label.hidden=i>=count;
+    if(i<count)input.value=colors[i];
+    row.hidden=i>=5&&(!data.scale||i===7&&data.version<9);
+    if(select.length!==count)select.replaceChildren(...colors.map((_,j)=>new Option('F'+(j+1),j)));
+    select.value=assignments[i];chip.style.background=colors[assignments[i]];
+  });
+}
+$('filamentCount').onchange=()=>{
+  const count=+$('filamentCount').value,prior=settings(data);
+  const profile=defaults(count),old=defaults(prior.colors.length);
+  for(let i=0;i<Math.min(count,prior.colors.length);i++)profile.colors[i]=prior.colors[i];
+  prior.assignments.forEach((slot,i)=>{
+    if(slot<count&&slot!==old.assignments[i])profile.assignments[i]=slot;
+  });
+  assignPrint(profile);
+};
+$('resetColors').onclick=()=>assignPrint(defaults());
 $('forest').onchange=()=>finish($('forest').checked,data.colors??palette);
 $('mono').onclick=()=>{if(solo){mono=false;preview(false)}else{mono=!mono;appearance()}};
 function inspect(on){
@@ -698,7 +740,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,8,$('newScale').value));
+  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,9,$('newScale').value));
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))

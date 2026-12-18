@@ -1,5 +1,6 @@
 import {scales} from './places.js';
 import {noise} from './water.js';
+import {woodland} from './biomes.js';
 
 export const materials=['Terra i base','Aigua','Vegetació','Roca'];
 export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
@@ -16,6 +17,17 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
     labels[k]=water[k]?1:built[k]?0:z<5.24?0:z<13.8?2:3;
   }
   for(const [index,t] of tiles.entries()){
+    if(t.revision>=9){
+      const ox=t.c-tiles[0].c,oy=t.r-tiles[0].r;
+      for(let j=oy?1:0;j<=n;j++)for(let i=ox?1:0;i<=n;i++){
+        const k=(oy*n+j)*stride+ox*n+i;
+        if(water[k]||built[k])continue;
+        const z=positions[3*k+2],h=woodland(t,i/n,j/n,z);
+        canopy[k]=Math.max(0,h);
+        labels[k]=h?4:z<5.35?0:z<13.8?2:z>21+noise(t.c+i/n,t.r+j/n)?7:3;
+      }
+      continue;
+    }
     if(!t.forest)continue;
     const factor=t.scale?scales[t.scale].trees:1;
     let seed=(t.seed+Math.imul(t.c+1,6971)+Math.imul(t.r+1,13781)+t.variant*1237)>>>0;
@@ -45,7 +57,7 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
     }
   }
   for(let k=0;k<canopy.length;k++)if(canopy[k]>0){
-    positions[3*k+2]+=canopy[k];labels[k]=2;
+    positions[3*k+2]+=canopy[k];labels[k]=tiles[0].revision>=9?4:2;
   }
   return {labels,canopy};
 }

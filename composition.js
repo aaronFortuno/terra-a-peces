@@ -3,6 +3,7 @@ import {choices,refresh} from './terrain.js';
 import {basinRows} from './water.js';
 import {palette} from './cover.js';
 import {restoreLandscape} from './landscape.js';
+import {readPrint} from './filaments.js';
 
 const format = 'terra-a-peces';
 // Als generadors clàssics, una capa opcional conserva intacta la malla original
@@ -29,7 +30,11 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
-  if([5,6,7,8].includes(raw?.version)&&raw.format===format&&raw.side===side)return restoreLandscape(raw);
+  if([5,6,7,8,9].includes(raw?.version)&&raw.format===format&&raw.side===side){
+    const b=restoreLandscape(raw);
+    if(raw.print!==undefined)b.print=readPrint(raw.print);
+    return b;
+  }
   // El pilot desava la mateixa graella sense capçalera dins del ZIP.
   const legacy = raw && !('format' in raw) && !('version' in raw) && !('side' in raw);
   const basin=(raw.version===3||raw.version===4)&&raw.preset==='basin';
@@ -76,12 +81,13 @@ export function deserialize(text) {
       !colors.every(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)))throw Error('Acabats invàlids');
     finishBoard(data,forest,colors);
   }
+  if(raw.print!==undefined)data.print=readPrint(raw.print);
   return data;
 }
 // Compara els camps canònics, independentment de l'ordre de les claus del JSON.
 export function sameBoard(a,b){
   if(a.version>=5||b.version>=5)return serialize(a)===serialize(b);
-  return a.forest===b.forest&&String(a.colors)===String(b.colors)&&a.version===b.version&&a.preset===b.preset&&a.seed===b.seed&&a.tiles.length===b.tiles.length&&
+  return JSON.stringify(a.print)===JSON.stringify(b.print)&&a.forest===b.forest&&String(a.colors)===String(b.colors)&&a.version===b.version&&a.preset===b.preset&&a.seed===b.seed&&a.tiles.length===b.tiles.length&&
     JSON.stringify(a.routes)===JSON.stringify(b.routes)&&
     a.tiles.every((t,i)=>['code','kind','variant','edges'].every(key=>String(t[key])===String(b.tiles[i][key])));
 }
