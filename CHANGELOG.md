@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.15.0-beta.1 · Inventari i codis de connexió
+
+- Desa lots modulars al navegador o importa taulers JSON. Calcula quines peces pots reaprofitar alhora i descarrega la llista amb els girs.
+- Cerca peces per un codi de vora o pels quatre costats. Genera variants amb els mateixos encaixos i descarrega’n l’STL o el tauler.
+- Les peces modulars noves d’1 × 1 porten codis gravats a la base. Pots desactivar-los a «Impressió i descàrrega».
+- Els entrants de la costa varien a l’interior de cada peça. Les composicions anteriors mantenen la geometria original.
+
 ## 0.14.0-beta.1 · Peces intercanviables
 
 - Activa «Peces modulars» per compartir perfils de costa, plana i muntanya. El mode natural conserva el paisatge anterior.

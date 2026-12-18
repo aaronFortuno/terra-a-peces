@@ -5,6 +5,8 @@ import {sampleFor} from './terrain.js';
 import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
 import {refine} from './refine.js';
+import {rimOf,edgeCode} from './fits.js';
+import {opening,engrave} from './engrave.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
@@ -64,6 +66,8 @@ export function geometry(input,n=80,lower=0){
       {positions,indices,labels,canopy,built,water,margin,verge},tiles,samples,n,cols,nx));
   }
   const deck=bridgeSurface(bridges,positions,nx);
+  const rim=tiles.length===1&&tiles[0].revision>=13?
+    rimOf({positions,labels,built,water},tiles[0]):null;
   // Mantén les mateixes diagonals a la interfície entre la base i els colors.
   if(lower)for(let k=2;k<positions.length;k+=3)positions[k]-=lower;
   const vertices=[];
@@ -118,9 +122,15 @@ export function geometry(input,n=80,lower=0){
       }
     }
   }
-  const idx=earcut(base.flat(),null,3);
+  const marked=tiles.length===1&&tiles[0].engrave;
+  const holes=marked?[base.length]:null;
+  if(marked){
+    base.push(...opening);
+    engrave(rim.map(edgeCode),turns,tri);
+  }
+  const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features,revision:tiles[0].revision};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features,rim,revision:tiles[0].revision};
 }
 // El visor i l’STL comparteixen la mateixa pell exterior.
 export function surface({positions,indices,deck}){

@@ -47,7 +47,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=14,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=15,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -59,6 +59,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=13)board.zones=[];
   if(version>=14)board.modular=false;
+  if(version>=15)board.engrave=true;
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -115,6 +116,10 @@ export function restoreLandscape(raw){
     if(typeof raw.modular!=='boolean')throw Error('Encaix invàlid');
     b.modular=raw.modular;
   }
+  if(raw.version>=15){
+    if(typeof raw.engrave!=='boolean')throw Error('Gravat invàlid');
+    b.engrave=raw.engrave;
+  }
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
@@ -150,7 +155,15 @@ export function landscapeSampler(t){
     const fx=smooth(u<.5?u+.5:u-.5),fy=smooth(v<.5?v+.5:v-.5);
     const blend=(a,b,c,d)=>mix(mix(a,b,fx),mix(c,d,fx),fy);
     const h=rock(x+ox,y+oy)*detailFactor,detail=noise(x*5+oy,y*5-ox)*detailFactor;
-    const coast=blend(Math.sign(a),Math.sign(b),Math.sign(c),Math.sign(d))-.42+.15*h+.072*detail;
+    const land=blend(Math.sign(a),Math.sign(b),Math.sign(c),Math.sign(d));
+    let coast=land-.42+.15*h+.072*detail;
+    if(t.rim&&t.revision>=15&&land>0&&land<1){
+      // Variació local del contorn, sense desplaçar les connexions.
+      const shift=t.variant*11+ox;
+      const headland=noise(2.6*x+shift,2.6*y+oy);
+      const inlet=noise(6*x+oy,6*y+shift);
+      coast+=4*land*(1-land)*(.24*headland+.095*inlet);
+    }
     const elevation=blend(a,b,c,d);
     const local=smooth(16*u*(1-u)*v*(1-v))*noise(u*4+t.variant,v*4)*detailFactor;
     const ridge=1-Math.abs(noise(2.4*x+.28*h+ox,y*2.4+oy));

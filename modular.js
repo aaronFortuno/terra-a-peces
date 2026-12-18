@@ -90,6 +90,12 @@ export function modularGround(t,u,v,base){
   const sx=distances[h],sy=distances[k];
   const x=profile(edges[h],along[h]),y=profile(edges[k],along[k]);
   const z=mix(x,y,sx*sx/(sx*sx+sy*sy));
-  const span=.205+.05*noise((u+t.c)*4,(v+t.r)*4)+.14*smooth((Math.max(z,height)-8)/6);
+  let span=.205+.05*noise((u+t.c)*4,(v+t.r)*4)+.14*smooth((Math.max(z,height)-8)/6);
+  if(t.revision>=15&&isle===null&&Math.min(z,height)<=sea&&Math.max(z,height)<9){
+    const shift=t.variant*19+t.seed%137;
+    const a=along[d],arc=noise(a*2.7+shift,t.c+7*t.r+d);
+    const ripple=noise(a*8+t.r,shift+d);
+    span=Math.max(.08,Math.min(.395,span+.18*arc+.07*ripple));
+  }
   return Math.max(sea,mix(z,height,smooth(m/span)));
 }

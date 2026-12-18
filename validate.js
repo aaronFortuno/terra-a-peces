@@ -16,6 +16,7 @@ import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
 import {setRoutes,solve,canAdd} from './hydrology.js';
 import {edgeCodes,fits,rimOf,optionsFor} from './fits.js';
+import {indexTile,reuse,searchEdge,nextVariant} from './inventory.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
 let comparisons=0,solids=0;
@@ -843,6 +844,46 @@ for(const scale of Object.keys(scales)){
     }
   }
 }
+const previousIsland=landscape('island',8,8,1,'mixed',14);
+previousIsland.modular=true;solve(previousIsland);
+const digest14=createHash('sha256');
+for(const t of previousIsland.tiles)digest14.update(stl(t));
+assert.equal(digest14.digest('hex'),'56aa15e7fb1ea1d444d48e1dfec08a5e39cd5d8f29af61de5230ed704d5c68cf');
+const kit=landscape('island'),continent=landscape('random',8,8,42);
+const [stock,target]=[kit,continent].map(b=>{
+  b.modular=true;solve(b);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const entries=b.tiles.map(t=>indexTile(t));
+  for(const [i,t] of b.tiles.entries()){
+    const ref=entries[i];
+    for(const [d,j] of [[1,t.c===7?-1:i+1],[2,i+8]])if(entries[j]){
+      assert(fits(ref.rim,entries[j].rim,0,d));
+      const code=ref.codes[d];
+      assert.match(code,/^\d{8}[+-]?$/);
+      assert(searchEdge(code,[entries[j]],[ref]).some(x=>x.verified&&x.sides.includes((d+2)%4)));
+    }
+    if(b===kit)assert(fits(ref.rim,indexTile(previousIsland.tiles[i]).rim,0));
+  }
+  return entries;
+});
+const allocation=reuse(target,stock);
+assert.equal(allocation.length,12);
+assert.equal(allocation.filter(x=>x.turn).length,4);
+assert.equal(new Set(allocation.map(x=>x.i)).size,allocation.length);
+assert.equal(new Set(allocation.map(x=>x.j)).size,allocation.length);
+for(const {i,j,turn} of allocation)assert(fits(target[j].rim,stock[i].rim,turn));
+for(const i of [1,17,25,30,34]){
+  const t=kit.tiles[i],bare={...t,engrave:false};
+  check(t);for(const p of printParts(t,defaults(4)))checkPart(p);
+  assert.deepEqual(geometry(t).positions,geometry(bare).positions);
+  assert(geometry(t).walls.length>geometry(bare).walls.length);
+  assert.deepEqual(geometry(t).rim,geometry(t,80,skin).rim);
+}
+assert.deepEqual(stl(region(kit,0,2,2)),stl({...region(kit,0,2,2),tiles:region(kit,0,2,2).tiles.map(t=>({...t,engrave:false}))}));
+const alternative=nextVariant(kit,17);
+assert.deepEqual(deserialize(serialize(alternative)),alternative);
+assert(fits(stock[17].rim,indexTile(alternative.tiles[17]).rim,0));
+assert.notDeepEqual(geometry(kit.tiles[17]).positions,geometry(alternative.tiles[17]).positions);
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);

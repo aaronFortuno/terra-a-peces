@@ -49,15 +49,22 @@ export function optionsFor(rims,origin,side=-1){
     (origin!==i||side<0&&turn>0)&&fits(rims[origin],b,turn,side)));
 }
 
-// Codis de perfil per al full de muntatge. Un signe únicament indica
-// el sentit de lectura d'una vora asimètrica, sempre en sentit horari.
+// El número és una clau curta de cerca. Per confirmar un encaix sempre
+// comparem les malles completes amb fits(), també si coincideix el número.
+export function edgeCode({shape,flow}){
+  const direct=[],back=[];
+  for(let i=0;i<shape.length;i+=3){
+    const j=shape.length-3-i;
+    direct.push(Math.round(shape[i]/100),Math.round(shape[i+1]/100),shape[i+2]);
+    back.push(Math.round((500000-shape[j])/100),Math.round(shape[j+1]/100),shape[j+2]);
+  }
+  const a=direct.join(','),b=back.join(',');
+  const sign=flow?flow==='out'?'+':'-':equal(shape,shape,true)?'':a<b?'+':'-';
+  const text=(flow?'R':'T')+(sign==='-'?b:a);
+  let hash=2166136261;
+  for(let i=0;i<text.length;i++)hash=Math.imul(hash^text.charCodeAt(i),16777619);
+  return String((hash>>>0)%100000000).padStart(8,'0')+sign;
+}
 export function edgeCodes(rims){
-  const classes=[];
-  return rims.map(rim=>rim.map(({shape,flow})=>{
-    let index=classes.findIndex(s=>equal(s,shape)||equal(s,shape,true));
-    if(index<0){index=classes.length;classes.push(shape)}
-    const ref=classes[index];
-    const sense=equal(ref,ref,true)?'':equal(ref,shape)?'+':'−';
-    return (index+1)+sense+(flow==='in'?' entra':flow==='out'?' surt':'');
-  }));
+  return rims.map(rim=>rim.map(edgeCode));
 }

@@ -199,6 +199,35 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #matchBar>div{min-width:0}
 #matchBar{grid-template-columns:minmax(0,1fr)}
 #fitChange{font-size:12px}
+#library{width:750px;max-width:96vw;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
+#library .row{flex-wrap:wrap;justify-content:flex-start}
+#library .between{justify-content:space-between}
+#library h2{margin-bottom:0}
+#library .stock{margin:14px 0;padding:13px 0;border-block:1px solid var(--line);display:grid;gap:8px}
+#library select{min-width:0;margin:0;flex:1}
+#library .lookup{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#library .lookup input{font:16px monospace;width:10em;margin:0}
+#library .results{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}
+#library .results>div{min-width:0}
+#shelf{display:grid;align-content:start;max-height:310px;overflow:auto;gap:5px}
+#shelf button{display:flex;justify-content:space-between;text-align:left;align-items:center;gap:8px}
+#shelf span{font-size:12px;opacity:.85}
+#library p{margin:6px 0}
+#library .codes button{padding:4px 8px;min-height:32px;font:13px monospace}
+#library .codes{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:9px 0}
+#sample{width:144px;display:block;margin:4px auto;background:#eef0e8;border-radius:4px}
+#pieceInfo{text-align:center}
+#pieceInfo .row{justify-content:center;gap:5px}
+#pieceInfo button{font-size:13px;padding:6px 9px}
+#stockNotice{color:#954113}
+@media(max-width:620px){
+ #library{padding:15px}
+ #library .results{grid-template-columns:1fr;gap:10px}
+ #shelf{max-height:135px}
+ #library h2{font-size:23px}
+ #library .stock select{flex-basis:100%}
+ #library button{font-size:13px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Paisatges"><button id="demo">Costa</button><button id="island">Illa</button><button id="alpine">Alta muntanya</button><button id="river">Riu</button><button id="basin">Conca</button><button id="random">Aleatori</button></div>
@@ -211,6 +240,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div class="pair"><label>Columnes<input id="columns" type="number" min="4" max="12" value="8" required></label><label>Files<input id="rows" type="number" min="4" max="12" value="8" required></label></div>
 <p id="dimensions" role="status"></p>
 <label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
+<label><input id="newModular" type="checkbox" style="width:auto"> Peces modulars</label>
 <p>Amb la mateixa mida, paisatge i llavor pots repetir el tauler inicial.</p>
 <div class="row"><button type="button" id="cancel">Cancel·la</button><button class="primary">Genera el tauler</button></div></form></dialog>
 <main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">Impressió 3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><span id="seedInfo"></span></section>
@@ -224,6 +254,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <label><input type="checkbox" id="modular"> Peces modulars</label>
     <p id="joinText">Unifica les vores per poder combinar les peces impreses.</p>
     <button id="matches">Comprova encaixos</button>
+    <button id="inventory" hidden>Inventari de peces</button>
   </div>
 </div>
 
@@ -288,6 +319,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
+<label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>
 <button id="one" class="primary">Descarrega la peça · STL</button><div id="batch"><h2>Imprimeix tot el tauler</h2>
@@ -308,6 +340,34 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <button id="about" aria-haspopup="dialog" aria-label="Sobre el projecte · V4V">♡ <span>Sobre el projecte · </span>V4V</button>
   </nav>
 </footer>
+<dialog id="library" aria-labelledby="libraryTitle">
+  <div class="row between"><h2 id="libraryTitle">Inventari de peces</h2><button id="closeLibrary">Tanca</button></div>
+  <p id="destination"></p>
+  <div class="stock">
+    <div class="row"><select id="lot" aria-label="Lot de peces disponibles"></select><button id="removeLot" class="quiet">Retira el lot</button></div>
+    <div class="row"><button id="keepLot">Desa el tauler com a lot</button><button id="importLot">Importa un tauler JSON</button>
+    <input id="lotFile" type="file" accept=".json,application/json" hidden></div>
+    <p id="stockNotice" role="status"></p>
+  </div>
+  <div class="lookup"><select id="filterBy" aria-label="Cerca de peces">
+    <option value="plan">Reutilitza al tauler actual</option><option value="replace">Substitueix la peça triada</option>
+    <option value="edge">Continua un costat</option><option value="all">Totes les peces del lot</option>
+  </select><input id="edgeInput" placeholder="Codi de vora" maxlength="10" aria-label="Codi de la vora, inclòs el signe" hidden>
+  <button id="planFile">Guia de muntatge</button></div>
+  <div class="codes" id="targetCodes"></div>
+  <p id="summaryStock" role="status"></p>
+  <button id="tryCurrent" hidden>Busca aquesta connexió al tauler actual</button>
+  <div class="results">
+    <div id="shelf" aria-label="Peces del lot"></div>
+    <div id="pieceInfo" hidden>
+      <strong id="stockTitle"></strong><canvas id="sample" width="162" height="162" aria-label="Vista zenital de la peça original sense gir"></canvas>
+      <div id="sampleCodes" class="codes"></div>
+      <div class="row"><button id="variant">Genera una variant</button><button class="primary" id="sampleSTL">Baixa l’STL</button></div>
+      <p id="variantNote" role="status"></p><button class="quiet" id="sampleBoard">Desa el tauler d’aquesta variant · JSON</button>
+    </div>
+  </div>
+  <p>Llegeix la base amb la vora a baix. Ajunta números iguals i signes oposats. Prem un codi per buscar com continuar. Els lots es desen en aquest navegador.</p>
+</dialog>
 <dialog class="info" id="project" aria-labelledby="projectTitle">
   <div class="info-head"><h2 id="projectTitle">Sobre Terra a peces</h2><button aria-label="Tanca" autofocus>×</button></div>
   <div class="info-body about-grid">

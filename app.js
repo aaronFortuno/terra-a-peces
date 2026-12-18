@@ -4,8 +4,9 @@ import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {landscape,landscapes,sceneType,paint} from './landscape.js';
 import {zoneTypes,bounds,contains,convertZone} from './zones.js';
-import {rimOf,optionsFor} from './fits.js';
+import {optionsFor} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
+import {inventory} from './inventory-ui.js';
 import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
@@ -115,7 +116,7 @@ function place(){
 }
 function tileObject(tile,index){
   const single=index===-1,g=geometry(tile,80,single?0:skin);
-  const rim=!single&&tile.revision>=13?rimOf(g,tile):null;
+  const rim=g.rim;
   const {water,walls,nx,ny,counts,positions}=g;
   const top=new T.Group();
   function addMesh(geo,material,type){
@@ -540,6 +541,9 @@ function syncTools(){
   $('matchBar').hidden=!matching;
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
+  $('engraveRow').hidden=!data.modular||data.version<15;
+  $('engrave').checked=!!data.engrave;
+  $('inventory').hidden=!data.modular;
   $('joinText').textContent=data.modular?'Perfils comuns. Imprimeix en blocs d’1 × 1 per intercanviar peces.':'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land||editing;
@@ -579,12 +583,14 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=14;b.modular=$('modular').checked;
-      for(const tile of b.tiles)tile.revision=14;
+      b.version=15;b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=15;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
+$('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 const rims=()=>group.children.map(obj=>obj.userData.rim);
+inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
 const fitSide=()=>Number($('matchSide').value);
 const turnText=n=>n?n*90+'° ↻':'sense gir';
 function candidate(){
@@ -673,8 +679,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=14;b.modular=false;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=14;
+    b.version=15;b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=15;
   }
   b.scale=$('scale').value;
 });
@@ -962,13 +968,16 @@ $('resizeBoard').onclick=()=>$('random').click();
 $('random').onclick=()=>{
   if(preset!=='random'&&boards.has('random')){init('random');return}
   $('newScale').value=data.scale??'regional';
+  $('newModular').checked=!!data.modular;
   dimensions();$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0];$('generate').showModal();
 };
 $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  $('generate').close();init('random',landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,14,$('newScale').value));
+  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,15,$('newScale').value);
+  if($('newModular').checked){next.modular=true;solve(next)}
+  $('generate').close();init('random',next);
 };
 $('reset').onclick=()=>{
   if(confirm('Vols recuperar el tauler inicial? Es perdran els canvis d’aquest tauler.'))
