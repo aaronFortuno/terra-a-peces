@@ -36,7 +36,7 @@ function trace(points){
     return [Math.sqrt(best),level,f,ax,ay];
   };
 }
-export function localFeatures(t,n,z,wet,mask,verge,at,source){
+export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   const pitch=50/n,stride=n+1,settings=t.details;
   const key=(x,y)=>Math.round(y)*stride+Math.round(x);
   const inside=(x,y,r)=>Math.min(x,y,n-x,n-y)>r;
@@ -144,20 +144,46 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source){
     }
     features.farm=[x,y];
   }
+  // Cerca en amplada des de la façana. Deixem lliures la franja exterior,
+  // les ribes i les cases. Cap veí ha de continuar aquest sender.
+  function access([x,y]){
+    const queue=[],from=new Map();
+    const dry=k=>!wet[k]&&![1,-1,stride,-stride].some(d=>wet[k+d]);
+    for(let i=-2;i<=2;i++)for(const d of [-1,1]){
+      const k=key(x+i,y+2*d);
+      if(!mask[k]&&dry(k)){queue.push(k);from.set(k,key(x+i,y+d))}
+    }
+    for(const k of queue){
+      if(primary[k]){
+        const path=[];
+        for(let p=k;p!==undefined;p=from.get(p))path.push([p%stride,Math.floor(p/stride),0]);
+        return path;
+      }
+      for(const d of [1,-1,stride,-stride,stride+1,stride-1,-stride-1,1-stride]){
+        const p=k+d;
+        if(from.has(p)||!inside(p%stride,Math.floor(p/stride),4)||mask[p]===2||!dry(p)||
+           Math.abs(z[p]-z[k])>.82)continue;
+        from.set(p,k);queue.push(p);
+      }
+    }
+  }
   function trail(){
     const roll=randomFor(t,717231);
-    if(roll()>(features.farm ? .68 : .34))return;
+    const link=primary&&features.farm;
+    if(roll()>(features.farm ? .68 : .34)&&!link)return;
     // Un sender curt segueix el vessant. Pot sortir d'una masia o
     // d'una via existent i acaba dins la mateixa peça.
     const roads=[];
     for(let y=6;y<n-5;y++)for(let x=6;x<n-5;x++)
-      if(mask[key(x,y)]===1&&!wet[key(x,y)])roads.push([x,y]);
-    for(let attempt=0;attempt<30;attempt++){
+      if((primary??mask)[key(x,y)]===1&&!wet[key(x,y)])roads.push([x,y]);
+    if(primary&&!roads.length)return;
+    for(let attempt=0;attempt<(link?1:30);attempt++){
       const [x,y]=features.farm??roads[Math.floor(roll()*roads.length)]??
         [Math.round(n*(.2+.6*roll())),Math.round(n*(.2+.6*roll()))];
       const a=roll()*Math.PI*2,length=16+roll()*22;
-      const points=[[x,y,0]];
-      for(let j=1;j<=10;j++){
+      const points=link?access(features.farm):[[x,y,0]];
+      if(!points)return;
+      for(let j=1;!link&&j<=10;j++){
         const angle=a+.56*Math.sin(.85*j+attempt)+.18*(roll()-.5);
         const [px,py]=points.at(-1),u=px+length*Math.cos(angle)/10,v=py+length*Math.sin(angle)/10;
         if(!inside(u,v,4)||z[key(u,v)]>15||z[key(u,v)]<5.3||
@@ -165,16 +191,16 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source){
            (j>2&&Math.abs(z[key(u,v)]-z[key(px,py)])>.7))break;
         points.push([u,v,0]);
       }
-      if(points.length<8)continue;
+      if(!link&&points.length<8)continue;
       const path=curve(points),nearest=trace(path),cells=[];
       let safe=true;
       for(let j=2;j<n-1;j++)for(let i=2;i<n-1;i++){
         const k=key(i,j),[d,,,ax,ay]=nearest(i,j),dist=d*pitch-.46;
         if(dist>1)continue;
-        if(wet[k])safe=false;
+        if(wet[k]&&(!link||dist<=.32))safe=false;
         if(!mask[k])cells.push([k,dist,ax,ay]);
       }
-      if(!safe)continue;
+      if(!safe||primary&&!cells.some(([,d])=>d<=0))continue;
       for(const [k,d,ax,ay] of cells){
         const p=at(k);
         if(d<=0){mask[k]=1;z[k]+=.1}

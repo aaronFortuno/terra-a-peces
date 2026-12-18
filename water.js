@@ -156,6 +156,10 @@ function routedPoints(t,a,b){
   if(t.hydro.segments.length>1||t.hydro.forms.includes('font')){
     return [[(a[0]+b[0])/2+j*.04,(a[1]+b[1])/2+k*.04]];
   }
+  if(t.revision>=13&&[0,1].includes(a[0])!==[0,1].includes(b[0])){
+    // Traçat oblic entre dos costats contigus, sense recórrer el vèrtex.
+    return [.32,.68].map(q=>[mix(a[0],b[0],q)+.045*j,mix(a[1],b[1],q)+.045*k]);
+  }
   return [[.5+(a[0]-.5)*.49+.08*j,.5+(a[1]-.5)*.49+.08*k],
     [.5-.14*j,.5-.14*k],[.5+(b[0]-.5)*.53+.06*j,.5+(b[1]-.5)*.53+.06*k]];
 }

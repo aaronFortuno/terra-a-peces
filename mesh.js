@@ -120,7 +120,7 @@ export function geometry(input,n=80,lower=0){
   }
   const idx=earcut(base.flat(),null,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features,revision:tiles[0].revision};
 }
 // El visor i l’STL comparteixen la mateixa pell exterior.
 export function surface({positions,indices,deck}){

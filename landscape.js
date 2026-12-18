@@ -4,6 +4,7 @@ import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
 import {landform} from './biomes.js';
+import {zoneHeight} from './zones.js';
 import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
@@ -45,7 +46,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=12,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=13,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -55,6 +56,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
+  if(version>=13)board.zones=[];
   const kinds={};
   if(preset==='island'){
     board.land=['00000000','00111000','01222110','01233210','01232210','01122100','00111000','00000000'].join('').split('').map(Number);
@@ -63,6 +65,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     if(version>=7){
       kinds[28]='capcalera';
       board.towns={17:'village',41:'city',44:'village',30:'city',21:'village'};
+      if(version>=13)board.towns[30]='metro';
       board.roads=[[17,25],[25,33],[33,41],[41,42],[42,50],[50,51],[51,52],[44,52],
         [44,45],[37,45],[29,37],[29,30],[22,30],[21,22]];
     }
@@ -105,6 +108,7 @@ export function restoreLandscape(raw){
     b.details[key]=raw.details[key];
   }
   b.land=land;b.routes=routes;
+  if(raw.version>=13)b.zones=raw.zones;
   b.tiles.forEach((t,i)=>{
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
@@ -116,6 +120,7 @@ export function restoreLandscape(raw){
 }
 
 export function paint(board,i,level){
+  if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Converteix una regió».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');
@@ -171,6 +176,7 @@ export function landscapeSampler(t){
       const silt=smooth((reach-s)/.1)*smooth((spread-Math.abs(offset))/.08)*smooth((s+.38)/.3);
       z=Math.max(z,sea+silt*(.83+.24*noise(l*13,s*12)));
     }
+    if(t.zone)z=zoneHeight(t,x,y,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
 }

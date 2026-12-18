@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.12
+## Què es pot combinar a la beta 0.13
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,13 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Metròpolis i regions · v13
+
+- `urban.js` organitza parcel·les segons l’escala, la jerarquia del nucli i el pendent. Conserva els passos d’aigua i els eixos principals. A G4 de l’illa, la ciutat de la v12 esdevé una metròpoli. F3 i B6 permeten comparar el mateix tipus de nucli entre versions.
+- Les masies busquen un accés a la carretera de la mateixa peça. Els senders no afegeixen connexions entre veïns. Els girs entre costats contigus poden escurçar el traçat de carretera o de riu. Els ponts conserven la cerca de ribes i la geometria dels accessos.
+- `zones.js` genera arxipèlags, planes i serralades en rectangles lliures. Es conserva el terreny base i es comproven l’encaix de les vores, el nombre d’illes i la recuperació de l’original. Les regions es poden substituir o retirar senceres.
+- L’encaix físic és comú. La continuïtat del paisatge demana perfils compatibles, especialment quan es canvia d’ordre una peça que forma part d’una illa o d’una vall. Queda pendent indicar visualment quines peces ja impreses són compatibles i provar físicament els carrers fins.
 
 ## Accessos als ponts i detalls automàtics · v12
 
@@ -125,7 +132,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Generació aleatòria més enllà de les illes, amb objectius pedagògics. Indicar els quatre perfils a la fitxa de la peça i filtrar un inventari compatible amb girs. Conservar les versions anteriors dels generadors.
-4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, senders entre tessel·les i altres formes d’arbre.
+4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
 
 Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.

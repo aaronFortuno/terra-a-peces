@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.13.0-beta.1 · Metròpolis i regions
+
+- Els nuclis s’organitzen en carrers i illes segons l’escala i el pendent. Prova la metròpoli de G4 a l’illa.
+- Tria dues cantonades al mapa o al visor per convertir una regió lliure en un arxipèlag, una plana o una serralada. Pots recuperar el terreny original.
+- Les vies i els rius poden travessar la peça en diagonal entre costats veïns. Els senders de les masies busquen una carretera dins de la mateixa peça.
+
 ## 0.12.0-beta.1 · Ponts i detalls del territori
 
 - Els taulers i les calçades comparteixen amplada i rasant als dos accessos.

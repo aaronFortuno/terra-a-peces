@@ -3,6 +3,7 @@ import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
 import {landscape,paint,sceneType} from './landscape.js';
+import {bounds,convertZone} from './zones.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {printParts} from './print-parts.js';
@@ -722,6 +723,77 @@ for(const [scale,width] of [['local',2.9],['regional',1.6],['continental',.9]]){
     solve(empty);
     for(const t of empty.tiles)assert.deepEqual(geometry(t).features[0]??{},{});
     assert.throws(()=>deserialize(serialize({...b,details:{...b.details,paths:2}})));
+  }
+}
+const local12=createHash('sha256');
+for(const t of landscape('island',8,8,1,'mixed',12,'local').tiles)local12.update(stl(t));
+assert.equal(local12.digest('hex'),'e84a63ef220847de093946dc62364345b9332981ee3defcdd41a8ebed781663a');
+for(const scale of Object.keys(scales)){
+  const b=landscape('island',8,8,1,'mixed',13,scale);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const counts={},bridges=[];
+  let joined=0;
+  for(const [i,t] of b.tiles.entries()){
+    const g=geometry(t);
+    if(g.bridges.length)bridges.push(i);
+    if(t.town){
+      counts[t.town]=g.counts[0];
+      check(t);
+      for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+    const f=g.features[0];
+    if(f?.path&&t.links.length){
+      const bare=geometry({...t,details:{...t.details,paths:false}});
+      const [x,y]=f.path[0];
+      assert.equal(bare.built[81*y+x],1);
+      if(f.farm){
+        const [u,v]=f.path.at(-1);
+        assert.equal(g.built[81*v+u],2);joined++;
+      }
+    }
+  }
+  assert(counts.metro>counts.city&&counts.city>counts.village&&counts.village>0);
+  assert.deepEqual(bridges,[25,37,51]);
+  if(scale==='local')assert(joined>0);
+  checkNetwork(b);
+}
+const box=bounds(current,11,0);
+assert.deepEqual(box,{x:0,y:0,w:4,h:2});
+assert.throws(()=>convertZone(current,bounds(current,17,26),'plain'));
+for(const kind of ['pair','trio','plain','range']){
+  const converted=convertZone(current,box,kind);
+  assert.deepEqual(deserialize(serialize(converted)),converted);
+  assert.deepEqual(convertZone(converted,box,'original'),current);
+  assert.throws(()=>convertZone(converted,bounds(current,0,9),'range'));
+  assert.throws(()=>paint(converted,0,1));
+  const shapes=converted.tiles.map((t,i)=>{
+    if(!t.zone){assert.deepEqual(t,current.tiles[i]);return}
+    const g=geometry(t),original=geometry(current.tiles[i]);
+    for(let d=0;d<4;d++)if([t.r===0,t.c===3,t.r===1,t.c===0][d])
+      assert.deepEqual(refinedBorder(g,d),refinedBorder(original,d));
+    return g;
+  });
+  for(const [i,g] of shapes.entries())if(g){
+    if(i%8<3)assert.deepEqual(refinedBorder(g,1),refinedBorder(shapes[i+1],3).reverse());
+    if(i<8)assert.deepEqual(refinedBorder(g,2),refinedBorder(shapes[i+8],0).reverse());
+  }
+  if(kind==='pair'||kind==='trio'){
+    const area=region(converted,0,4,2),g=geometry(area);
+    const seen=new Set(),stride=g.nx+1;
+    let islands=0;
+    for(let k=0;k<stride*(g.ny+1);k++)if(!g.water[k]&&!seen.has(k)){
+      const queue=[k];seen.add(k);let border=false;
+      for(const p of queue){
+        if(p%stride===0||p%stride===g.nx||p<stride||p>=stride*g.ny)border=true;
+        for(const q of [p-1,p+1,p-stride,p+stride]){
+          if(q<0||q>=stride*(g.ny+1)||Math.abs(q%stride-p%stride)>1||g.water[q]||seen.has(q))continue;
+          seen.add(q);queue.push(q);
+        }
+      }
+      if(!border&&queue.length>4)islands++;
+    }
+    assert.equal(islands,kind==='pair'?2:3);
+    check(area);
   }
 }
 const noCrowns=geometry({...current.tiles[25],forest:false});

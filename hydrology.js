@@ -1,4 +1,5 @@
 import {scales,syncPlaces} from './places.js';
+import {syncZones} from './zones.js';
 import {sea,family} from './land.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
@@ -23,7 +24,7 @@ function ocean(board){
 }
 export function canAdd(routes,path,i,b,branch,open){
   if(b?.land){
-    if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i))return false;
+    if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i)||b.tiles[i].zone)return false;
     const taken=routes.some(r=>r.includes(i));
     if(!path.length)return !taken&&!coast(i,b);
     if(!adjacent(path.at(-1),i,b.nx)||finished(routes,path,b))return false;
@@ -98,6 +99,7 @@ const pondSizes={capcalera:[.24,.21],estanyol:[.18,.15],embassament:[.25,.21]};
 // Un sol graf governa cotes, amplades i tipus disponibles. Només se'n desen
 // els camins i les decisions de l'usuari. Les dades de malla es deriven de nou.
 export function solve(board){
+  if(board.version>=13)syncZones(board);
   if(board.version>=7)syncPlaces(board);
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){

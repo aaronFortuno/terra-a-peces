@@ -48,6 +48,10 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .pair select,dialog select,#brush{display:block;width:100%;margin-top:5px;padding:7px}
 #paintBar{display:flex;align-items:center;gap:6px}
+#zoneBar{display:grid;gap:7px}
+#zoneBar select{width:100%;padding:7px}
+#zoneBar p{margin:0;font-size:13px}
+#zoneTool{width:100%}
 #brush{flex:1;min-width:0;margin:0;font-size:13px}
 #batch{display:grid;gap:8px;border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
 #batch p{margin:0}#batch .pair select{min-height:34px;padding:4px 8px}
@@ -210,7 +214,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div id="basinTools" hidden>
   <div class="row between" id="coastTools" hidden><button id="paint">Edita la costa i el relleu</button><button class="quiet" id="resizeBoard" hidden>Nou tauler</button></div>
   <div id="places" hidden>
-    <div class="pair"><button id="roadTool">Traça vies</button><select id="town" aria-label="Població de la peça"><option value="">Sense nucli</option><option value="village">Poble</option><option value="city">Ciutat</option></select></div>
+    <button id="zoneTool">Converteix una regió</button>
+    <div class="pair"><button id="roadTool">Traça vies</button><select id="town" aria-label="Població de la peça"><option value="">Sense nucli</option><option value="village">Poble</option><option value="city">Ciutat</option><option value="metro">Metròpoli</option></select></div>
     <p id="townInfo"></p>
     <label><input id="bridges" type="checkbox" checked> Ponts sobre els rius</label>
     <details id="localOptions" hidden><summary>Detalls automàtics</summary>
@@ -220,6 +225,11 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
       <p>S’afegeixen on ho permet el terreny, dins de cada peça.</p>
     </details>
     <p id="detailInfo"></p>
+  </div>
+  <div id="zoneBar" hidden>
+    <p id="zoneHint" role="status"></p>
+    <select id="zoneType" aria-label="Converteix la regió a"></select>
+    <div class="row between"><button id="zoneApply" class="primary">Converteix</button><button id="zoneCancel" class="quiet">Cancel·la</button></div>
   </div>
   <div id="roadBar" hidden><select id="roadMode" aria-label="Edita la xarxa viària"><option value="add">Traça carreteres</option><option value="erase">Esborra trams</option></select><button id="roadEnd" class="primary">Fet</button></div>
   <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option></select><button id="finishPaint" class="primary">Fet</button></div>

@@ -1,5 +1,6 @@
 import {crossings,approach,alignMouths,fitAbutments} from './bridges.js';
 import {localFeatures} from './details.js';
+import {urban} from './urban.js';
 
 // Distàncies horitzontals en km i símbols en mm d'impressió.
 // La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
@@ -17,7 +18,7 @@ export function profileFor(t){
     {...profile,road:.9};
 }
 export function canLink(b,a,c){
-  if(!Number.isInteger(a)||!Number.isInteger(c)||!b.land[a]||!b.land[c])return false;
+  if(!Number.isInteger(a)||!Number.isInteger(c)||!b.land[a]||!b.land[c]||b.tiles[a].zone||b.tiles[c].zone)return false;
   return Math.abs(a-c)===b.nx||Math.abs(a-c)===1&&Math.floor(a/b.nx)===Math.floor(c/b.nx);
 }
 export function syncPlaces(b){
@@ -30,7 +31,7 @@ export function syncPlaces(b){
     if(b.version>=12)t.details=b.details;
   }
   for(const [key,kind] of Object.entries(towns)){
-    if(String(+key)!==key||!b.land[+key]||!['village','city'].includes(kind))throw Error('Població invàlida');
+    if(String(+key)!==key||!b.land[+key]||!['village','city'].includes(kind)&&!(b.version>=13&&kind==='metro'))throw Error('Població invàlida');
     tiles[key].town=kind;
   }
   for(const pair of roads){
@@ -69,11 +70,15 @@ function port(d,n,t,z,wet){
 }
 
 function junction(n,z,wet,ports,t){
+  // Entre dos costats consecutius es pot retallar el revolt en diagonal.
+  // Conservem els dos ports i la zona de cerca dels passos sobre l'aigua.
+  const shortcut=t.revision>=13&&ports.length===2&&!t.hydro.segments.length&&!t.town;
+  const aim=shortcut?ports[0].map((v,i)=>(v+ports[1][i])/2):[n/2,n/2];
   let score=Infinity,best;
   for(let y=Math.ceil(n*.26);y<=n*.74;y+=Math.max(1,Math.round(n/20)))
     for(let x=Math.ceil(n*.26);x<=n*.74;x+=Math.max(1,Math.round(n/20))){
       const k=y*(n+1)+x,h=z[k],r=Math.round(n*.065);
-      let cost=Math.hypot(x/n-.5,y/n-.5)*5+(wet[k]?100:0);
+      let cost=Math.hypot(x/n-aim[0]/n,y/n-aim[1]/n)*5+(wet[k]?100:0);
       for(const p of [k-r,k+r,k-r*(n+1),k+r*(n+1)])cost+=wet[p]?3:.18*Math.abs(h-z[p]);
       for(const [a,b,c] of ports)cost+=.22*Math.abs(h-c)+Math.hypot(x-a,y-b)/n;
       // Si hi ha diverses rasants possibles, preferim un pas curt i franc
@@ -275,7 +280,7 @@ function houses(t,n,z,wet,mask,hub,profile){
 export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
   const built=new Uint8Array(water.length),counts=[],bridges=[],features=[];
   const local=tiles[0].revision>=12&&tiles[0].scale==='local';
-  const verge=tiles[0].revision>=11&&(local||tiles.some(t=>t.links?.length))?
+  const verge=tiles[0].revision>=11&&(local||tiles.some(t=>t.links?.length||t.revision>=13&&t.town))?
     {distance:new Float32Array(water.length).fill(Infinity),height:new Float32Array(water.length)}:null;
   // Llegim totes les vores abans d'aplicar-hi els canvis. En un bloc una vora
   // només té una fila de vèrtexs, compartida per les dues peces.
@@ -285,7 +290,7 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
   }
   const changes=[];
   for(const [index,t] of tiles.entries()){
-    const decorate=local&&t.hydro.near[4]>0&&n>=60;
+    const decorate=local&&!t.zone&&t.hydro.near[4]>0&&n>=60;
     if(!t.links?.length&&!t.town&&!decorate)continue;
     const start=index%cols*n+Math.floor(index/cols)*n*stride;
     const at=k=>start+k%(n+1)+Math.floor(k/(n+1))*stride;
@@ -296,9 +301,10 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
     if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile,verge,at)){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }
-    counts[index]=t.town?houses(t,n,z,wet,mask,hub,profile):0;
+    const primary=decorate&&t.revision>=13&&ports.length?mask.slice():null;
+    counts[index]=!t.town?0:t.revision>=13?urban(t,n,z,wet,mask,hub,verge,at):houses(t,n,z,wet,mask,hub,profile);
     if(decorate){
-      const {sample,...info}=localFeatures(t,n,z,wet,mask,verge,at,samples[index]);
+      const {sample,...info}=localFeatures(t,n,z,wet,mask,verge,at,samples[index],primary);
       samples[index]=sample;features[index]=info;
     }
     for(let k=0;k<z.length;k++){

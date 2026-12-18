@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.12
+# Terra a peces · Beta 0.13
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -24,13 +24,21 @@ En un tauler nou a escala **Local**, desplega **Tauler i territori → Detalls a
 
 Les carreteres i els seus ponts comparteixen amplada als accessos. El traç fa 2,9 mm en local, 1,6 mm en regional i 0,9 mm en continental. En aquesta última escala el taller representa els pobles amb un nucli compacte i les ciutats amb diverses illes urbanes si hi ha prou espai.
 
+## Converteix una regió
+
+A **Tauler i territori → Converteix una regió**, toca dues cantonades oposades al mapa o al visor. Prova **A1** i **D2** a l’illa, selecciona **Arxipèlag de 3 illes** i prem **Converteix**. També pots crear dues illes, una plana o una serralada. La selecció rectangular es desa amb el tauler i les peces es poden imprimir per separat.
+
+La regió conserva el perfil del perímetre. Tria una zona sense rius traçats, carreteres ni nuclis. Els detalls locals automàtics de la selecció es retiren mentre estigui convertida. Per canviar el tipus o recuperar el terreny original, torna a l’eina i toca qualsevol peça de la regió. També pots prémer **Desfés**. Recupera el terreny abans de pintar-hi o traçar-hi una via o un curs.
+
 ## Connecta poblacions
 
-A **Illa**, compara el poble de B3 amb la ciutat de B6. Tria una peça de terra i selecciona **Poble**, **Ciutat** o **Sense nucli**. El taller busca espai al voltant de la via, evita l’aigua i els desnivells forts i mostra quants edificis o agrupacions hi ha pogut encabir. Les fletxes de variant canvien la distribució.
+A **Illa**, compara el poble de F3, la ciutat de B6 i la metròpoli costanera de G4. Tria una peça de terra i selecciona **Poble**, **Ciutat**, **Metròpoli** o **Sense nucli**. El taller busca espai al voltant de la via, evita l’aigua i els desnivells forts i mostra quants edificis o agrupacions hi ha pogut encabir. Les fletxes de variant canvien la distribució.
+
+En local s’hi distingeixen les teulades i els edificis alts del centre. En regional i continental, cada volum representa un conjunt de cases. Les masies amb carretera a la peça busquen un accés sec fins a la via. Els senders queden dins de la peça.
 
 Prem **Traça vies**, toca una peça de terra i continua per costats consecutius. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i toca els dos extrems. Acaba amb **Fet**. Cada pas es pot desfer.
 
-El mapa lateral dibuixa les connexions de forma esquemàtica. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
+El mapa lateral dibuixa les connexions de forma esquemàtica. Els rius i les vies poden travessar en diagonal l’interior d’una peça entre costats consecutius. Es mantenen les connexions per costat. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
 
 A l’**Illa** de 8 × 8, busca B4, F5 i D7. Selecciona la peça per consultar el pas lliure mínim sobre l’aigua. Prem **Previsualitza la peça** i gira-la fins a veure el pont de costat. Compara’l amb la vista del laminador abans d’imprimir. La llum que pot salvar la impressora sense suports depèn de la màquina, el filament i els ajustos.
 
@@ -67,7 +75,7 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Recuperar una composició
 
-**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v12 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9, v10 i v11 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
+**Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v13 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9, v10, v11 i v12 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Materials i vegetació
 
@@ -95,7 +103,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v12. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v12. `water.js` genera els cursos, les làmines d’aigua i el terreny.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v13. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v13. `water.js` genera els cursos, les làmines d’aigua i el terreny.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.

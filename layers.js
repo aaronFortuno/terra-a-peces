@@ -10,7 +10,12 @@ export function partition(g,labels,xyz,polygon){
     let i=midpoints.get(key);
     if(i===undefined){
       i=xyz.length/3;
-      for(let j=0;j<3;j++)xyz.push((xyz[3*a+j]+xyz[3*b+j])/2);
+      // El canvi de filament es fa al peu de la façana, sense pintar
+      // mitja paret del color del carrer. El punt continua dins l'aresta.
+      if(g.revision>=13&&(labels[a]===6||labels[b]===6)){
+        const [low,high]=labels[a]===6?[b,a]:[a,b];
+        for(let j=0;j<3;j++)xyz.push(.95*xyz[3*low+j]+.05*xyz[3*high+j]);
+      }else for(let j=0;j<3;j++)xyz.push((xyz[3*a+j]+xyz[3*b+j])/2);
       midpoints.set(key,i);
     }
     return i;
