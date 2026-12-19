@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
-import {landscape,paint,sceneType} from './landscape.js';
+import {landscape,paint,sceneType,glacialExample} from './landscape.js';
+import {lakeShore} from './glacial.js';
 import {bounds,convertZone} from './zones.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
@@ -206,10 +207,12 @@ function drainage(board,solidsToo){
     const pool=pond(t);
     if(pool){
       const [x,y,h,rx,ry]=pool;
+      const shore=t.revision>=18?lakeShore(t):null;
       for(let j=0;j<=80;j++)for(let i=0;i<=80;i++){
-        if(Math.hypot((i/80-x)/rx,(j/80-y)/ry)>.65)continue;
+        if(shore?shore(i/80,j/80)>0:Math.hypot((i/80-x)/rx,(j/80-y)/ry)>.65)continue;
         const k=j*81+i;
         assert.equal(g.water[k],1);assert.equal(g.positions[3*k+2],Math.fround(h));
+        if(shore&&courses(t).length)ports.add(index(t.c+i/80,t.r+j/80));
       }
     }
     for(const [x,y,h] of courses(t).flat()){
@@ -948,6 +951,46 @@ for(const type of ['peak','ridge']){
   check(high.tiles[i]);for(const p of printParts(high.tiles[i],defaults(8)))checkPart(p);
 }
 assert.throws(()=>deserialize(serialize({...alps,summits:{0:'invalid'}})));
+const beforeIce=landscape('island',8,8,1,'mixed',17);
+beforeIce.modular=true;solve(beforeIce);
+const digest17=createHash('sha256');
+for(const t of beforeIce.tiles)digest17.update(stl(t));
+assert.equal(digest17.digest('hex'),'26abd276edaeae2937b266140261301c61f285b7e70706f8fad18724c32d89db');
+const lengths=[];
+for(const scale of ['local','regional','continental']){
+  const b=glacialExample();b.scale=scale;solve(b);
+  assert.deepEqual(b.land,alps.land);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(b.tiles.filter(pond).map(t=>pond(t)[2]),[21,21,15]);
+  assert.deepEqual(b.routes[0].map(i=>b.tiles[i].hydro.bottom),[19,16,14,11.25,9]);
+  for(const path of b.routes)for(const i of path)assert(b.tiles[i].hydro.bottom<b.tiles[i].hydro.top);
+  drainage(b,false);
+  const original=structuredClone(b);
+  for(const i of Object.keys(b.summits))if(!alps.summits[i])delete original.summits[i];
+  solve(original);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    assert(fits(rims[i],geometry(original.tiles[i]).rim,0));
+    if(t.c<7)assert(fits(rims[i],rims[i+1],0,1));
+    if(t.r<7)assert(fits(rims[i],rims[i+8],0,2));
+    if(scale==='regional'&&t.summit&&!alps.summits[i]){
+      check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+  }
+  const demo=landscape('island',8,8,1,'mixed',18,scale);
+  demo.modular=true;solve(demo);drainage(demo,false);
+  assert.deepEqual(riverPairs(portsOf(demo.tiles.map(t=>indexTile(t)))),[35,0]);
+  lengths.push(pond(demo.tiles[28])[3]*100);
+}
+assert(lengths[0]<16&&lengths[0]>lengths[1]&&lengths[1]>lengths[2]&&lengths[2]>3);
+const closed=paint(alps,27,3,'tarn');
+assert(pond(closed.tiles[27])&&!courses(closed.tiles[27]).length);
+assert(fits(geometry(closed.tiles[27]).rim,geometry(alps.tiles[27]).rim,0));
+const drained=setRoutes(closed,[[27,35,43,51,59]],true,{59:{side:'sud',mode:'valley'}});
+assert(pond(drained.tiles[27])&&courses(drained.tiles[27]).length);
+drainage(drained,false);
+assert.deepEqual(setRoutes(drained,[],false,{}),closed);
+assert.throws(()=>paint(beforeIce,27,3,'tarn'));
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);

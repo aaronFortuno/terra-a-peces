@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.18.0-beta.1 · Dels circs a la vall
+
+- A Alta muntanya, obre la serralada modular de 8 × 8. Dos estanys de capçalera alimenten una vall glacial amb un tercer estany i una cascada.
+- Pinta circs, valls en U i estanys alpins. Un estany queda tancat fins que hi traces un riu. Els encaixos de muntanya es mantenen.
+- Els estanys i els embassaments tenen ribes irregulars orientades cap a la sortida. La mida canvia amb l’escala i es manté un mínim imprimible. Els taulers desats conserven la geometria original.
+
 ## 0.17.0-beta.1 · Rius que encaixen i cims alpins
 
 - En peces modulars noves hi ha cotes i amplades comunes. Ajunta 4↓ amb 4↑ i 4↓1 amb 4↑1. La guia de muntatge explica com llegir les marques.

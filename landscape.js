@@ -1,3 +1,4 @@
+import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
 import {solve,example} from './hydrology.js';
@@ -47,7 +48,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=17,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=18,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -99,6 +100,19 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   return board;
 }
 
+// El mateix massís de la llavor 42. Només s'hi editen les formes interiors
+// i es tracen les conques amb les mateixes opcions que ofereix el taller.
+export function glacialExample(){
+  const b=landscape('random',8,8,42,'mountains');
+  b.modular=true;
+  b.routes=[[27,35,43,51,59],[34,35]];
+  b.exits={59:{side:'sud',mode:'valley'}};
+  Object.assign(b.summits,{19:'cirque',27:'tarn',34:'tarn',35:'valley',43:'tarn',51:'valley',59:'valley'});
+  b.tiles[51].kind='cascada';
+  solve(b);
+  return b;
+}
+
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
   const b=landscape(preset,nx,ny,seed,style,raw.version);
@@ -134,7 +148,7 @@ export function restoreLandscape(raw){
   if(raw.version>=17){
     const s=raw.summits;
     if(!s||typeof s!=='object'||Array.isArray(s)||Object.entries(s).some(([i,k])=>
-      String(+i)!==i||land[i]!==3||!['peak','ridge'].includes(k)))throw Error('Cims invàlids');
+      String(+i)!==i||!validForm(raw.version,land[i],k)))throw Error('Cims invàlids');
     b.summits=s;
   }
   b.tiles.forEach((t,i)=>{
@@ -148,7 +162,7 @@ export function restoreLandscape(raw){
 }
 
 export function paint(board,i,level,summit=null){
-  if(summit&&(board.version<17||level!==3||!['peak','ridge'].includes(summit)))throw Error('Cim incompatible');
+  if(summit&&!validForm(board.version,level,summit))throw Error('Forma de muntanya incompatible');
   if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Converteix una regió».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
@@ -185,7 +199,8 @@ export function landscapeSampler(t){
   const {near,anchors,segments,fan}=t.hydro;
   const detailFactor=t.scale?scales[t.scale].relief:1;
   const profile=t.revision>=9?landscapesByScale[t.scale]:null;
-  const flow=segments.length?channel(t,profile):null;
+  const glacial=!t.zone&&['valley','cirque','tarn'].includes(t.summit);
+  const flow=segments.length||glacial?channel(t,profile):null;
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   return (u,v)=>{
     const x=t.c+u,y=t.r+v,k=(u<.5?0:1)+(v<.5?0:3);
@@ -235,7 +250,7 @@ export function landscapeSampler(t){
     }
     if(t.zone&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
     if(t.rim)z=modularGround(t,u,v,z);
-    if(t.summit&&!t.zone)z=alpine(t,u,v,z);
+    if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
 }

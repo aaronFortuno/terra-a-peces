@@ -1,6 +1,7 @@
 import {serialize,deserialize} from './composition.js';
 import {geometry,stl} from './mesh.js';
 import {scales} from './places.js';
+import {alpineNames} from './glacial.js';
 import {names} from './terrain.js';
 import {indexTile,position,angle,directions,reuse,searchEdge,nextVariant} from './inventory.js';
 import {describe,mate} from './fits.js';
@@ -45,7 +46,7 @@ export function inventory(getBoard,save){
   function display(board){
     preview=board;
     const t=board.tiles[selected],sample=draw(t);
-    $('stockTitle').textContent=label(selected)+' · '+(t.summit&&!t.zone?(t.summit==='peak'?'Pic alpí':'Cresta alpina'):names[t.kind])+' · Variant '+t.variant;
+    $('stockTitle').textContent=label(selected)+' · '+(t.summit&&!t.zone?alpineNames[t.summit]:names[t.kind])+' · Variant '+t.variant;
     codes($('sampleCodes'),label(selected),sample,source===board?{source,i:selected}:null);
     $('variantNote').textContent=board===source?'Vista sense gir.':'Mateixes quatre vores. La peça del lot es conserva.';
     $('sampleBoard').hidden=board===source;

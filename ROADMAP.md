@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.17
+## Què es pot combinar a la beta 0.18
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Circs, valls en U i estanys · v18
+
+- Les noves formes modifiquen l’interior de la peça. Es mantenen els perfils i els codis de la v17 si es conserven la cota del terreny, les connexions i els nivells de pas del riu.
+- L’exemple conserva la serralada de 8 × 8 de la llavor 42. A cada escala es comproven les 112 unions i es recorre la malla des de la sortida cap als tres estanys, sense permetre passos per terra, salts ni contrapendents. S’ha conservat la reimpressió dels taulers v17.
+- Les ribes es generen a partir de l’eix del desguàs, la variant, la mida de la peça i l’escala. La mida mínima afavoreix la lectura a escala continental. Queda pendent verificar-la al laminador i en una impressió física.
 
 ## Rius modulars i alta muntanya · v17
 

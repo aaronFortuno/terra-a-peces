@@ -261,7 +261,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="alpineExample" hidden>
   <button id="openMassif">Prova la serralada modular · 8 × 8</button>
-  <p>Obre un tauler aleatori amb pics i crestes. Els pots canviar a «Edita la costa i el relleu».</p>
+  <p>Segueix els estanys dels circs fins a la vall en U. A «Edita la costa i el relleu» pots pintar-ne de nous.</p>
 </div>
 <div id="basinTools" hidden>
   <div id="matchBar" hidden>
@@ -297,7 +297,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <div class="row between"><button id="zoneApply" class="primary">Converteix</button><button id="zoneCancel" class="quiet">Cancel·la</button></div>
   </div>
   <div id="roadBar" hidden><select id="roadMode" aria-label="Edita la xarxa viària"><option value="add">Traça carreteres</option><option value="erase">Esborra trams</option></select><button id="roadEnd" class="primary">Fet</button></div>
-  <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option><option value="peak">Pic alpí</option><option value="ridge">Cresta alpina</option></select><button id="finishPaint" class="primary">Fet</button></div>
+  <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option><option value="peak">Pic alpí</option><option value="ridge">Cresta alpina</option><option value="valley">Vall glacial</option><option value="cirque">Circ glacial</option><option value="tarn">Estany alpí</option></select><button id="finishPaint" class="primary">Fet</button></div>
   <div class="row" id="riverActions"><button class="primary" id="drawRiver">Nou riu</button><button id="tributary">Afegeix afluent</button><button class="quiet" id="undoRiver" disabled>Desfés</button></div>
   <div class="row" id="riverDraft" hidden><strong id="drawing"></strong><button id="backRiver">Torna un pas</button><button class="quiet" id="cancelRiver">Cancel·la</button></div>
   <div id="exitTools" hidden>
@@ -323,7 +323,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza els encaixos a la 0.17</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.18</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>

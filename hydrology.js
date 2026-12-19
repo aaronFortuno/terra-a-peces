@@ -2,6 +2,7 @@ import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {sea,family} from './land.js';
+import {lakeSize} from './glacial.js';
 import {stageHeight,halfWidth} from './river-levels.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
@@ -109,7 +110,11 @@ export function solve(board){
     if(board.version>=17)t.summit=board.summits?.[i]??null;
     if(board.version>=6)t.forest=board.forest;
     t.hydro={forms:n?forms(n):[],segments:[]};
-    if(land&&!n){t.kind=['mar','plana','serralada','cim'][land[i]];continue}
+    if(land&&!n){
+      t.kind=['mar','plana','serralada','cim'][land[i]];
+      if(t.summit==='tarn')t.hydro.pool=[.5,.5,land[i]===3?19:11.25,...lakeSize(t)];
+      continue;
+    }
     if(!n){t.kind=family(t.code.replaceAll('3','2'));continue}
     if(t.scale){
       n.scale=t.scale;
@@ -117,6 +122,14 @@ export function solve(board){
     }
     if(n.exit)t.hydro.forms=['sortida'];
     else if(land&&!n.next)t.hydro.forms.push('delta','estuari');
+    if(t.summit==='tarn'){
+      t.hydro.forms=['tarn',...t.hydro.forms];
+      t.kind='tarn';
+    }else if(board.version>=18&&land[i]>=2){
+      // El pinzell controla la cubeta. En repintar-la recuperem el curs.
+      if(t.kind==='tarn')t.kind=t.hydro.forms[0];
+      t.hydro.forms.push('tarn');
+    }
     if(!t.hydro.forms.includes(t.kind))t.kind=t.hydro.forms[0];
     n.weight=!n.next?0:t.kind==='cascada'?3.4:
       land?[0,.65,1.45,2][land[i]]:[.8,1.3,1.55,.72,.48][t.c];
@@ -152,6 +165,10 @@ export function solve(board){
   for(const n of nodes.values()){
     n.bottom=n.next?contact(level(n.next)):n.exit?contact(n.root.floor):sea;
     n.top=standard&&!n.inputs.length?Math.max(n.bottom,level(n)):contact(level(n));
+    // Una capçalera no té cap entrada compartida. Conserva un petit
+    // desnivell encara que l'arrodoniment l'hagi deixat a la cota del port.
+    if(board.version>=18&&standard&&!n.inputs.length&&board.tiles[n.i].summit==='tarn')
+      n.top=Math.max(n.top,n.bottom+.4);
     if(n.exit){
       const [dx,dy]=vectors[n.exit.side];
       n.port=[cx(n.i,nx)+dx/2,cy(n.i,nx)+dy/2,n.bottom,standard?halfWidth(n.bottom):width(n)];
@@ -171,7 +188,8 @@ export function solve(board){
     const t=board.tiles[n.i],h=t.hydro;
     const x=cx(n.i,nx),y=cy(n.i,nx);
     const mid=n.inputs.length?Math.round((n.top+n.bottom)*50)/100:n.top;
-    const center=[x,y,mid,t.scale&&!n.inputs.length ? .0105 :width(n)];
+    const neck=board.version>=18&&(pondSizes[t.kind]||t.kind==='tarn');
+    const center=[x,y,mid,neck ? .0115 : t.scale&&!n.inputs.length ? .0105 : width(n)];
     const end=n.port??(land?[x,y,sea,.08]:[5.85,y,sea,.098]);
     const starts=n.inputs.map(p=>p.port);
     if(land&&t.kind==='delta'){
@@ -180,7 +198,9 @@ export function solve(board){
       h.fan=board.tiles[inlet.i].hydro.fan=fan;
     }
     h.top=n.top;h.bottom=n.bottom;h.sources=n.count;
-    if(pondSizes[t.kind])h.pool=[.5,.5,mid,...pondSizes[t.kind]];
+    if(pondSizes[t.kind]||t.kind==='tarn'){
+      h.pool=[.5,.5,mid,...(board.version>=18?lakeSize(t):pondSizes[t.kind])];
+    }
     if(starts.length===1&&!h.pool)h.segments=[[starts[0],end]];
     else h.segments=[...starts.map(a=>[a,center]),[center,end]];
     if(n.next||n.exit)anchors.push([x,y,mid]);

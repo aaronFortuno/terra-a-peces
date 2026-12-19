@@ -1,3 +1,4 @@
+import {glacier,lakeShore} from './glacial.js';
 import {sea} from './land.js';
 import {landscapesByScale} from './scales.js';
 
@@ -46,7 +47,7 @@ const network={
   E3:['meandre',['loop','delta']],
   F3:['desembocadura',['delta','sea']]
 };
-export const waterNames={font:'Font',capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
+export const waterNames={tarn:'Estany alpí',font:'Font',capcalera:'Estany de capçalera',estanyol:'Estany petit',cascada:'Cascada',embassament:'Embassament',torrent:'Torrent',afluent:'Afluent',confluencia:'Confluència',llacada:'Meandre en llaç',desembocadura:'Desembocadura'};
 const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
 Object.assign(waterNames,{delta:'Delta',estuari:'Estuari',sortida:'Sortida del mapa'});
 export function feature(tile){return tile.hydro?tile.hydro.forms[0]:tile.basin?network[key(tile)]?.[0]:undefined}
@@ -55,6 +56,7 @@ export function courses(tile){
   return tile.basin?(network[key(tile)]?.slice(1)??[]).map(([a,b])=>[nodes[a],nodes[b]]):[];
 }
 export function pond(tile){
+  if(tile.zone&&tile.summit==='tarn')return;
   if(tile.hydro)return tile.hydro.pool;
   switch(tile.kind){
     case 'capcalera':return [.39,.45,21.5,.28,.24];
@@ -115,7 +117,7 @@ function stub([x,y,z]){
   const slope=z===5.45?0:hash(Math.round(100*z),22)*.48;
   return [x+dx+dy*slope,y+dy+dx*slope];
 }
-function pathBetween(a,b,via,kind,level,editable=false){
+function pathBetween(a,b,via,kind,level,editable=false,flatLength=.74){
   const pts=rounded([a.slice(0,2),stub(a),...via,stub(b),b.slice(0,2)]);
   const pieces=[];
   let length=0;
@@ -129,7 +131,7 @@ function pathBetween(a,b,via,kind,level,editable=false){
     if(kind==='cascada')return mix(a[2],b[2],.14*smooth(t)+.86*smooth((t-.43)/.105));
     if(editable){
       // Làmina plana al centre de l'estany o al nus de la confluència.
-      const flat=level===undefined?.22:.74;
+      const flat=level===undefined?.22:flatLength;
       if(a[0]===.5&&a[1]===.5)return mix(a[2],b[2],smooth((t-flat)/(1-flat)));
       if(b[0]===.5&&b[1]===.5)return mix(a[2],b[2],smooth(t/(1-flat)));
     }
@@ -195,7 +197,9 @@ export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null)
           }
         }
       }
-      const path=pathBetween(a,b,via,t.kind,pond(t)?.[2],true);
+      const lake=pond(t);
+      const flat=t.revision>=18&&lake?min(.74,(1.28*lake[3]+.012)/hypot(a[0]-b[0],a[1]-b[1])):undefined;
+      const path=pathBetween(a,b,via,t.kind,lake?.[2],true,flat);
       if(profile)path.phase=t.seed%173+31*t.c+71*t.r+t.variant;
       // L'estuari comença al tram anterior. En un meandre en llaç,
       // espera a superar el coll abans d'eixamplar la llera.
@@ -233,6 +237,8 @@ function closest(path,u,v){
 
 export function channel(t,profile){
   const paths=reaches(t,profile),lake=pond(t);
+  const shore=lake&&t.revision>=18?lakeShore(t):null;
+  const ice=!t.zone&&['valley','cirque','tarn'].includes(t.summit)?glacier(t,noise):null;
   const ports=paths.flatMap(p=>[p.a,p.b]).filter(([x,y])=>x===0||x===1||y===0||y===1);
   return (u,v,base)=>{
     let distance=Infinity,z=0;
@@ -268,10 +274,16 @@ export function channel(t,profile){
       z=mix(h,z,m);
       bank=1;
     }
+    if(ice)base=ice(u,v,base,distance,z);
+    if(!paths.length&&!lake)return [base,base<=sea];
     if(lake){
       const [x,y,h,rx,ry]=lake;
-      const d=(hypot((u-x)/rx,(v-y)/ry)-1+.21*noise(u*8+t.variant,v*8)+.11*noise(u*17,v*17))*ry;
+      const d=shore?shore(u,v):(hypot((u-x)/rx,(v-y)/ry)-1+.21*noise(u*8+t.variant,v*8)+.11*noise(u*17,v*17))*ry;
       if(d<=0)return [h,true];
+      if(!paths.length){
+        const height=mix(h,base,smooth(d/.035));
+        return [height,height<=sea];
+      }
       if(d<distance){
         if(t.hydro){
           const influence=smooth(margin/.12);
