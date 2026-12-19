@@ -1,15 +1,109 @@
 import {sea} from './land.js';
+import {connections,profile} from './modular.js';
 import {noise} from './water.js';
 
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const point=(d,q,s)=>d===0?[q,s]:d===1?[1-s,q]:d===2?[q,1-s]:[s,q];
 const kinds=['cap','punta','istme','illots','penya-segat'];
 
+export const shoreNames={beach:'Platja',cove:'Cala',bay:'Badia profunda',promontory:'Costa irregular'};
+
+// Només les peces amb dos passos de costa oposats poden prolongar la
+// sorra. L'estat derivat es recalcula després d'editar el relleu o un riu.
+export function planBeaches(board){
+  const directions=[1,5,7,3];
+  for(const t of board.tiles){
+    if(t.kind!=='mar'||!t.rim||t.hydro.fan||t.hydro.segments.length)continue;
+    // Una regió tapa la costa original. Conservar-ne el pla evita que
+    // en restaurar el JSON canviïn les peces del voltant de la regió.
+    const {edges}=t.zone?connections({...t,zone:null}):t.rim;
+    const side=edges.findIndex(({a,b},d)=>{
+      const far=edges[(d+2)%4];
+      return t.hydro.near[directions[d]]&&a>sea&&b>sea&&far.a<sea&&far.b<sea;
+    });
+    if(side>=0)t.hydro.shoreSide=side;
+  }
+  for(const [i,t] of board.tiles.entries()){
+    const d=t.hydro.shoreSide;
+    if(d===undefined||(!(d%2)&&t.c===0))continue;
+    const previous=board.tiles[i-(d%2?board.nx:1)];
+    if(previous?.hydro.shoreSide===d)t.hydro.longBeach=previous.hydro.longBeach=true;
+  }
+}
+
+// Coordenades locals: x ressegueix la platja, y avança cap a mar.
+// La cota del cap de platja es dedueix de la secció modular, no de la
+// llavor ni de la peça que es col·locarà a l'altre costat.
+function shoreline(t,base,d,kind){
+  const beach=kind==='beach',bay=kind==='bay';
+  const seed=t.seed%173+31*t.c+113*t.r+53*t.variant;
+  const rand=i=>noise(seed,i);
+  const center=.5+.103*rand(1),slant=.12*rand(2);
+  const start=t.rim.edges[(d+3)%4],end=t.rim.edges[(d+1)%4];
+  let lo=0,hi=.5;
+  for(let n=0;n<16;n++){
+    const mid=(lo+hi)/2;
+    if(profile(end,mid)>sea)lo=mid;else hi=mid;
+  }
+  const width=bay ? .207+.036*rand(3) : .094+.02*rand(3);
+  const reach=bay ? .36+.06*rand(4) : .182+.044*rand(4);
+  const back=bay ? .091+.021*rand(5) : .118+.022*rand(5);
+  const radius=width*(.79+.15*rand(6));
+  const tilt=.52*rand(7),sweep=.043*rand(8);
+  const bias=.026+.019*rand(9);
+  function sample(u,v){
+    if(u===0||u===1||v===0||v===1)return base(u,v);
+    const x=d===0?u:d===1?v:d===2?1-u:1-v,y=d===0?v:d===1?1-u:d===2?1-v:u;
+    const edge=Math.min(x,1-x);
+    const grit=noise(x*17+seed,y*9)+.36*noise(x*32,seed+y*19);
+    const warp=.031*noise(x*6,seed)+.012*grit;
+    let depth,sand,high;
+    if(beach){
+      // L'amplada varia dins la peça però la sorra es manté contínua
+      // al pas de costa, encara que la veïna pertanyi a un altre tauler.
+      const bend=bias+1.4*warp+.035*Math.sin(x*5+seed);
+      depth=lo+smooth(edge/.29)*(.017+.061*Math.tanh((bend-.017)*14))-y;
+      sand=.049+.12*Math.max(0,bend)+.009*noise(x*6,seed+7);
+      high=2.08+.18*grit;
+    }else{
+      // Retallem una entrada amb fons el·líptic al massís. A partir
+      // del fons, la boca s'eixampla cap a mar entre dos braços desiguals.
+      const along=y-back-radius;
+      const offset=x-center-slant*y+sweep*Math.sin(7*y)+.014*grit+.015*noise(seed,y*10);
+      const mouth=width+Math.max(0,along)*(bay ? .30 : .12);
+      const inlet=width*(Math.hypot(offset/mouth,Math.min(0,along)/radius)-1);
+      const tongue=smooth(edge/(.22+tilt*(x-.5)*.24));
+      const outer=lo+tongue*(reach*(1+tilt*offset)+1.4*warp+.054*noise(x*5,seed+1))-y;
+      // Suavitzem la unió dels dos contorns per evitar puntes de ganivet.
+      const round=Math.max(0,.098-Math.abs(outer-inlet));
+      depth=Math.min(outer,inlet)-round*round/(4*.098);
+      const arm=smooth((y-back)/(.8*reach));
+      sand=.065-.041*arm;
+      high=2.1+arm*(1.55+.81*grit+tilt*offset);
+    }
+    const dune=smooth((depth-sand)/(beach ? .065 : .102));
+    const h=sea+.8*Math.min(1,depth/sand)+(high-.8)*dune;
+    const land=profile(t.rim.edges[d],x);
+    const interior=land+(h-land)*smooth(y/.048);
+    const border=x<.5?profile(start,1-y):profile(end,y);
+    const z=border+(interior-border)*smooth(edge/.094);
+    return z<=sea?[sea,true]:[z,false];
+  }
+  sample.coast=shoreNames[kind].toLowerCase();
+  return sample;
+}
+
 // Busquem una franja real de terra dins de la peça d'aigua. El perfil
 // original es manté al perímetre, a les desembocadures i a les zones pintades.
 export function coastalDetail(t,base){
   const {near,segments,fan}=t.hydro;
   if(!t.rim||t.zone||near[4]||segments.length||fan||!near.some(Boolean))return base;
+  const {shoreSide,longBeach}=t.hydro;
+  if(shoreSide!==undefined){
+    const pick=noise(t.seed%317+t.variant*19+t.c,31*t.r);
+    const mode=t.shore??(longBeach?'beach':pick<-.51?'bay':pick>.49?'cove':'promontory');
+    if(mode!=='promontory')return shoreline(t,base,shoreSide,mode);
+  }
   let state=(t.seed+Math.imul(t.c+1,6971)+Math.imul(t.r+1,7817)+521*t.variant)>>>0;
   const roll=()=>{
     state=(Math.imul(1664525,state)+1013904223)>>>0;

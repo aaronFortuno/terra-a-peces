@@ -1311,7 +1311,7 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,27);
+assert.equal(roadIsland.version,28);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
@@ -1453,6 +1453,56 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     for(const [d,j] of [[1,t.c===dense.nx-1?-1:i+1],[2,i+dense.nx]])if(rims[j])
       assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
   }
+}
+// Sorpresa v28. Platges independents amb un mateix pas de sorra.
+{
+  const make=v=>landscape('random',8,24,43,'mixed',v,'continental',70);
+  const old=make(27),b=make(28);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(deserialize(serialize(old)),old);
+  for(const key of ['land','towns','roads','routes'])assert.deepEqual(b[key],old[key]);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  let joints=0;
+  for(const [i,t] of b.tiles.entries()){
+    if(t.hydro.shoreSide!==undefined)assert.deepEqual(rims[i],geometry(old.tiles[i]).rim);
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(rims[j]){
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
+      joints++;
+    }
+  }
+  assert.equal(joints,352);
+  for(const i of [22,23,106,107,108,154,162]){
+    const t=b.tiles[i],s=landscapeSampler(t),n=intervals(t),g=geometry(t);
+    assert.equal(s.coast,'platja');
+    // A cada secció, la franja de sorra ha de tocar la de la secció anterior.
+    let previous;
+    for(let x=0;x<=n;x++){
+      const strip=[];
+      for(let y=0;y<=n;y++){
+        const k=[y*(n+1)+x,x*(n+1)+n-y,(n-y)*(n+1)+n-x,(n-x)*(n+1)+y][t.hydro.shoreSide];
+        if(g.labels[k]===0)strip.push(y);
+      }
+      assert(strip.length&&(!previous||strip.some(y=>previous.includes(y))),'sorra '+i+' / '+x);
+      previous=strip;
+    }
+  }
+  assert(fits(rims[22],rims[106],2)&&fits(rims[106],rims[22],2));
+  assert(fits(rims[106],rims[154],3)&&fits(rims[154],rims[106],1));
+  assert.equal(landscapeSampler(b.tiles[12]).coast,'badia profunda');
+  assert.equal(landscapeSampler(b.tiles[92]).coast,'cala');
+  for(const i of [12,92,106,107,108]){
+    const t=b.tiles[i];check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  check(region(b,106,3,1,false));
+  for(const shore of ['beach','bay','cove','promontory']){
+    b.tiles[107].shore=shore;
+    const saved=deserialize(serialize(b));
+    assert.deepEqual(saved,b);
+    assert.deepEqual(geometry(saved.tiles[107]).rim,rims[107]);
+  }
+  b.tiles[107].shore='invalid';
+  assert.throws(()=>deserialize(serialize(b)),/costa/);
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

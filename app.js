@@ -4,6 +4,7 @@ import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
+import {shoreNames} from './coast.js';
 import {normalDensity} from './networks.js';
 import {landscape,landscapes,landscapeSampler,sceneType,paint,glacialExample,terraceExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
@@ -377,6 +378,11 @@ function choose(i){
   $('type').replaceChildren(...list.map(v=>new Option(names[v],v)));
   $('type').value=t.kind;$('type').disabled=list.length===1;
   const shore=t.kind==='mar'&&t.revision>=27&&t.rim&&!t.zone&&[1,3,5,7].some(k=>t.hydro.near[k]);
+  const coastalChoice=shore&&t.hydro.shoreSide!==undefined;
+  if(coastalChoice){
+    $('type').replaceChildren(new Option('Automàtica',''),...Object.entries(shoreNames).map(([v,label])=>new Option(label,v)));
+    $('type').value=t.shore??'';$('type').disabled=false;
+  }
   const feature=shore&&landscapeSampler(t).coast;
   if(feature)$('name').textContent='Costa · '+feature;
   const calm=t.kind==='mar'&&!shore;
@@ -429,7 +435,8 @@ function choose(i){
       $('seedInfo').hidden=false;
       if(pool&&!segments.length)$('note').textContent+=' · Estany tancat. Inicia un riu aquí per donar-li sortida.';
       else if(!segments.length)$('note').textContent=coast(i,data)?'Peça d’aigua. Hi pots fer desembocar un riu si connecta amb el mar.':'Canvia la variant per modelar el relleu.';
-      if(shore)$('note').textContent='Canvia la variant per explorar altres formes de costa amb les mateixes vores.';
+      if(coastalChoice)$('note').textContent='Per allargar la platja, tria «Platja» a les peces veïnes compatibles. Les fletxes varien el contorn sense canviar les vores.';
+      else if(shore)$('note').textContent='Canvia la variant per explorar altres formes de costa amb les mateixes vores.';
       for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
       for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
@@ -642,7 +649,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=27;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=28;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -695,15 +702,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=27;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=27;
+      b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=28;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=27;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=27;
+  b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=28;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -795,8 +802,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=27;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=27;
+    b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=28;
   }
   b.scale=$('scale').value;
 });
@@ -1025,7 +1032,10 @@ function change(delta){
     const next=structuredClone(data),tile=next.tiles[active];
     tile.variant=(tile.variant-1+delta+15)%15+1;
     if(tile.lake){solve(next);applyBasin(next,active);return}
-    tile.kind=$('type').value;
+    if(tile.hydro.shoreSide!==undefined){
+      if($('type').value)tile.shore=$('type').value;
+      else delete tile.shore;
+    }else tile.kind=$('type').value;
     if(tile.kind==='tarn')next.summits[active]='tarn';
     else if(tile.summit==='tarn'&&tile.hydro.segments.length)
       next.summits[active]=tile.hydro.segments.length>1?'valley':'cirque';
@@ -1201,7 +1211,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,27,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,28,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];

@@ -20,7 +20,7 @@ export function finishBoard(b,forest,colors){
 export function serialize(data) {
   if(data.version>=5){
     const {tiles,...settings}=data;
-    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant})=>({kind,variant}))},null,2);
+    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore})=>({kind,variant,shore}))},null,2);
   }
   const {colors,forest,...base}=data;
   const finish=colors?{version:1,colors,forest}:undefined;
@@ -30,7 +30,7 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
-  if(Number.isInteger(raw?.version)&&raw.version>=5&&raw.version<=27&&raw.format===format&&
+  if(Number.isInteger(raw?.version)&&raw.version>=5&&raw.version<=28&&raw.format===format&&
     (raw.version>=23?Number.isInteger(raw.side):raw.side===side)){
     const b=restoreLandscape(raw);
     if(raw.print!==undefined)b.print=readPrint(raw.print);

@@ -1,5 +1,5 @@
 import {surprise} from './surprise.js';
-import {coastalDetail} from './coast.js';
+import {coastalDetail,shoreNames} from './coast.js';
 import {populate,normalDensity,readDensity} from './networks.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
@@ -54,7 +54,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=27,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=28,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -115,7 +115,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=27){
+export function glacialExample(version=28){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -129,7 +129,7 @@ export function glacialExample(version=27){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=27){
+export function terraceExample(version=28){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -189,6 +189,11 @@ export function restoreLandscape(raw){
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
     t.variant=variant;t.kind=kind;
+    if(raw.version>=28&&tiles[i].shore!==undefined){
+      const {shore}=tiles[i];
+      if(typeof shore!=='string'||!Object.hasOwn(shoreNames,shore))throw Error('Forma de costa invàlida');
+      t.shore=shore;
+    }
   });
   solve(b);
   if(b.tiles.some((t,i)=>t.kind!==tiles[i].kind))throw Error('Forma incompatible');

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.28.0-beta.1 · Cales, badies i platges llargues
+
+- Les platges poden continuar per diverses peces modulars consecutives. Les cales tenen una boca estreta i les badies s’endinsen entre dos braços de terra desiguals.
+- A «Forma de la peça» pots triar el tipus de costa quan el perfil ho permet i variar-ne el contorn amb les fletxes. El JSON en conserva la tria.
+- Els taulers anteriors mantenen la forma original fins que n’actualitzes el relleu.
+
 ## 0.27.0-beta.1 · Densitats i costes a Sorpresa
 
 - Tria la densitat de rius, afluents, poblacions i carreteres per separat. L’esquema i els recomptes s’actualitzen abans de generar el tauler.

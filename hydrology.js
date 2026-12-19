@@ -1,6 +1,7 @@
 import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
+import {planBeaches} from './coast.js';
 import {sea,family} from './land.js';
 import {lakeSize} from './glacial.js';
 import {joinLakes} from './lake.js';
@@ -246,6 +247,7 @@ export function solve(board){
       else delete t.rim;
     }
   }
+  if(board.version>=28&&board.modular&&land)planBeaches(board);
 }
 
 export function setRoutes(board,routes,fresh=false,exits=board.exits){
