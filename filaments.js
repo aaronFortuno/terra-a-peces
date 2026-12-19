@@ -14,6 +14,7 @@ export function settings(board){
   if(board.version>=23)return automatic(board.colors);
   return defaults(4,board.colors);
 }
+export const protectedTypes=(board,profile)=>profile.protect??(board.version>=25?[1,5,7]:[1,7]);
 export function automatic(base){
   return {...defaults(8,base),auto:true};
 }
@@ -25,17 +26,23 @@ export function readPrint(value){
      !assignments.every(i=>Number.isInteger(i)&&i>=0&&i<colors.length))
     throw Error('Assignació de filaments invàlida');
   if(value.auto!==undefined&&(value.auto!==true||colors.length!==8))throw Error('Paleta automàtica invàlida');
+  const {protect}=value;
+  if(protect!==undefined){
+    if(!value.auto||!Array.isArray(protect)||protect.length>4||new Set(protect).size!==protect.length||
+       !protect.every(i=>Number.isInteger(i)&&i>=0&&i<categories.length))throw Error('Prioritats de color invàlides');
+    return {colors,assignments,auto:true,protect};
+  }
   return value.auto?{colors,assignments,auto:true}:{colors,assignments};
 }
 export function namesFor({colors,assignments}){
   return colors.map((_,i)=>categories.filter((name,j)=>assignments[j]===i).join(', ')||'Filament '+(i+1));
 }
 export function typesFor({labels,built,canopy,deck,vault}){
-  const types=new Uint8Array(labels.length+deck.vertices.length/3+(vault?vault.vertices.length/3:0));
+  const types=new Uint8Array(labels.length+deck.vertices.length/3+(vault&&!vault.core?vault.vertices.length/3:0));
   for(let i=0;i<labels.length;i++)
     types[i]=built[i]===1?5:built[i]===2?6:canopy[i]?4:labels[i];
   types.fill(5,labels.length);
-  if(vault)types.fill(3,labels.length+deck.vertices.length/3);
+  if(vault&&!vault.core)types.fill(3,labels.length+deck.vertices.length/3);
   return types;
 }
 export function printProfile(board){

@@ -70,7 +70,7 @@ export function findTunnels(n,side,at,native,z,wet,mask,main,bridges){
         const soffit=foot&&w!==l&&w!==r?null:level+1.12+rise*.95;
         const roof=soffit===null?native[k]:Math.max(native[k],soffit+.9);
         const outside=w<l-1||w>r+1,edge=w===l-1||w===r+1;
-        section.push({k:at(k),foot,roof,soffit,edge,outside});
+        section.push({k:at(k),foot,roof,soffit,edge,outside,native:native[k]});
       }
       return {section,left:l-L,right:r-L,level};
     });
@@ -82,7 +82,7 @@ export function findTunnels(n,side,at,native,z,wet,mask,main,bridges){
 // La muntanya s'uneix per dues franges laterals. El paviment ja calculat
 // continua per sota i els dos fronts només tanquen la roca per damunt del pas.
 function prepareTunnels(tunnels,{positions,labels,canopy,indices},nx){
-  const contacts=new Set(),triangles=[];
+  const contacts=new Set(),triangles=[],topFaces=new Set();
   const triangle=(a,b,c)=>triangles.push([a,b,c]);
   const quad=(a,b,c,d)=>{triangle(a,b,c);triangle(a,c,d)};
   for(const {sections} of tunnels){
@@ -108,6 +108,7 @@ function prepareTunnels(tunnels,{positions,labels,canopy,indices},nx){
           const offset=start+3*q;
           indices.set(face.map(v=>v.k),offset);
           if(face.some(v=>v.outside))continue;
+          topFaces.add(triangles.length);
           triangle(...face.map(v=>v.top));
           if(face.every(v=>v.foot))contacts.add(offset/3);
           else triangle(...face.map(v=>v.arch).reverse());
@@ -134,25 +135,40 @@ function prepareTunnels(tunnels,{positions,labels,canopy,indices},nx){
       }
     }
   }
-  return {contacts,triangles};
+  return {contacts,triangles,topFaces};
 }
 
 // Referències ajornades fins que el refinament de ribes i camins ha fixat
 // el nombre de vèrtexs. Cada nou punt pertany a la capa de roca.
-export function tunnelSurface(tunnels,grid,nx){
+export function tunnelSurface(tunnels,grid,nx,modern){
   const vertices=[];
   const add=(k,z)=>{
     const index=-1-vertices.length/3;
     vertices.push(grid.positions[3*k],grid.positions[3*k+1],Math.fround(z));
     return index;
   };
-  for(const {sections} of tunnels)for(const {section} of sections){
+  for(const {sections} of tunnels)for(const {section,left,right,level} of sections){
+    if(modern){
+      // Volta arrodonida amb la mateixa llum als brancals. La clau no
+      // necessita seguir els petits salts d'amplada de la malla.
+      const a=section[left].k,b=section[right].k;
+      const span=Math.hypot(grid.positions[3*a]-grid.positions[3*b],grid.positions[3*a+1]-grid.positions[3*b+1]);
+      for(let j=left;j<=right;j++){
+        const p=section[j],t=(2*j-left-right)/(right-left);
+        p.soffit=level+1.12+Math.min(1.38,span*.4)*Math.sqrt(1-t*t);
+        // El punt intermedi de la volta guanya fins a 0,12 mm.
+        p.roof=Math.max(p.native,p.soffit+1.02);
+      }
+    }
     for(const p of section){
       if(p.outside)continue;
       p.top=p.edge?p.k:add(p.k,p.roof);
       if(p.soffit!==null)p.arch=add(p.k,p.soffit);
     }
   }
-  const {contacts,triangles}=prepareTunnels(tunnels,grid,nx);
-  return {vertices,contacts,faces:triangles.flat()};
+  const {contacts,triangles,topFaces}=prepareTunnels(tunnels,grid,nx);
+  if(!modern)return {vertices,contacts,faces:triangles.flat()};
+  const roof=[],faces=[];
+  triangles.forEach((face,i)=>(topFaces.has(i)?roof:faces).push(...face));
+  return {vertices,contacts,faces,roof};
 }

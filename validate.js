@@ -380,7 +380,8 @@ assert.throws(()=>setRoutes(valley,route,false,{23:{side:'est',mode:'unknown'}})
 const rectangular=landscape('random',9,7,341,'peninsula');
 assert.deepEqual(deserialize(serialize(rectangular)),rectangular);
 assert.deepEqual(rectangular,landscape('random',9,7,341,'peninsula'));
-assert.equal(new Set([0,1,2,3].map(seed=>sceneType(landscape('random',8,8,seed)))).size,4);
+assert.equal(new Set([0,1,2,3].map(seed=>sceneType(landscape('random',8,8,seed,'mixed',24)))).size,4);
+assert.equal(sceneType(landscape('random',8,8,1)),'mixed');
 for(const [x,y] of [[1,1],[2,3],[4,3],[4,4]]){
   const chunks=regions(rectangular,x,y);
   assert.equal(chunks.length,Math.ceil(9/x)*Math.ceil(7/y));
@@ -1253,7 +1254,7 @@ school.land=[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3];school.summits={};school.towns={5:
 const paletteSchool=printProfile(school);
 assert(paletteSchool.auto);
 assert.equal(paletteSchool.colors[7],'#FFFFFF');
-const sample=choosePalette([50,1,40,120,500,40,30,1],paletteSchool);
+const sample=choosePalette([50,1,40,120,500,40,30,1],paletteSchool,[1,7]);
 assert.deepEqual(new Set(sample.selected),new Set([1,7,3,4]));
 assert.equal(sample.base,4);
 const plan=planAMS(school,1,1,false,paletteSchool);
@@ -1309,13 +1310,17 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,24);
+assert.equal(roadIsland.version,25);
+const v24Island=landscape('island',8,8,1,'mixed',24);
+assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
+assert(!geometry(v24Island.tiles[29]).vault.core);
 assert.deepEqual(deserialize(serialize(roadIsland)),roadIsland);
 const oldIsland=landscape('island',8,8,1,'mixed',23);
 assert.throws(()=>deserialize(serialize({...roadIsland,tunnels:'false'})));
 for(const i of [29,37,44,45]){
   const t=roadIsland.tiles[i],g=geometry(t),prior=geometry(oldIsland.tiles[i]);
   assert.equal(g.tunnels.length,1);
+  assert(g.vault.core);
   assert(!prior.vault);
   assert.deepEqual(g.rim,prior.rim);
   assert.deepEqual(g.bridges.map(b=>b.gap),prior.bridges.map(b=>b.gap));
@@ -1335,5 +1340,22 @@ for(const t of [region(roadIsland,36,2,2,true),region(roadIsland,29,1,3)]){
   for(const p of printParts(t,defaults(8)))checkPart(p);
 }
 assert(!geometry(roadIsland.tiles[17]).vault);
+const palette25=printProfile(roadIsland);
+const school25=planAMS(roadIsland,1,1,false,palette25);
+assert(school25.conflicts.length>0&&school25.conflicts.every(x=>x.required>4&&x.merged.length));
+assert(school25.lots.every(l=>l.colors.length<=4));
+for(const [i,t] of roadIsland.tiles.entries())if(t.links.length)assert.equal(school25.tileColors[i].assignments[5],5);
+const custom25={...roadIsland,print:{colors:palette25.colors,assignments:palette25.assignments,auto:true,protect:[1,5,6,7]}};
+assert.deepEqual(deserialize(serialize(custom25)),custom25);
+for(const protect of [[1,1],[9],[0,1,2,3,4],['1']])
+  assert.throws(()=>deserialize(serialize({...custom25,print:{...custom25.print,protect}})));
+for(const [w,h] of [[8,24],[24,8]]){
+  for(const seed of [1,17,43,99]){
+    const mixed=landscape('random',w,h,seed,'mixed',25,'continental',70);
+    assert(new Set(mixed.land).size>=3);
+    assert.deepEqual(landscape('random',w,h,seed,'mixed',25,'continental',70).land,mixed.land);
+  }
+}
+assert(landscape('random',8,24,43,'mixed',24,'continental',70).land.every(h=>h>=2));
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

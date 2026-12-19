@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {alpineNames} from './glacial.js';
+import {exposedCore} from './tunnel-cover.js';
 import {landscape,landscapes,sceneType,paint,glacialExample,terraceExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
@@ -18,7 +19,7 @@ import {outerLayers} from './layers.js';
 import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
 import {coverage,planAMS} from './ams.js';
-import {categories,defaults,settings,automatic,namesFor} from './filaments.js';
+import {categories,defaults,settings,automatic,namesFor,protectedTypes} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
@@ -124,6 +125,7 @@ function tileObject(tile,index){
   const single=index===-1,n=intervals(tile),g=geometry(tile,n,single?0:skin);
   const rim=g.rim;
   const {water,walls,nx,ny,counts,positions}=g;
+  const coreWalls=single?walls:exposedCore(g,skin);
   const top=new T.Group();
   function addMesh(geo,material,type){
     const object=new T.Mesh(geo,material);
@@ -151,7 +153,7 @@ function tileObject(tile,index){
     for(let i=2;i<positions.length;i+=3)positions[i]+=skin;
   }
   const wallGeo=new T.BufferGeometry();
-  wallGeo.setAttribute('position',new T.BufferAttribute(walls,3));wallGeo.computeVertexNormals();
+  wallGeo.setAttribute('position',new T.BufferAttribute(coreWalls,3));wallGeo.computeVertexNormals();
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
@@ -634,7 +636,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=24;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=25;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -687,15 +689,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=24;
+      b.version=25;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=25;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=24;
+  b.version=25;b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=25;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -787,8 +789,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=24;
+    b.version=25;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=25;
   }
   b.scale=$('scale').value;
 });
@@ -1071,9 +1073,52 @@ const swatches=categories.map((name,i)=>{
   row.append(name,chip,select);$('assignments').append(row);
   return {label,input,row,select,chip};
 });
+const priorityInputs=categories.map(name=>{
+  const label=document.createElement('label'),input=document.createElement('input');
+  input.type='checkbox';
+  input.onchange=()=>{
+    const protect=priorityInputs.flatMap((box,i)=>box.checked?[i]:[]);
+    assignPrint({...settings(data),protect});
+  };
+  label.append(input,name);$('protectedColors').append(label);
+  return input;
+});
+$('conflictSelect').onchange=e=>{
+  if(e.target.value!=='')choose(Number(e.target.value));
+};
+$('reviewColors').onclick=()=>{
+  $('materialsPanel').open=true;
+  $('conflictSelect').focus();
+};
+function syncPriorities(profile,plan,item){
+  $('priorityPanel').hidden=!plan;
+  const conflicts=plan?.conflicts??[],count=conflicts.length;
+  $('colorBadge').hidden=$('colorNotice').hidden=$('reviewColors').hidden=!count;
+  if(!plan)return;
+  const protect=protectedTypes(data,profile);
+  $('priorityCount').textContent='· '+protect.length+'/4';
+  priorityInputs.forEach((box,i)=>{
+    box.checked=protect.includes(i);
+    box.disabled=!box.checked&&protect.length>=4;
+  });
+  if(!count)return;
+  const blocks=+$('batchX').value>1||+$('batchY').value>1;
+  const units=count===1?(blocks?'1 bloc':'1 peça'):count+(blocks?' blocs':' peces');
+  $('colorBadge').textContent=count;
+  $('colorBadge').title=units+' amb més de quatre colors';
+  $('reviewColors').textContent='Revisa els colors de '+units;
+  $('conflictText').textContent=units+' amb més de 4 colors';
+  const firstIndex=x=>x.area.tiles[0].r*data.nx+x.area.tiles[0].c;
+  const select=$('conflictSelect');
+  select.replaceChildren(new Option('Tria una peça per revisar…',''),
+    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+' colors → 4',firstIndex(x))));
+  select.value=item.merged.length?firstIndex(item):'';
+  $('mergeInfo').textContent=item.merged.map(k=>categories[k]+' → C'+(item.assignments[k]+1)).join(' · ');
+}
 function syncMaterials(){
   const profile=settings(data),{colors,assignments}=profile,count=colors.length;
   const plan=currentPlan(),item=plan?.tileColors[active],prefix=plan?'C':'F';
+  syncPriorities(profile,plan,item);
   const names=namesFor(profile);
   $('filamentCount').value=profile.auto?'auto':count;
   $('autoInfo').hidden=$('colorHint').hidden=!plan;
@@ -1093,7 +1138,7 @@ function syncMaterials(){
     row.hidden=i>=5&&(!data.scale||i===7&&data.version<9);
     if(select.length!==count||select.options[0]?.text!==prefix+'1')
       select.replaceChildren(...colors.map((_,j)=>new Option(prefix+(j+1),j)));
-    select.value=assignments[i];chip.style.background=colors[item?.assignments[i]??assignments[i]];
+    select.value=assignments[i];chip.style.background=colors[assignments[i]];
   });
 }
 $('filamentCount').onchange=()=>{
@@ -1184,7 +1229,7 @@ $('randomForm').onsubmit=e=>{
       if(side!==sideOf(data))applyBasin(resizeLandscape(data,x,y,side),active);
       return;
     }
-    const next=resizing?resizeLandscape(data,x,y,side):landscape('random',x,y,$('seed').valueAsNumber,$('style').value,24,$('newScale').value,side);
+    const next=resizing?resizeLandscape(data,x,y,side):landscape('random',x,y,$('seed').valueAsNumber,$('style').value,25,$('newScale').value,side);
     if(!resizing&&!$('newModular').checked){next.modular=false;solve(next)}
     if(resizing&&tab==='personal'){
       if((x<data.nx||y<data.ny)&&!confirm('Es perdran les peces que quedin fora del tauler. Vols retallar-lo?'))return;

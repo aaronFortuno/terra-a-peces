@@ -15,7 +15,8 @@ export function* printParts(area,profile=defaults()){
   }
   const g=geometry(area,undefined,skin);
   const {assignments,names=namesFor(profile)}=profile;
-  yield core(g,profile.base??assignments[0]);
+  const coreMesh=g.vault?.core?surface({...g,deck:{vertices:[],faces:[],contacts:new Set()}}):null;
+  yield core(coreMesh?{...g,...coreMesh}:g,profile.base??assignments[0]);
   // En v11 conservem els volums per tipus, encara que comparteixin filament.
   const separate=(area.tiles?.[0]??area).revision>=11;
   const count=g.labels.length,types=typesFor(g).subarray(0,count);
@@ -48,7 +49,7 @@ export function* printParts(area,profile=defaults()){
   partition(g,labels,xyz,polygon);
   // Cosim el pont a la superfície del filament de les vies pels mateixos
   // índexs de contacte de l’STL. La cara inferior del recobriment no canvia.
-  for(const [type,patch] of [[5,g.deck],[3,g.vault]]){
+  for(const [type,patch] of [[5,g.deck],[3,g.vault?.core?null:g.vault]]){
     if(!patch?.faces.length)continue;
     const {lookup,vertices,faces}=parts[separate?type:assignments[type]],start=vertices.length/3;
     vertices.push(...patch.vertices);

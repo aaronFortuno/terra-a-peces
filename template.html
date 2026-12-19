@@ -109,6 +109,15 @@ main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 .modes{padding:3px;border:1px solid #d5dacd;border-radius:9px;background:#e7e9df;gap:0}
 .modes button{min-height:31px;border:0;background:transparent;font-weight:550}
 #autoInfo{display:flex;align-items:center}
+#colorBadge{background:#ffdf9b;color:#674007;border-radius:12px;padding:2px 7px;font-size:12px}
+#colorNotice,#reviewColors{background:#fff5da;border:1px solid #e8cb8e;border-radius:8px;color:#664310;padding:9px;font-size:13px;margin:6px 0}
+#colorNotice p{margin:5px 0 0;color:inherit}
+#conflictSelect{width:100%;margin-top:7px}
+#protectedColors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 8px}
+#protectedColors label{display:flex;gap:4px;align-items:center;min-height:32px;font-size:13px;cursor:pointer}
+#protectedColors label:has(:disabled){opacity:.6;cursor:default}
+#protectedColors input{flex:none}
+#priorityCount{font-size:12px;font-weight:400}
 #colorHint{margin:2px 0}
 #autoInfo i{display:inline-block;width:11px;height:11px;border:1px solid #13443840;border-radius:3px;margin:0 3px 0 0}
 #legend{flex-wrap:wrap}
@@ -357,13 +366,23 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div class="field"><label for="type">Formes que hi encaixen</label><select id="type"></select><div class="row between arrows"><button id="prev" aria-label="Variant anterior">←</button><span id="count"></span><button id="next" aria-label="Variant següent">→</button></div><p id="note">Canvia la forma interior sense modificar les vores compartides.</p></div>
 <details class="field" id="edgePanel"><summary>Perfils dels costats</summary><div id="edges" class="edges"></div><p>Canviar un costat també modifica la peça veïna. Els perfils disponibles depenen dels dos vèrtexs.</p></details>
 </div></details>
-<details class="panel" name="sidebar" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Materials i vegetació</summary><div class="panel-content">
+<details class="panel" name="sidebar" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Materials i vegetació <span id="colorBadge" hidden></span></summary><div class="panel-content">
 <div class="field" id="finish">
   <div class="row between"><button class="quiet" id="resetColors">Restableix</button></div>
   <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"><option value="auto">Auto · fins a 4</option></select></div>
   <p id="colorHint" hidden>Tria fins a 8 colors per al tauler. Cada peça o bloc en farà servir 4 com a màxim.</p>
   <p id="autoInfo" hidden></p>
   <div id="paints"></div>
+  <div id="colorNotice" hidden>
+    <strong id="conflictText"></strong>
+    <select id="conflictSelect" aria-label="Peces amb més de quatre colors"></select>
+    <p id="mergeInfo" aria-live="polite"></p>
+    <p>Pots compartir colors entre categories o triar quins cal protegir.</p>
+  </div>
+  <details id="priorityPanel"><summary>Colors protegits <span id="priorityCount"></span></summary>
+    <p>Tria fins a quatre categories. Conservaran el color a totes les peces i només ocuparan una bobina on apareguin.</p>
+    <div id="protectedColors"></div>
+  </details>
   <details id="assignmentPanel"><summary>Assigna els filaments</summary><div id="assignments"></div></details>
   <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
 </div>
@@ -371,13 +390,14 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.24</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.25</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>
 <button id="one" class="primary">Descarrega la peça · STL</button><div id="batch"><h2>Imprimeix tot el tauler</h2>
 <div class="pair"><label>Amplada del bloc<select id="batchX"></select></label><label>Fondària del bloc<select id="batchY"></select></label></div>
 <p id="batchInfo" role="status"></p><label id="batchMarkRow" hidden><input type="checkbox" id="batchMark"> Marca les divisions amb un solc</label>
+<button id="reviewColors" hidden></button>
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <p id="printHint"></p>
 <button id="all">Tauler per peces · ZIP</button><p>Un STL monocrom per bloc i la composició en JSON.</p></div></div>

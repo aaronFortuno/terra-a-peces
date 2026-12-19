@@ -1,3 +1,4 @@
+import {surprise} from './surprise.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
@@ -17,12 +18,13 @@ const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(a,b,t)=>a+(b-a)*t;
 const types=Object.keys(landscapes).slice(1);
-export const sceneType=b=>b.style==='mixed'?types[b.seed%types.length]:b.style;
+export const sceneType=b=>b.style==='mixed'&&b.version<25?types[b.seed%types.length]:b.style;
 
 // Les cotes de control es troben als centres de les peces. Les vores del
 // continent continuen fora del tauler. Només les illes es tanquen amb mar.
 function generate(b){
   const {nx,ny,seed}=b,type=sceneType(b);
+  if(type==='mixed')return surprise(b);
   const a=seed%233,bias=seed%41;
   return Array.from({length:nx*ny},(_,i)=>{
     let x=2*(i%nx+.5)/nx-1,y=2*(Math.floor(i/nx)+.5)/ny-1;
@@ -50,7 +52,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=24,scale='regional',side=50){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=25,scale='regional',side=50){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -89,9 +91,9 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   }else board.land=generate(board);
   if(version>=17){
     board.summits={};
-    if(preset==='random'&&sceneType(board)==='mountains'){
+    if(preset==='random'&&['mixed','mountains'].includes(sceneType(board))){
       const high=board.land.flatMap((h,i)=>h===3?[i]:[]);
-      const count=Math.min(high.length,Math.max(2,Math.round(nx*ny/10)));
+      const count=Math.min(high.length,Math.max(2,Math.round(nx*ny/(sceneType(board)==='mixed'?24:10))));
       for(let j=0;j<count;j++){
         const i=high[(seed+Math.floor(j*high.length/count))%high.length];
         board.summits[i]=j%2?'ridge':'peak';
@@ -106,7 +108,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=24){
+export function glacialExample(version=25){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -120,7 +122,7 @@ export function glacialExample(version=24){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=24){
+export function terraceExample(version=25){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};

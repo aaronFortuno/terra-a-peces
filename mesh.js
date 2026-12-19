@@ -1,3 +1,4 @@
+import {integrateRoof} from './tunnel-cover.js';
 import {tunnelSurface} from './tunnels.js';
 import {bridgeSurface} from './bridges.js';
 import earcut from 'earcut';
@@ -62,11 +63,16 @@ export function geometry(input,n=intervals(input),lower=0){
     }
     indices.set(ac?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
   }
-  const vault=tunnels.length?tunnelSurface(tunnels,{positions,labels,canopy,indices},nx):null;
+  let vault=tunnels.length?tunnelSurface(tunnels,{positions,labels,canopy,indices},nx,tiles[0].revision>=25):null;
   let between;
   if(tiles[0].revision>=10){
     ({positions,indices,labels,canopy,built,water,between}=refine(
       {positions,indices,labels,canopy,built,water,margin,verge},tiles,samples,n,cols,nx));
+  }
+  if(vault?.roof){
+    const grid={positions,indices,labels,canopy,built,water,between};
+    vault=integrateRoof(grid,vault,tunnels,tiles,n,cols,nx);
+    ({positions,indices,labels,canopy,built,water}=grid);
   }
   const deck=bridgeSurface(bridges,positions,nx);
   if(vault)vault.faces=vault.faces.map(i=>i<0?labels.length-1-i:i);

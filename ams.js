@@ -1,4 +1,4 @@
-import {typesFor,categories} from './filaments.js';
+import {typesFor,categories,protectedTypes} from './filaments.js';
 import {regions,geometry} from './mesh.js';
 import {perPlate,sideOf} from './sizes.js';
 
@@ -9,15 +9,15 @@ export function coverage(g){
 }
 
 // Una base de roca, aigua o prat pot estalviar un canvi de filament.
-// Reservem primer l'aigua i la neu. La resta depèn del pes de cada capa.
-export function choosePalette(count,profile){
+// Les categories protegides només reserven bobina quan hi són presents.
+export function choosePalette(count,profile,protect=profile.protect??[1,5,7]){
   const {colors,assignments}=profile;
   const slots=assignments.map(s=>colors.findIndex(c=>c.toUpperCase()===colors[s].toUpperCase()));
   const weights=[.7,1,1,1,1.3,1.45,1.8,1];
   const score=new Map();
   count.forEach((amount,i)=>{
     if(!amount)return;
-    const k=slots[i],bonus=i===1||i===7?1e9:0;
+    const k=slots[i],bonus=protect.includes(i)?1e9:0;
     score.set(k,(score.get(k)??0)+amount*weights[i]+bonus);
   });
   const selected=[...score.keys()].sort((a,b)=>score.get(b)-score.get(a)||a-b).slice(0,4);
@@ -28,7 +28,8 @@ export function choosePalette(count,profile){
     const match=closest[i].map(j=>slots[j]).find(s=>selected.includes(s));
     return match??slots[dominant];
   });
-  return {selected,assignments:mapped,base:count[0]&&selected.includes(slots[0])?slots[0]:slots[dominant]};
+  const merged=slots.flatMap((s,i)=>count[i]&&mapped[i]!==s?[i]:[]);
+  return {selected,assignments:mapped,merged,required:score.size,base:count[0]&&selected.includes(slots[0])?slots[0]:slots[dominant]};
 }
 
 // Els grups compatibles comparteixen un projecte amb ranures locals 1–4.
@@ -44,7 +45,7 @@ export function planAMS(board,cols,rows,groove,profile,counts){
     }
     const label=t=>String.fromCharCode(65+t.c)+(t.r+1);
     const name=label(area.tiles[0])+(area.tiles.length>1?'-'+label(area.tiles.at(-1)):'');
-    return {area,name,...choosePalette(total,profile)};
+    return {area,name,...choosePalette(total,profile,protectedTypes(board,profile))};
   });
   const lots=[],tileColors=[];
   for(const item of items.sort((a,b)=>b.selected.length-a.selected.length)){
@@ -73,5 +74,5 @@ export function planAMS(board,cols,rows,groove,profile,counts){
       });
     });
   }
-  return {lots,tileColors,plates:lots.reduce((s,l)=>s+l.plates.length,0)};
+  return {lots,tileColors,conflicts:items.filter(i=>i.merged.length),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
 }

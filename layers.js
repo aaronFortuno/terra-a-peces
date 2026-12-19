@@ -69,7 +69,7 @@ export function outerLayers(g){
       faces.push(k+2,k,k+1,k+2,k+1,k+3);
     }
   });
-  for(const [type,patch] of [[5,g.deck],[3,g.vault]]){
+  for(const [type,patch] of [[5,g.deck],[3,g.vault?.core?null:g.vault]]){
     if(!patch)continue;
     const layer=layers[type],start=layer.vertices.length/3;
     layer.vertices.push(...patch.vertices);

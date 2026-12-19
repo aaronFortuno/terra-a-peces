@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.25.0-beta.1 · Túnels, paisatges i colors protegits
+
+- Les boques tenen la volta més arrodonida. Els prats, el bosc i la roca continuen per damunt del túnel.
+- Sorpresa combina diferents regions en un mateix tauler. La mida de les serralades varia amb l’escala i la mida de peça.
+- Amb quatre bobines automàtiques, les vies, l’aigua i la neu mantenen el color. Pots protegir fins a quatre categories i revisar els canvis de color de cada peça o bloc abans d’imprimir.
+
 ## 0.24.0-beta.1 · Túnels sota les muntanyes
 
 - On la carretera travessa una carena amb prou roca al damunt, conserva la rasant i passa per sota d’una volta amb dues boques obertes. La geometria és comuna al visor, a l’STL i al 3MF.
