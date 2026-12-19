@@ -1,10 +1,22 @@
 import {adjacent,exitSides,ocean} from './hydrology.js';
 import {edgeKey} from './places.js';
 
+export const normalDensity={rivers:2,branches:2,towns:2,roads:2};
+export function readDensity(raw){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Densitats invàlides');
+  const result={};
+  for(const key of Object.keys(normalDensity)){
+    if(![0,1,2,3].includes(raw[key]))throw Error('Densitat invàlida');
+    result[key]=raw[key];
+  }
+  return result;
+}
+
 // Un únic graf de quatre veïns. Les vores només es travessen pels ports que
 // també pot triar l'usuari. Les distàncies es mesuren en peces.
 export function populate(board){
   const {nx,land,seed,side,scale}=board;
+  const density=board.density??normalDensity;
   const cells=land.map((_,i)=>i),dry=cells.filter(i=>land[i]);
   const near=cells.map(i=>[i-1,i+1,i-nx,i+nx].filter(j=>land[j]!==undefined&&adjacent(i,j,nx)));
   const distance=(i,j)=>Math.hypot(i%nx-j%nx,Math.floor(i/nx)-Math.floor(j/nx));
@@ -43,11 +55,11 @@ export function populate(board){
   const target=Math.max(1,Math.round(dry.length*side/2300));
   const compact=dry.length<24;
   const mains=[];
-  function stream(branch){
+  function stream(branch,extra){
     const goals=[];
     if(branch){
       for(const path of mains)for(const i of path.slice(1,-1))
-        if(!joins.has(i)&&!near[i].some(j=>joins.has(j)))goals.push([i,0]);
+        if(!joins.has(i)&&(extra||!near[i].some(j=>joins.has(j))))goals.push([i,0]);
     }else{
       for(const i of sea)if(!water.has(i)&&near[i].some(j=>land[j]))goals.push([i,0]);
       for(const i of outlets)if(!water.has(i))goals.push([i,sea.size?4:0]);
@@ -59,10 +71,11 @@ export function populate(board){
     });
     let best=-Infinity,choice;
     for(const i of dry){
-      if(water.has(i)||spacing(i,sources)<2.5)continue;
+      if(water.has(i)||spacing(i,sources)<(extra?1.9:2.5))continue;
       const {path,cost}=route(i),end=path.at(-1);
-      if(path.length<(branch||compact?3:4)||path.length>(branch?7:13))continue;
-      if(!branch&&spacing(end,mouths)<3)continue;
+      const minimum=branch&&extra?2:branch||compact||extra?3:4;
+      if(path.length<minimum||path.length>(branch?7:13))continue;
+      if(!branch&&spacing(end,mouths)<(extra?2:3))continue;
       if(branch&&path.slice(0,-2).some(k=>near[k].some(j=>water.has(j))))continue;
       const score=land[i]*2+Math.min(path.length,branch?4:7)*1.5-.56*cost+
         .42*spacing(i,sources)+variation(i)+(branch?0:.65*spacing(end,mouths));
@@ -81,7 +94,16 @@ export function populate(board){
     board.routes.push(choice);
     return true;
   }
-  for(const branch of [false,true])for(let n=0;n<target;n++)if(!stream(branch))break;
+  for(const branch of [false,true]){
+    const level=branch?density.branches:density.rivers;
+    if(!level||branch&&!mains.length)continue;
+    const limit=level===1?Math.ceil(target/2):target;
+    let n=0;
+    while(n<limit&&stream(branch,false))n++;
+    // Primer conservem els traçats normals. Només les peces addicionals
+    // admeten conques més properes i rierols curts.
+    if(level===3)while(n<target*2&&stream(branch,true))n++;
+  }
 
   // Només travessem el riu perpendicularment sobre una peça recta.
   // Evitem cruïlles, capçaleres, ports fluvials i passos pels cims.
@@ -99,7 +121,7 @@ export function populate(board){
       .95*(border.has(i)&&border.has(j));
   };
   const sites=dry.filter(i=>land[i]===1&&!water.has(i));
-  const chosen=[],network=new Set();
+  const chosen=[],network=new Set(),legs=[];
   const count=Math.max(2,Math.round(dry.length*side/({local:1100,regional:940,continental:820})[scale]));
   const merit=i=>near[i].filter(j=>land[j]===1).length*.42+
     .95*near[i].some(j=>water.has(j))+.56*near[i].some(j=>sea.has(j))+variation(i);
@@ -132,8 +154,51 @@ export function populate(board){
     }
     const {i,path}=choice;
     town(i);
+    if(path.length)legs.push(path);
     for(let k=1;k<path.length;k++){
       board.roads.push(edgeKey(path[k-1],path[k]));network.add(path[k]);
+    }
+  }
+  if(!board.density)return;
+
+  // Els punts de pas de la xarxa existeixen encara que no hi imprimim
+  // cases. Canviar la densitat d'una capa no desplaça l'altra.
+  if(density.towns<2){
+    for(const i of chosen.slice(density.towns?Math.ceil(chosen.length/2):0))delete board.towns[i];
+  }else if(density.towns===3){
+    const extra=sites.filter(i=>!board.towns[i]).sort((a,b)=>
+      Number(network.has(b))-Number(network.has(a))||merit(b)-merit(a));
+    for(const i of extra){
+      if(chosen.length>=count*1.7)break;
+      if(spacing(i,chosen)>=1.9)town(i);
+    }
+  }
+  if(!density.roads)board.roads=[];
+  if(density.roads===1){
+    // Cada tram complet acaba en un nucli o a la xarxa ja construïda.
+    const kept=legs.slice(0,Math.ceil(legs.length/2));
+    board.roads=kept.flatMap(path=>path.slice(1).map((j,k)=>edgeKey(path[k],j)));
+  }
+  if(density.roads!==3)return;
+  // Completem circuits curts entre punts de la xarxa sense duplicar
+  // arestes, ni obrir cruïlles als ponts.
+  const key=(a,b)=>Math.min(a,b)*cells.length+Math.max(a,b);
+  const used=new Set(board.roads.map(([a,b])=>key(a,b)));
+  const limit=Math.ceil(board.roads.length*1.6);
+  const hubs=Array.from(network).filter(i=>!water.has(i));
+  const degree=i=>near[i].filter(j=>used.has(key(i,j))).length;
+  hubs.sort((a,b)=>degree(a)-degree(b)||variation(a)-variation(b));
+  for(const start of hubs){
+    if(used.size>=limit)break;
+    if(degree(start)>=3)continue;
+    const goals=hubs.filter(i=>distance(start,i)>=2.5&&degree(i)<3);
+    const route=paths(goals.map(i=>[i,0]),(i,j)=>
+      used.has(key(i,j))||network.has(j)&&!goals.includes(j)?Infinity:roadCost(i,j));
+    const {path,cost}=route(start);
+    if(!path.length||path.length>9||cost>13)continue;
+    for(let k=1;k<path.length;k++){
+      const a=path[k-1],b=path[k];
+      board.roads.push(edgeKey(a,b));used.add(key(a,b));network.add(b);
     }
   }
 }

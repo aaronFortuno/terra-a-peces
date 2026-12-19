@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
-import {landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
+import {normalDensity} from './networks.js';
+import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
 import {terraces} from './terraces.js';
 import {resizeLandscape} from './resize.js';
 import {sideOf,intervals} from './sizes.js';
@@ -1310,7 +1311,7 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,26);
+assert.equal(roadIsland.version,27);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
@@ -1406,6 +1407,52 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   erased.roads=[];erased.towns={};solve(erased);
   assert.deepEqual(deserialize(serialize(erased)),erased);
   assert(!resizeLandscape(erased,8,24,60).routes.length);
+}
+// Sorpresa v27. El mateix terreny amb canvis a una sola capa.
+{
+  const make=d=>landscape('random',8,24,43,'mixed',27,'continental',70,true,{...normalDensity,...d});
+  const old=landscape('random',8,24,43,'mixed',26,'continental',70);
+  const base=make({});
+  for(const key of ['land','towns','roads','routes'])assert.deepEqual(base[key],old[key]);
+  for(const key of Object.keys(normalDensity)){
+    let previous=-1;
+    for(const level of [0,1,2,3]){
+      const b=make({[key]:level});
+      assert.deepEqual(deserialize(serialize(b)),b);
+      assert.deepEqual(b.land,base.land);
+      const mains=b.routes.filter(r=>!b.land[r.at(-1)]||b.exits[r.at(-1)]);
+      const amount={rivers:mains.length,branches:b.routes.length-mains.length,towns:Object.keys(b.towns).length,roads:b.roads.length}[key];
+      if(!level)assert.equal(amount,0);
+      assert(amount>previous);previous=amount;
+      if(key==='roads')assert.deepEqual(b.towns,base.towns);
+      if(key==='towns')assert.deepEqual(b.roads,base.roads);
+      if(key==='roads'||key==='towns')assert.deepEqual(b.routes,base.routes);
+      if(key==='branches')assert.deepEqual(mains,base.routes.slice(0,4));
+      for(const path of b.routes)for(const i of path)assert(b.tiles[i].hydro.top>=b.tiles[i].hydro.bottom);
+    }
+    assert.throws(()=>make({[key]:-1}));
+  }
+  assert(!make({rivers:0,branches:3}).routes.length);
+  const forms=new Set();
+  for(const [i,t] of base.tiles.entries()){
+    const sample=landscapeSampler(t);
+    if(!sample.coast)continue;
+    const g=geometry(t);
+    assert.deepEqual(g.rim,geometry(old.tiles[i]).rim);
+    if(!forms.has(sample.coast)){
+      check(t);
+      for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+    forms.add(sample.coast);
+  }
+  assert.equal(forms.size,5);
+  const dense=make({rivers:3,branches:3,towns:3,roads:3});
+  drainage(dense,false);
+  const rims=dense.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of dense.tiles.entries()){
+    for(const [d,j] of [[1,t.c===dense.nx-1?-1:i+1],[2,i+dense.nx]])if(rims[j])
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
+  }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

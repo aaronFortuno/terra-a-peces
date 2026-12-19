@@ -1,5 +1,6 @@
 import {surprise} from './surprise.js';
-import {populate} from './networks.js';
+import {coastalDetail} from './coast.js';
+import {populate,normalDensity,readDensity} from './networks.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
@@ -53,7 +54,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=26,scale='regional',side=50,autoNetwork=true){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=27,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -105,6 +106,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     variant:1+((i*7+seed)%15),kind:kinds[i]}));
   if(version>=26&&style==='mixed'&&autoNetwork){
     board.autoNetwork=true;
+    if(version>=27)board.density=readDensity(density);
     populate(board);
   }
   solve(board);
@@ -113,7 +115,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=26){
+export function glacialExample(version=27){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -127,7 +129,7 @@ export function glacialExample(version=26){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=26){
+export function terraceExample(version=27){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -142,6 +144,7 @@ export function restoreLandscape(raw){
   if(raw.version>=26&&style==='mixed'){
     if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');
     if(raw.autoNetwork)b.autoNetwork=true;
+    if(b.autoNetwork&&raw.version>=27)b.density=readDensity(raw.density??normalDensity);
   }
   if(raw.version>=6){
     const {forest,colors,exits}=raw;
@@ -236,7 +239,7 @@ export function landscapeSampler(t){
   const pool=t.lake?lakeSurface(t,noise):null;
   const flow=(t.lake?.segments??segments).length||glacial?channel(t,profile):null;
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
-  return (u,v)=>{
+  const sample=(u,v)=>{
     const x=t.c+u,y=t.r+v,k=(u<.5?0:1)+(v<.5?0:3);
     const a=near[k],b=near[k+1],c=near[k+3],d=near[k+4];
     const fx=smooth(u<.5?u+.5:u-.5),fy=smooth(v<.5?v+.5:v-.5);
@@ -292,4 +295,5 @@ export function landscapeSampler(t){
     if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
+  return t.revision>=27?coastalDetail(t,sample):sample;
 }

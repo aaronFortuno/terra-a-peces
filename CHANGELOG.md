@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.27.0-beta.1 · Densitats i costes a Sorpresa
+
+- Tria la densitat de rius, afluents, poblacions i carreteres per separat. L’esquema i els recomptes s’actualitzen abans de generar el tauler.
+- Les peces modulars de costa poden tenir caps, puntes, istmes, illots i penya-segats. Canvia’n la variant sense modificar les vores.
+- Els JSON nous guarden la tria de densitats. Els anteriors mantenen la seva geometria.
+
 ## 0.26.0-beta.1 · Rius i poblacions a Sorpresa
 
 - Sorpresa genera rius, afluents, pobles, ciutats i carreteres a partir del relleu i de la llavor.

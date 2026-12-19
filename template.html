@@ -244,6 +244,27 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 /* El format físic i l'extensió geogràfica es llegeixen junts. */
 #generate{width:min(420px,94vw);max-width:94vw;max-height:94dvh;padding:22px;scrollbar-color:#b4c4b8 transparent}
 #generate form{gap:14px}#generate h2,#generate p,#loading h2{margin:0}
+.formColumns,.formColumns>div{display:grid;min-width:0;gap:12px;align-content:start}
+#densityControls{display:grid;gap:8px}
+#densityControls .density{display:grid;grid-template-columns:86px repeat(4,1fr);align-items:center;font-size:13px}
+#densityControls .density label{cursor:pointer;position:relative;font-size:13px;text-align:center}
+.density input{position:absolute;width:1px;opacity:0}
+.density label span{display:block;background:#fcfbf6;border:1px solid var(--line);margin-left:-1px;padding:8px 0}
+.density label:first-of-type span{border-radius:7px 0 0 7px}
+.density label:last-of-type span{border-radius:0 7px 7px 0}
+.density input:checked+span{background:var(--ink);border-color:var(--ink);color:white}
+.density input:focus-visible+span{outline:2px solid #347863;outline-offset:2px;position:relative}
+.density:has(input:disabled){opacity:.55}
+.density:has(input:disabled) label{cursor:default}
+#generate .densityNote{color:#51665a;font-size:12px;line-height:1.45}
+@media(min-width:840px){
+  #generate:has(#networkOption:not([hidden])){width:min(850px,96vw)}
+  #generate:has(#networkOption:not([hidden])) .formColumns{grid-template-columns:1fr 1.08fr;gap:24px}
+}
+@media(max-width:410px){
+  #densityControls .density{grid-template-columns:74px repeat(4,1fr);font-size:12px}
+  #densityControls .density label{font-size:12px}
+}
 #generate .gridInputs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end}
 #generate input[type=number]{display:block;width:100%;margin:5px 0 0;padding:7px;min-height:36px}
 #generate label,#generate legend{font-weight:550;font-size:14px}
@@ -280,6 +301,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
 <h2 id="randomTitle">Nou tauler</h2>
+<div class="formColumns"><div>
 <div class="pair" id="newSettings"><label>Paisatge<select id="style"></select></label><label>Escala<select id="newScale"></select></label></div>
 <div class="gridInputs"><label>Columnes<input id="columns" type="number" min="4" max="24" value="8" required></label>
 <button type="button" id="transpose" aria-label="Intercanvia les files i les columnes" title="Intercanvia les files i les columnes">⇄</button>
@@ -290,11 +312,15 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <label><input name="millimetres" type="radio" value="60"><span>6 cm</span></label>
 <label><input name="millimetres" type="radio" value="70"><span>7 cm</span></label>
 </fieldset>
-<div class="estimate"><canvas id="gridPreview" aria-hidden="true" width="216" height="152"></canvas><div id="dimensions" role="status"></div></div>
-<p class="sizeNote" id="sizeNote"></p>
 <div id="newOptions"><label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
 <label><input id="newModular" type="checkbox" checked style="width:auto"> Peces modulars</label></div>
+<p class="sizeNote" id="sizeNote"></p>
+</div><div>
+<div class="estimate"><canvas id="gridPreview" aria-hidden="true" width="216" height="152"></canvas><div id="dimensions" role="status"></div></div>
 <label id="networkOption"><input id="newNetwork" type="checkbox" checked style="width:auto"> Genera rius, afluents, poblacions i vies</label>
+<div id="densityControls" hidden></div>
+<p class="densityNote" id="densityNote" hidden>Les densitats s’ajusten als passos disponibles. Els afluents necessiten un riu principal.</p>
+</div></div>
 <p id="sizeError" role="alert"></p>
 <div class="row between"><button type="button" id="cancel">Cancel·la</button><button id="generateSubmit" class="primary">Genera el tauler</button></div></form></dialog>
 <dialog id="loading" aria-labelledby="progressTitle"><h2 id="progressTitle">Preparant el tauler</h2><progress id="loadProgress"></progress><p id="loadCount" role="status"></p></dialog>
@@ -392,7 +418,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.26</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.27</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>
