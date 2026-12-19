@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.30
+## Què es pot combinar a la beta 0.31
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,9 +28,13 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Continuïtat de la sorra i carenes obliqües · v31
+
+Amb la llavor 43 de 8 × 24 a 70 mm, escala continental i densitats normals, les 61 peces amb sorra mantenen el color. Les unions de platja amb canvi de color passen de 14 a 0 de 54. El límit de quatre bobines es compleix a les 25 plaques, distribuïdes en 12 lots. Cal valorar el contrast entre prat i bosc quan comparteixen verd. Primeres carenes obliqües amb les vores de la 0.30. Pendent estendre el tractament als cims amb vies i cursos d’aigua.
+
 ## Costes en diagonal · v30
 
-La costa pot passar pel mig de dos costats contigus. El perfil compartit és reversible i la variant només en modifica l’interior. La llavor 43 de 8 × 24 a 70 mm té 30 peces diagonals. La guia d’encaixos diferencia les vores noves amb una C. Pendent validar l’encaix imprès i revisar els canvis de color de la sorra quan es redueix la paleta a quatre filaments.
+La costa pot passar pel mig de dos costats contigus. El perfil compartit és reversible i la variant només en modifica l’interior. La llavor 43 de 8 × 24 a 70 mm té 30 peces diagonals. La guia d’encaixos diferencia les vores noves amb una C. Pendent validar l’encaix imprès.
 
 ## Desembocadures de dues peces · v29
 

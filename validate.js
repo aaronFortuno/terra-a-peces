@@ -19,7 +19,7 @@ import {printParts} from './print-parts.js';
 import {outerLayers} from './layers.js';
 import {skin} from './cover.js';
 import {defaults,printProfile,typesFor} from './filaments.js';
-import {planAMS,choosePalette} from './ams.js';
+import {planAMS,choosePalette,coverage} from './ams.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
@@ -1321,7 +1321,7 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,30);
+assert.equal(roadIsland.version,31);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
@@ -1611,6 +1611,61 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     }
     assert(fits(rim,geometry(board.tiles[181]).rim,2));
   }
+}
+// v31. El color de la sorra és compartit pel visor i per les plaques.
+{
+  const make=v=>landscape('random',8,24,43,'mixed',v,'continental',70);
+  const old=make(30),b=make(31),profile=printProfile(b);
+  const counts=[],rims=[];
+  let changed=0;
+  for(const [i,t] of b.tiles.entries()){
+    const g=geometry(t);
+    counts.push(coverage(g));rims.push(g.rim);
+    if(!['peak','ridge'].includes(t.summit))continue;
+    const prev=geometry(old.tiles[i]);
+    assert.deepEqual(g.rim,prev.rim);
+    if(t.hydro.segments.length){assert.deepEqual(g.positions,prev.positions);continue}
+    assert(g.positions.some((z,k)=>k%3===2&&Math.abs(z-prev.positions[k])>2));
+    check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+    changed++;
+  }
+  assert.equal(changed,6);
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(rims[j])
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4));
+  }
+  const plan=planAMS(b,1,1,false,profile,counts);
+  const legacy=planAMS(old,1,1,false,printProfile(old),counts);
+  const lost=p=>p.tileColors.filter(x=>x.beach&&x.merged.includes(0)).map(x=>x.name);
+  assert.deepEqual(lost(legacy),['D11','F12','B14','C19','F21','C22','G22']);
+  assert.deepEqual(lost(plan),[]);
+  assert.equal(plan.tileColors.filter(x=>x.beach).length,61);
+  assert.equal(plan.tileColors[93].assignments[3],3);
+  for(const [i,item] of plan.tileColors.entries()){
+    if(!item.beach)assert.deepEqual(item.assignments,legacy.tileColors[i].assignments);
+    else assert.equal(item.assignments[0],0);
+    for(const k of [1,5,7])if(counts[i].count[k])assert.equal(item.assignments[k],k);
+  }
+  assert.deepEqual(lost(planAMS(b,1,1,false,{...profile,sand:false},counts)),lost(legacy));
+  for(const [w,h] of [[1,1],[2,1],[2,2],[3,3]]){
+    const grouped=planAMS(b,w,h,false,profile,counts);
+    assert.deepEqual(lost(grouped),[]);
+    const placed=new Set();
+    for(const lot of grouped.lots){
+      assert(lot.colors.length<=4);
+      for(const plate of lot.plates)for(const item of plate){
+        assert(!placed.has(item));placed.add(item);
+        assert.equal(lot.colors[item.localBase],profile.colors[item.base]);
+        assert.deepEqual(item.local.map(slot=>lot.colors[slot]),item.assignments.map(slot=>profile.colors[slot]));
+      }
+    }
+    assert.equal(placed.size,Math.ceil(b.nx/w)*Math.ceil(b.ny/h));
+  }
+  const protectedFour=choosePalette([100,2,2,2,2,2,2,2],profile,[1,2,4,5],true);
+  assert.deepEqual(new Set(protectedFour.selected),new Set([1,2,4,5]));
+  const custom={...b,print:{...defaults(8),auto:true,sand:false,protect:[0,1]}};
+  assert.deepEqual(deserialize(serialize(custom)),custom);
+  assert.throws(()=>deserialize(serialize({...b,print:{...custom.print,sand:'false'}})));
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

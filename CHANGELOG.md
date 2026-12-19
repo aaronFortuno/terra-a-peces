@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.31.0-beta.1 · Sorra contínua i carenes obliqües
+
+- Les peces amb platja prioritzen el color de la sorra en mode automàtic de quatre filaments. Els colors protegits manualment tenen preferència.
+- Pots activar o desactivar la prioritat de la sorra a **Materials i vegetació → Colors protegits**. La tria es desa al JSON i s’aplica al visor i al 3MF.
+- Les peces compatibles poden omplir espais lliures d’altres plaques per reduir el nombre d’impressions.
+- Els cims modulars lliures incorporen crestes obliqües i esperons sense alterar les vores. Els taulers anteriors mantenen el relleu en obrir-los.
+
 ## 0.30.0-beta.1 · Costes en diagonal
 
 - La costa pot travessar dos costats contigus, amb puntes i entrants que deixen proporcions diferents de terra i mar. Canvia’n el contorn amb les fletxes de «Forma de la peça».

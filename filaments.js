@@ -15,6 +15,7 @@ export function settings(board){
   return defaults(4,board.colors);
 }
 export const protectedTypes=(board,profile)=>profile.protect??(board.version>=25?[1,5,7]:[1,7]);
+export const keepSand=(board,profile)=>profile.sand??(board.version>=31);
 export function automatic(base){
   return {...defaults(8,base),auto:true};
 }
@@ -26,13 +27,16 @@ export function readPrint(value){
      !assignments.every(i=>Number.isInteger(i)&&i>=0&&i<colors.length))
     throw Error('Assignació de filaments invàlida');
   if(value.auto!==undefined&&(value.auto!==true||colors.length!==8))throw Error('Paleta automàtica invàlida');
-  const {protect}=value;
+  const {protect,sand}=value;
+  if(sand!==undefined&&(!value.auto||typeof sand!=='boolean'))throw Error('Prioritat de sorra invàlida');
+  const auto={colors,assignments,auto:true};
+  if(sand!==undefined)auto.sand=sand;
   if(protect!==undefined){
     if(!value.auto||!Array.isArray(protect)||protect.length>4||new Set(protect).size!==protect.length||
        !protect.every(i=>Number.isInteger(i)&&i>=0&&i<categories.length))throw Error('Prioritats de color invàlides');
-    return {colors,assignments,auto:true,protect};
+    return {...auto,protect};
   }
-  return value.auto?{colors,assignments,auto:true}:{colors,assignments};
+  return value.auto?auto:{colors,assignments};
 }
 export function namesFor({colors,assignments}){
   return colors.map((_,i)=>categories.filter((name,j)=>assignments[j]===i).join(', ')||'Filament '+(i+1));

@@ -21,7 +21,7 @@ import {outerLayers} from './layers.js';
 import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
 import {coverage,planAMS} from './ams.js';
-import {categories,defaults,settings,automatic,namesFor,protectedTypes} from './filaments.js';
+import {categories,defaults,settings,automatic,namesFor,protectedTypes,keepSand} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
@@ -665,7 +665,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=30;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=31;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -718,15 +718,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=30;
+      b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=31;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=30;
+  b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=31;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -818,8 +818,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=30;
+    b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=31;
   }
   b.scale=$('scale').value;
 });
@@ -1105,6 +1105,7 @@ const swatches=categories.map((name,i)=>{
   row.append(name,chip,select);$('assignments').append(row);
   return {label,input,row,select,chip};
 });
+$('sand').onchange=()=>assignPrint({...settings(data),sand:$('sand').checked});
 const priorityInputs=categories.map(name=>{
   const label=document.createElement('label'),input=document.createElement('input');
   input.type='checkbox';
@@ -1127,6 +1128,7 @@ function syncPriorities(profile,plan,item){
   const conflicts=plan?.conflicts??[],count=conflicts.length;
   $('colorBadge').hidden=$('colorNotice').hidden=$('reviewColors').hidden=!count;
   if(!plan)return;
+  $('sand').checked=keepSand(data,profile);
   const protect=protectedTypes(data,profile);
   $('priorityCount').textContent='· '+protect.length+'/4';
   priorityInputs.forEach((box,i)=>{
@@ -1145,7 +1147,7 @@ function syncPriorities(profile,plan,item){
   select.replaceChildren(new Option('Tria una peça per revisar…',''),
     ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+' colors → 4',firstIndex(x))));
   select.value=item.merged.length?firstIndex(item):'';
-  $('mergeInfo').textContent=item.merged.map(k=>categories[k]+' → C'+(item.assignments[k]+1)).join(' · ');
+  $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
 }
 function syncMaterials(){
   const profile=settings(data),{colors,assignments}=profile,count=colors.length;
@@ -1227,7 +1229,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,30,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,31,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];

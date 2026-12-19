@@ -55,7 +55,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=30,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=31,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -116,7 +116,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=30){
+export function glacialExample(version=31){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -130,7 +130,7 @@ export function glacialExample(version=30){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=30){
+export function terraceExample(version=31){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -217,6 +217,39 @@ export function paint(board,i,level,summit=null){
   return next;
 }
 
+// Les arestes apunten cap als vèrtexs alts del massís. El soroll es
+// calcula al llarg de la carena i les cotes d'encaix no es desplacen.
+function summitProfile(t){
+  if(t.revision<31||!t.rim||t.zone||t.hydro.segments.length||t.links.length||
+     (t.summit!=='peak'&&t.summit!=='ridge'))return null;
+  const seed=t.variant+17*t.c+3*t.r+t.seed%37;
+  const peak=t.summit==='peak',near=t.hydro.near;
+  const heights=t.rim.edges.map((e,i)=>e.a+near[[0,2,8,6][i]]);
+  const bias=heights[0]+heights[2]-heights[1]-heights[3];
+  const sign=Math.sign(bias)||(Math.sin(seed)>0?1:-1);
+  const angle=sign*(Math.PI/4+.22*Math.sin(2.4*seed));
+  const c=Math.cos(angle),s=Math.sin(angle);
+  const offset=.095*Math.cos(seed),nose=.145*Math.sin(3*seed);
+  const fork=Math.cos(5*seed)>0?1:-1;
+  return (u,v,z)=>{
+    const edge=Math.min(u,v,1-u,1-v);
+    if(edge<=0)return z;
+    const x=u-.5,y=v-.5,a=x*c+y*s,b=y*c-x*s;
+    const crags=noise(13*a+seed,9*b)+.43*noise(31*a,23*b+seed);
+    const bend=offset+.071*noise(5*a,seed)+.022*crags;
+    const along=a-nose,across=b-bend;
+    const shoulder=1.5*Math.cos(23*a+seed)+.82*Math.sin(41*a+seed);
+    const spine=peak?17-24*Math.abs(along):13-22*along*along;
+    const crest=spine+shoulder-(peak?52:46)*Math.abs(across);
+    // Un contrafort secundari obre una coma en un vessant i allarga
+    // la neu cap a un coll, amb una alçada inferior a la del pic.
+    const branch=11-24*Math.abs(along+.09)-41*Math.abs(across-fork*(along+.03)*.74);
+    const rise=Math.max(crest,branch)+2.35*crags;
+    const weight=smooth(edge/.21);
+    return z+weight*(Math.max(-2.8,Math.min(17,rise))-.3*(z-16));
+  };
+}
+
 // El relleu alpí es fon amb la muntanya abans de la franja d’encaix.
 // La carena serpenteja amb el gra de la roca i concentra els cims a l’interior.
 function alpine(t,u,v,z){
@@ -244,6 +277,7 @@ export function landscapeSampler(t){
   const glacial=!t.zone&&['valley','cirque','tarn'].includes(t.summit);
   const pool=t.lake?lakeSurface(t,noise):null;
   const mouth=t.hydro.mouth;
+  const summit=summitProfile(t);
   const flow=mouth&&!mouth.upper?null:((t.lake?.segments??segments).length||glacial?channel(t,profile):null);
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   const sample=(u,v)=>{
@@ -299,7 +333,8 @@ export function landscapeSampler(t){
       if(wet)return [bed,true];
       z=bed;
     }
-    if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
+    if(summit)z=summit(u,v,z);
+    else if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
   if(mouth)return mouthSurface(t,sample,noise);
