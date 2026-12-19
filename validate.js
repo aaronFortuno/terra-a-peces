@@ -1087,8 +1087,14 @@ for(const preset of ['island','basin']){
   const old=landscape(preset,8,8,42,'mixed',20);
   assert(!old.modular);assert.deepEqual(deserialize(serialize(old)),old);
 }
+const digest21=createHash('sha256');
+for(const t of terraceExample(21).tiles)digest21.update(stl(t));
+assert.equal(digest21.digest('hex'),'6f12c2198bc01e2db62f53960325e099cdf2efcf01a667f21c8580f68b587dd5');
 for(const scale of Object.keys(scales)){
   const b=terraceExample();b.scale=scale;solve(b);
+  const before=terraceExample(21);before.scale=scale;solve(before);
+  assert.deepEqual(deserialize(serialize(before)),before);
+  let narrow=0,previousNarrow=0;
   assert.deepEqual(deserialize(serialize(b)),b);
   drainage(b,false);
   assert.deepEqual(b.zones.map(z=>b.tiles[z.cells[0]].lake.level),[19,16,11.25]);
@@ -1097,8 +1103,20 @@ for(const scale of Object.keys(scales)){
   const rims=[],sides=[];
   for(const [i,t] of b.tiles.entries()){
     const g=geometry(t);rims.push(g.rim);
+    const old=geometry(before.tiles[i]);
+    assert.deepEqual(g.rim,old.rim);
     for(let d=0;d<4;d++){
-      const cover=Array.from({length:81},(_,k)=>+(g.labels[[k,80+k*81,6560-k,(80-k)*81][d]]===4));
+      const step=[81,-1,-81,1][d];
+      const cover=Array.from({length:81},(_,k)=>{
+        const q=[k,80+k*81,6560-k,(80-k)*81][d];
+        assert.equal(g.canopy[q],0);
+        assert.equal(g.labels[q]===4,old.labels[q]===4);
+        if(g.labels[q]!==4)return 0;
+        // Mostres verdes sense continuïtat un pas cap a dins (0,625 mm).
+        if(g.labels[q+step]!==4)narrow++;
+        if(old.labels[q+step]!==4)previousNarrow++;
+        return 1;
+      });
       sides.push({i,d,code:edgeCode(g.rim[d]),cover:cover.join(''),reverse:cover.reverse().join('')});
     }
     if(t.lake){
@@ -1115,6 +1133,7 @@ for(const scale of Object.keys(scales)){
     if(t.c<7)assert(fits(rims[i],rims[i+1],0,1));
     if(t.r<7)assert(fits(rims[i],rims[i+8],0,2));
   }
+  assert(narrow<previousNarrow/2);
   assert.deepEqual(optionsFor(rims,44)[52],[3]);
   let pairs=0;
   for(const [k,e] of sides.entries())for(const f of sides.slice(k+1)){

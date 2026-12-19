@@ -55,7 +55,7 @@ export function connections(t){
   return {edges,isle};
 }
 
-function profile(edge,q){
+export function profile(edge,q){
   const {a,b,crest,islet}=edge;
   const dist=Math.abs(q-.5);
   if(islet)return levels[0]+4.2*smooth((.34-dist)/.25)+((q<.5?a:b)-levels[0])*smooth((dist-.34)/.16);

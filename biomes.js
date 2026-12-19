@@ -1,4 +1,5 @@
 import {noise} from './water.js';
+import {profile as edgeElevation} from './modular.js';
 
 import {landscapesByScale} from './scales.js';
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
@@ -58,6 +59,35 @@ function localCrowns(x,y,z,patch){
   }
   return peak;
 }
+// L'aresta conserva la distribució de la v21. A dins, una deriva
+// obliqua prolonga les clapes en la direcció del vessant. Els dos
+// costats propers pesen alhora per evitar diagonals als vèrtexs.
+function fringe(t,u,v,x,y,z,patch){
+  const sx=Math.min(u,1-u),sy=Math.min(v,1-v);
+  const dx=sx*sx,dy=sy*sy;
+  const dist=sx*sy/Math.sqrt(dx+dy);
+  if(dist>=.30)return [patch,z];
+  const xWeight=dy*smooth((.5-sx)/.2),yWeight=dx*smooth((.5-sy)/.2);
+  const w=xWeight/(xWeight+yWeight);
+  const bend=noise(1.84*x+3.1*y,2.4*y-2.2*x);
+  const grain=noise(9*x+6*y,7*y-5*x);
+  const reach=.19+.065*bend+.045*grain;
+  const f=smooth(dist/reach);
+  if(f===1)return [patch,z];
+  const drift=dist*(2.3*bend+.8*grain);
+  const horizontal=Math.cos(2*Math.PI*(u+(1-2*v)*drift));
+  const vertical=Math.cos(2*Math.PI*(v-(1-2*u)*drift));
+  const border=-.02-.23*(horizontal+w*(vertical-horizontal));
+  // El límit altitudinal es calcula amb la cota compartida a tocar
+  // del tall. Evitem fils verds d'una sola mostra als pendents forts.
+  const edges=t.rim.edges;
+  const a=edgeElevation(edges[u<.5?3:1],u<.5?1-v:v);
+  const b=edgeElevation(edges[v<.5?0:2],v<.5?u:1-u);
+  const dz=Math.max(-2.6,Math.min(2.6,b+w*(a-b)-z));
+  const lobe=noise(5.1*x-3.7*y,5*y+2.9*x);
+  return [border+(patch-border)*f+(.19+1.25*lobe+.45*grain)*f*(1-f),z+dz*(1-f*f)];
+}
+
 export function woodland(t,u,v,z){
   const margin=t.rim?Math.min(u,v,1-u,1-v):1;
   const modular=t.revision>=21&&t.rim;
@@ -67,7 +97,11 @@ export function woodland(t,u,v,z){
   const {frequency,spacing,height}=landscapesByScale[t.scale];
   const a=x*frequency,b=y*frequency;
   let patch=noise(a*.57,b*.57)+.56*noise(b*1.43,a*1.43)+.28*noise(a*3,b*3);
-  if(modular&&margin<.29){
+  let altitude=z;
+  const organic=modular&&t.revision>=22;
+  if(organic&&margin>0){
+    if(margin<.425)[patch,altitude]=fringe(t,u,v,x,y,z,patch);
+  }else if(modular&&margin<.29){
     // Mateixa coberta als dos sentits del tall, independentment de la
     // llavor, el gir o l'escala. El soroll global torna a l'interior.
     const along=Math.max(Math.min(u,1-u),Math.min(v,1-v));
@@ -76,10 +110,10 @@ export function woodland(t,u,v,z){
     patch=border+(patch-border)*smooth(margin/reach);
   }
   // El color del bosc pot travessar la junta, el volum de les capçades no.
-  const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-z)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038));
+  const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-altitude)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038));
   if(density<.13)return 0;
   if(!t.forest||!margin)return -1;
-  const growth=continuous?smooth(margin/.038):1;
+  const growth=organic?smooth(margin/.019):continuous?smooth(margin/.038):1;
   const X=50*x/spacing,Y=50*y/spacing;
   if(t.revision>=10&&t.scale==='local'){
     const crown=localCrowns(X,Y,z,patch);

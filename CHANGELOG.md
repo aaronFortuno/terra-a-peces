@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.22.0-beta.1 · Boscos entre peces
+
+- Les clapes de bosc s’endinsen als vessants amb contorns més irregulars i les capçades s’acosten més a la vora.
+- Es conserven els perfils de contacte, els girs i les cotes de la 0.21. Els taulers desats es poden reimprimir amb la vegetació original o actualitzar des d’Impressió i descàrrega.
+
 ## 0.21.0-beta.1 · Estanys en terrasses
 
 - A «Alta muntanya», segueix la cascada i els tres estanys de la serralada de 8 × 8. També en pots crear a «Converteix una regió» marcant grups de peces separats per trams de riu.

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.21
+## Què es pot combinar a la beta 0.22
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,11 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Continuïtat dels boscos · v22
+
+- A la junta es conserva el perfil de vegetació de la v21. Les clapes es desvien cap a l’interior i el límit altitudinal passa gradualment de la cota del tall a la del vessant. La capçada perd alçada només a l’últim tram, sense sobresortir.
+- La serralada de 8 × 8 amb terrasses es comprova en les tres escales. Es comparen els perfils i el color de bosc de cada vora amb la v21, els girs compatibles i la continuïtat una mostra cap a dins. Queden pendents les proves físiques amb peces dels dos lots.
 
 ## Estanys en terrasses i límits dels boscos · v21
 

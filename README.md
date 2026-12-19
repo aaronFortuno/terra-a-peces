@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.21
+# Terra a peces · Beta 0.22
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -39,7 +39,7 @@ A **Alta muntanya → Prova la serralada modular · 8 × 8** trobaràs un exempl
 
 Per fer-ne de nous, traça un riu i obre **Converteix una regió → Estanys en terrasses**. Marca dos grups o més al llarg del curs, amb almenys dues peces de muntanya unides per un costat a cada grup i una peça de riu lliure entre grups. Pots marcar-los en qualsevol ordre. L’editor comprova que cada llac desguassi cap al següent, conserva els salts existents i busca un tram de riu amb prou pendent per fer-hi una cascada. Pots editar cada llac per separat.
 
-**Boscos.** En peces modulars noves, les vores compatibles comparteixen el mateix perfil de bosc encara que giris les peces. Les capçades es mantenen dins de cada peça. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
+**Boscos.** Les peces modulars de la 0.22 mantenen els punts de contacte del bosc de la 0.21, també quan les gires. Cap a l’interior, els límits de les clapes es corben i les capçades s’acosten més al tall. Per comparar les dues versions, obre una còpia del tauler de la 0.21 i tria **Impressió i descàrrega → Actualitza el relleu a la 0.22**. Si vols reimprimir una peça idèntica, conserva el JSON original. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
 
 **Segueix el desguàs de l’exemple de llac únic.** Els estanys de D4 i C5 són a 21 mm de la base. Els dos afluents entren per costats diferents de D5 a 19 mm i alimenten un llac de set peces a 16 mm. La sortida de D7 a D8 és a 11,25 mm i el riu arriba al límit del tauler a 9 mm. La llavor 42 d’**Aleatori** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
 
@@ -47,7 +47,7 @@ Per fer-ne de nous, traça un riu i obre **Converteix una regió → Estanys en 
 
 **Crea un llac.** Activa **Peces modulars** i traça un riu. A **Converteix una regió → Llac de muntanya**, marca una a una les peces de muntanya o alta muntanya sense vies ni nuclis. Calen dues peces o més unides per un costat, almenys una entrada i una única sortida. Pots fer braços, entrants i fins i tot deixar una illa seca al centre. Toca de nou una peça per retirar-la. La selecció taronja mostra el contorn abans d’aplicar el canvi. Per modificar-lo després, selecciona una peça del llac i obre de nou **Converteix una regió**. Per recuperar el curs anterior, tria **Recupera el terreny original**. Per intercanviar peces impreses, exporta-les en blocs d’1 × 1.
 
-**Afegeix un afluent.** Amb **Afluent**, comença en una peça lliure i acaba en qualsevol riba d’un llac de forma lliure. Es calcula un recorregut intern fins a la xarxa perquè el curs segueixi connectat en retirar el llac. El nivell de l’aigua es recalcula amb la conca. A l’exemple, prova F3 → F4 → F5. Els JSON antics mantenen els llacs de quatre peces. Per editar-ne el contorn, actualitza el relleu a la 0.21 i obre la regió.
+**Afegeix un afluent.** Amb **Afluent**, comença en una peça lliure i acaba en qualsevol riba d’un llac de forma lliure. Es calcula un recorregut intern fins a la xarxa perquè el curs segueixi connectat en retirar el llac. El nivell de l’aigua es recalcula amb la conca. A l’exemple, prova F3 → F4 → F5. Els JSON antics mantenen els llacs de quatre peces. Per editar-ne el contorn, actualitza el relleu a la 0.22 i obre la regió.
 
 **Crea una vall.** A **Edita la costa i el relleu**, pinta una **Vall glacial**, un **Circ glacial** o un **Estany alpí**. Aquestes formes respecten el nivell de muntanya o alta muntanya existent. En altres terrenys la peça passa a muntanya. El fons de la vall segueix el riu i un circ s’obre cap a la sortida. Sense curs, un estany queda tancat. Traça un **Nou riu** des de l’estany fins al mar o a una vora, o un **Afluent** fins a un curs existent. La cota es recalcula amb la de la conca. També pots convertir un tram de muntanya en estany des de **Forma de la peça**.
 
@@ -62,7 +62,7 @@ La vista **Paisatge** diferencia roca i neu. A **Impressió 3MF** comparteixen f
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v20, tria **Actualitza el relleu a la 0.21** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v21, tria **Actualitza el relleu a la 0.22** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
 
 ## Escull l’escala
 
@@ -165,7 +165,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v21. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v21. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v22. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v22. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
