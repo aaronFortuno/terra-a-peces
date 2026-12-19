@@ -23,7 +23,7 @@ export function partition(g,labels,xyz,polygon){
   for(let i=0;i<indices.length;i+=3){
     let a=indices[i],b=indices[i+1],c=indices[i+2];
     if(labels[a]===labels[b]&&labels[b]===labels[c]){
-      polygon(labels[a],[a,b,c],g.deck.contacts.has(Math.floor(i/6)));continue;
+      polygon(labels[a],[a,b,c],g.deck.contacts.has(Math.floor(i/6))||g.vault?.contacts.has(i/3));continue;
     }
     if(labels[a]===labels[b])[a,b,c]=[c,a,b];
     else if(labels[a]===labels[c])[a,b,c]=[b,c,a];
@@ -69,9 +69,12 @@ export function outerLayers(g){
       faces.push(k+2,k,k+1,k+2,k+1,k+3);
     }
   });
-  const road=layers[5],start=road.vertices.length/3;
-  road.vertices.push(...g.deck.vertices);
-  for(const p of g.deck.faces)road.faces.push(p<count?road.lookup.get(p):start+p-count);
+  for(const [type,patch] of [[5,g.deck],[3,g.vault]]){
+    if(!patch)continue;
+    const layer=layers[type],start=layer.vertices.length/3;
+    layer.vertices.push(...patch.vertices);
+    for(const p of patch.faces)layer.faces.push(p<count?layer.lookup.get(p):start+p-count);
+  }
   for(const layer of layers)delete layer.lookup;
   return layers.filter(l=>l.faces.length);
 }

@@ -1,3 +1,4 @@
+import {tunnelSurface} from './tunnels.js';
 import {bridgeSurface} from './bridges.js';
 import earcut from 'earcut';
 import {sideOf,intervals} from './sizes.js';
@@ -47,7 +48,7 @@ export function geometry(input,n=intervals(input),lower=0){
     positions[3*k+2]=z-(mark&&!tiles[0].forest&&!tiles[0].scale ? .3 : 0);
     water[k]=+wet;
   }
-  let {built,counts,bridges,verge,features}=buildPlaces(tiles,positions,water,n,cols,stride,samples);
+  let {built,counts,bridges,tunnels,verge,features}=buildPlaces(tiles,positions,water,n,cols,stride,samples);
   let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
@@ -61,12 +62,14 @@ export function geometry(input,n=intervals(input),lower=0){
     }
     indices.set(ac?[a,b,c,a,c,d]:[a,b,d,d,b,c],6*(j*nx+i));
   }
+  const vault=tunnels.length?tunnelSurface(tunnels,{positions,labels,canopy,indices},nx):null;
   let between;
   if(tiles[0].revision>=10){
     ({positions,indices,labels,canopy,built,water,between}=refine(
       {positions,indices,labels,canopy,built,water,margin,verge},tiles,samples,n,cols,nx));
   }
   const deck=bridgeSurface(bridges,positions,nx);
+  if(vault)vault.faces=vault.faces.map(i=>i<0?labels.length-1-i:i);
   const rim=tiles.length===1&&tiles[0].revision>=13?
     rimOf({positions,labels,built,water},tiles[0]):null;
   // Mantén les mateixes diagonals a la interfície entre la base i els colors.
@@ -133,20 +136,25 @@ export function geometry(input,n=intervals(input),lower=0){
   }
   const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,features,rim,revision:tiles[0].revision};
+  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,tunnels,vault,features,rim,revision:tiles[0].revision};
 }
 // El visor i l’STL comparteixen la mateixa pell exterior.
-export function surface({positions,indices,deck}){
-  if(!deck.faces.length)return {positions,indices};
-  const xyz=new Float32Array(positions.length+deck.vertices.length);
+export function surface({positions,indices,deck,vault}){
+  if(!deck.faces.length&&!vault)return {positions,indices};
+  const xyz=new Float32Array(positions.length+deck.vertices.length+(vault?.vertices.length??0));
   xyz.set(positions);xyz.set(deck.vertices,positions.length);
-  const faces=new Uint32Array(indices.length-6*deck.contacts.size+deck.faces.length);
+  const faces=new Uint32Array(indices.length-6*deck.contacts.size+deck.faces.length+(vault?vault.faces.length-3*vault.contacts.size:0));
   let k=0;
   for(let i=0;i<indices.length;i+=3){
-    if(deck.contacts.has(Math.floor(i/6)))continue;
+    if(deck.contacts.has(Math.floor(i/6))||vault?.contacts.has(i/3))continue;
     for(let j=0;j<3;j++)faces[k++]=indices[i+j];
   }
   faces.set(deck.faces,k);
+  if(vault){
+    k+=deck.faces.length;
+    xyz.set(vault.vertices,positions.length+deck.vertices.length);
+    for(const p of vault.faces)faces[k++]=p<positions.length/3?p:p+deck.vertices.length/3;
+  }
   return {positions:xyz,indices:faces};
 }
 export function mesh(tile,n=intervals(tile)){

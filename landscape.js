@@ -50,7 +50,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=23,scale='regional',side=50){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=24,scale='regional',side=50){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -60,6 +60,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
+  if(version>=24)board.tunnels=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=13)board.zones=[];
   if(version>=14)board.modular=version>=21;
@@ -105,7 +106,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=23){
+export function glacialExample(version=24){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -119,7 +120,7 @@ export function glacialExample(version=23){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=23){
+export function terraceExample(version=24){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -145,6 +146,10 @@ export function restoreLandscape(raw){
   if(raw.version>=9){
     if(typeof raw.bridges!=='boolean')throw Error('Opció de ponts invàlida');
     b.bridges=raw.bridges;
+  }
+  if(raw.version>=24){
+    if(typeof raw.tunnels!=='boolean')throw Error('Opció de túnels invàlida');
+    b.tunnels=raw.tunnels;
   }
   if(raw.version>=12)for(const key of Object.keys(b.details)){
     if(typeof raw.details?.[key]!=='boolean')throw Error('Detalls locals invàlids');

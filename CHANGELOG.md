@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.24.0-beta.1 · Túnels sota les muntanyes
+
+- On la carretera travessa una carena amb prou roca al damunt, conserva la rasant i passa per sota d’una volta amb dues boques obertes. La geometria és comuna al visor, a l’STL i al 3MF.
+- A Tauler i territori pots activar o desactivar els túnels. Les composicions anteriors mantenen els desmunts originals fins que actualitzis el relleu.
+
 ## 0.23.0-beta.1 · Mides i filaments per peça
 
 - A Nou tauler pots triar entre 4 i 24 files i columnes, fins a 240 peces, i veure l’espai que ocuparà la maqueta. També pots redimensionar un tauler existent.

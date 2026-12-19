@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.23
+## Què es pot combinar a la beta 0.24
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,13 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Túnels de carretera · v24
+
+- El detector compara la rasant amb el relleu previ al desmunt. Busca almenys 3 mm de traçat continu amb 2,35 mm de fondària a l’eix i un màxim de 3,15 mm o més. Manté la carretera i deixa com a mínim 0,9 mm de coberta vertical sobre la volta.
+- La volta s’uneix als dos costats de la carretera amb una banda de triangles a cada costat. Es retiren les cares de contacte del sòlid i de la pell de roca. La boca i el paviment comparteixen geometria al visor, a l’STL i al 3MF.
+- A l’illa regional de 5 cm, F4, F5, E6 i F6 tenen túnels. Les proves segueixen l’eix de boca a boca i comparen el volum monocolor amb la suma dels volums multicolor. Les vores es comparen amb les de la v23.
+- Queda pendent la prova física. Els túnels no creuen les juntes de les peces. Les bifurcacions i els revolts que no deixen espai suficient per a la volta poden quedar a cel obert.
 
 ## Mida del tauler i paleta per peça · v23
 

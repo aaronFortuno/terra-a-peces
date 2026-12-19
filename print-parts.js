@@ -48,10 +48,11 @@ export function* printParts(area,profile=defaults()){
   partition(g,labels,xyz,polygon);
   // Cosim el pont a la superfície del filament de les vies pels mateixos
   // índexs de contacte de l’STL. La cara inferior del recobriment no canvia.
-  if(g.deck.faces.length){
-    const {lookup,vertices,faces}=parts[separate?5:assignments[5]],start=vertices.length/3;
-    vertices.push(...g.deck.vertices);
-    for(const i of g.deck.faces)faces.push(i<count?lookup.get(i):start+i-count);
+  for(const [type,patch] of [[5,g.deck],[3,g.vault]]){
+    if(!patch?.faces.length)continue;
+    const {lookup,vertices,faces}=parts[separate?type:assignments[type]],start=vertices.length/3;
+    vertices.push(...patch.vertices);
+    for(const i of patch.faces)faces.push(i<count?lookup.get(i):start+i-count);
   }
   while(parts.length){
     const p=parts.shift();

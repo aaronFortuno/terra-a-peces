@@ -7,10 +7,10 @@ import {sides} from './sizes.js';
 export function resizeLandscape(source,nx,ny,side){
   if(source.version<17||!sides.includes(side))throw Error('Actualitza el relleu abans de canviar la mida.');
   const b=structuredClone(source);
-  b.side=side;b.version=23;
-  for(const t of b.tiles)t.revision=23;
+  b.side=side;b.version=24;b.tunnels??=true;
+  for(const t of b.tiles)t.revision=24;
   if(nx===b.nx&&ny===b.ny){solve(b);return b}
-  const generated=landscape('random',nx,ny,b.seed,b.style,23,b.scale,side);
+  const generated=landscape('random',nx,ny,b.seed,b.style,24,b.scale,side);
   const exits=Object.values(b.exits).map(e=>e.side);
   const dx=exits.includes('est')?nx-b.nx:0,dy=exits.includes('sud')?ny-b.ny:0;
   const target=i=>{

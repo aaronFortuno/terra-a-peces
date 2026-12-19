@@ -30,11 +30,12 @@ export function readPrint(value){
 export function namesFor({colors,assignments}){
   return colors.map((_,i)=>categories.filter((name,j)=>assignments[j]===i).join(', ')||'Filament '+(i+1));
 }
-export function typesFor({labels,built,canopy,deck}){
-  const types=new Uint8Array(labels.length+deck.vertices.length/3);
+export function typesFor({labels,built,canopy,deck,vault}){
+  const types=new Uint8Array(labels.length+deck.vertices.length/3+(vault?vault.vertices.length/3:0));
   for(let i=0;i<labels.length;i++)
     types[i]=built[i]===1?5:built[i]===2?6:canopy[i]?4:labels[i];
   types.fill(5,labels.length);
+  if(vault)types.fill(3,labels.length+deck.vertices.length/3);
   return types;
 }
 export function printProfile(board){

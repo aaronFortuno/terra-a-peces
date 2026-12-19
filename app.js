@@ -154,7 +154,7 @@ function tileObject(tile,index){
   wallGeo.setAttribute('position',new T.BufferAttribute(walls,3));wallGeo.computeVertexNormals();
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
-  const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
+  const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -415,12 +415,15 @@ function choose(i){
       const count=data.routes.filter((_,index)=>isMain(index)).length;
       const label=preset==='random'?landscapes[sceneType(data)]+' · '+data.seed+' · ':'';
       const bridges=group.children.reduce((sum,g)=>sum+g.userData.bridges.length,0);
+      const tunnels=group.children.reduce((sum,g)=>sum+g.userData.tunnels.length,0);
       $('seedInfo').textContent=label+count+(count===1?' conca':' conques')+
-        (bridges?' · '+bridges+(bridges===1?' pont':' ponts'):'');
+        (bridges?' · '+bridges+(bridges===1?' pont':' ponts'):'')+
+        (tunnels?' · '+tunnels+(tunnels===1?' túnel':' túnels'):'');
       $('seedInfo').hidden=false;
       if(pool&&!segments.length)$('note').textContent+=' · Estany tancat. Inicia un riu aquí per donar-li sortida.';
       else if(!segments.length)$('note').textContent=coast(i,data)?'Peça d’aigua. Hi pots fer desembocar un riu si connecta amb el mar.':'Canvia la variant per modelar el relleu.';
       for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
+      for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
       if(t.hydro.forms.includes('delta'))$('note').textContent+=' · Tria un delta per dividir el curs o un estuari per eixamplar-lo.';
       if(t.zone){
@@ -631,7 +634,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=23;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=24;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -654,6 +657,8 @@ function syncTools(){
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+fmt(span*data.nx)+' × '+fmt(span*data.ny)+' km · Altures i símbols exagerats';
     if(data.version>=9)$('extent').textContent+=' · '+landscapesByScale[data.scale].description;
     $('bridges').checked=data.bridges??data.version>=8;
+    $('tunnels').parentElement.hidden=data.version<24;
+    $('tunnels').checked=!!data.tunnels;
     $('localOptions').hidden=data.version<12||data.scale!=='local';
     if(data.details)for(const key of ['streams','farms','paths'])$(key).checked=data.details[key];
     if(data.version>=12)$('extent').textContent+=' Vies de '+profileFor(t).road.toLocaleString('ca')+' mm.';
@@ -682,15 +687,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=23;b.side??=50;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=23;
+      b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=24;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=23;b.side??=50;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=23;
+  b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=24;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -782,14 +787,15 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=23;b.side??=50;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=23;
+    b.version=24;b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=24;
   }
   b.scale=$('scale').value;
 });
 for(const key of ['streams','farms','paths'])$(key).onchange=()=>editPlaces(b=>{
   b.details[key]=$(key).checked;
 });
+$('tunnels').onchange=()=>editPlaces(b=>{b.tunnels=$('tunnels').checked});
 $('bridges').onchange=()=>editPlaces(b=>{
   if(b.version>=9){b.bridges=$('bridges').checked;return}
   b.version=$('bridges').checked?8:7;
@@ -1178,7 +1184,7 @@ $('randomForm').onsubmit=e=>{
       if(side!==sideOf(data))applyBasin(resizeLandscape(data,x,y,side),active);
       return;
     }
-    const next=resizing?resizeLandscape(data,x,y,side):landscape('random',x,y,$('seed').valueAsNumber,$('style').value,23,$('newScale').value,side);
+    const next=resizing?resizeLandscape(data,x,y,side):landscape('random',x,y,$('seed').valueAsNumber,$('style').value,24,$('newScale').value,side);
     if(!resizing&&!$('newModular').checked){next.modular=false;solve(next)}
     if(resizing&&tab==='personal'){
       if((x<data.nx||y<data.ny)&&!confirm('Es perdran les peces que quedin fora del tauler. Vols retallar-lo?'))return;

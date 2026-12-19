@@ -1,3 +1,5 @@
+import {Ray,Vector3} from 'three';
+import {surface} from './mesh.js';
 import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
@@ -1283,5 +1285,55 @@ assert.equal(config.match(/<model_instance>/g).length,4);
 assert.equal(config.match(/<plate>/g).length,1);
 assert.deepEqual(JSON.parse(strFromU8(zip['Metadata/project_settings.config'])).filament_colour,small.colors);
 assert.equal(strFromU8(zip['3D/3dmodel.model']).match(/<item objectid=/g).length,4);
+// El pas ha de ser transitable de fora a fora, incloses les dues boques.
+// Seguim la corba amb segments a 0,7 mm sobre el paviment de l'STL final.
+function verifyPassage(g,tunnel,positions,indices){
+  const step=tunnel.vertical?new Vector3(0,-.35,0):new Vector3(.35,0,0);
+  const path=tunnel.sections.map(({section,left,right,level})=>{
+    const v=new Vector3().fromArray(g.positions,3*section[left].k);
+    const w=new Vector3().fromArray(g.positions,3*section[right].k);
+    for(const p of section.slice(left,right+1))assert(p.roof-p.soffit>=.899);
+    assert(v.distanceTo(w)>=1.24);
+    const center=v.lerp(w,.5);center.z=level+.7;return center;
+  });
+  path.unshift(path[0].clone().sub(step));path.push(path.at(-1).clone().add(step));
+  const a=new Vector3(),b=new Vector3(),c=new Vector3(),hit=new Vector3();
+  const rays=path.slice(1).map((end,i)=>({
+    ray:new Ray(path[i],end.clone().sub(path[i]).normalize()),length:end.distanceTo(path[i])
+  }));
+  for(let i=0;i<indices.length;i+=3){
+    a.fromArray(positions,3*indices[i]);b.fromArray(positions,3*indices[i+1]);c.fromArray(positions,3*indices[i+2]);
+    for(const {ray,length} of rays){
+      if(ray.intersectTriangle(a,b,c,false,hit))assert(ray.origin.distanceTo(hit)>length,'Pas interromput');
+    }
+  }
+}
+const roadIsland=landscape('island');
+assert.equal(roadIsland.version,24);
+assert.deepEqual(deserialize(serialize(roadIsland)),roadIsland);
+const oldIsland=landscape('island',8,8,1,'mixed',23);
+assert.throws(()=>deserialize(serialize({...roadIsland,tunnels:'false'})));
+for(const i of [29,37,44,45]){
+  const t=roadIsland.tiles[i],g=geometry(t),prior=geometry(oldIsland.tiles[i]);
+  assert.equal(g.tunnels.length,1);
+  assert(!prior.vault);
+  assert.deepEqual(g.rim,prior.rim);
+  assert.deepEqual(g.bridges.map(b=>b.gap),prior.bridges.map(b=>b.gap));
+  const off={...t,tunnels:false};
+  assert.deepEqual(stl(off),stl(oldIsland.tiles[i]));
+  const {positions,indices}=surface(g);
+  verifyPassage(g,g.tunnels[0],positions,indices);
+  const mono=[...printParts(t,defaults(1))][0];
+  const parts=[...printParts(t,defaults(8))];
+  for(const p of parts)verifyPassage(g,g.tunnels[0],p.vertices,p.faces);
+  const volume=parts.map(checkPart).reduce((a,b)=>a+b,0);
+  assert(Math.abs(volume-checkPart(mono))<.015);
+  check(t);
+}
+for(const t of [region(roadIsland,36,2,2,true),region(roadIsland,29,1,3)]){
+  check(t);
+  for(const p of printParts(t,defaults(8)))checkPart(p);
+}
+assert(!geometry(roadIsland.tiles[17]).vault);
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

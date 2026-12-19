@@ -1,5 +1,6 @@
 import {crossings,approach,alignMouths,fitAbutments} from './bridges.js';
 import {localFeatures} from './details.js';
+import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
 
 // Distàncies horitzontals en km i símbols en mm d'impressió.
@@ -28,6 +29,7 @@ export function syncPlaces(b){
   for(const t of tiles){
     t.scale=scale;t.links=[];t.town=null;
     if(b.version>=9)t.bridges=b.bridges;
+    if(b.version>=24)t.tunnels=b.tunnels;
     if(b.version>=12)t.details=b.details;
   }
   for(const [key,kind] of Object.entries(towns)){
@@ -303,7 +305,7 @@ function houses(t,n,z,wet,mask,hub,profile){
 }
 
 export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
-  const built=new Uint8Array(water.length),counts=[],bridges=[],features=[];
+  const built=new Uint8Array(water.length),counts=[],bridges=[],tunnels=[],features=[];
   const local=tiles[0].revision>=12&&tiles[0].scale==='local';
   const verge=tiles[0].revision>=11&&(local||tiles.some(t=>t.links?.length||t.revision>=13&&t.town))?
     {distance:new Float32Array(water.length).fill(Infinity),height:new Float32Array(water.length)}:null;
@@ -323,15 +325,18 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=profileFor(t),ports=t.links.map(d=>port(d,n,t,z,wet));
     const hub=ports.length||t.town?junction(n,z,wet,ports,t):null;
-    if(ports.length)for(const plan of roads(t,n,z,wet,mask,ports,hub,profile,verge,at)){
+    const native=t.tunnels&&ports.length&&n>=60?z.slice():null;
+    const plans=ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at):[];
+    for(const plan of plans){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }
-    const primary=decorate&&t.revision>=13&&ports.length?mask.slice():null;
+    const primary=native||decorate&&t.revision>=13&&ports.length?mask.slice():null;
     counts[index]=!t.town?0:t.revision>=13?urban(t,n,z,wet,mask,hub,verge,at):houses(t,n,z,wet,mask,hub,profile);
     if(decorate){
       const {sample,...info}=localFeatures(t,n,z,wet,mask,verge,at,samples[index],primary);
       samples[index]=sample;features[index]=info;
     }
+    if(native)tunnels.push(...findTunnels(n,t.side,at,native,z,wet,mask,primary,plans));
     for(let k=0;k<z.length;k++){
       const a=at(k);
       if(mask[k]||positions[3*a+2]!==z[k]||wet[k]!==water[a])changes.push([a,z[k],mask[k],wet[k]]);
@@ -339,5 +344,5 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
   }
   for(const [a,z,m,w] of changes){positions[a*3+2]=z;built[a]=m;water[a]=w}
   fitAbutments(bridges,positions,verge);
-  return {built,counts,bridges,verge,features};
+  return {built,counts,bridges,tunnels,verge,features};
 }
