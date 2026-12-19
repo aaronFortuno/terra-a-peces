@@ -1320,7 +1320,8 @@ function verifyPassage(g,tunnel,positions,indices){
     }
   }
 }
-const roadIsland=landscape('island');
+// La ruta de la v31 passava per quatre túnels. Es conserva per reimprimir.
+const roadIsland=landscape('island',8,8,1,'mixed',31);
 assert.equal(roadIsland.version,31);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
@@ -1357,7 +1358,7 @@ for(const t of [region(roadIsland,36,2,2,true),region(roadIsland,29,1,3)]){
   for(const p of printParts(t,defaults(8)))checkPart(p);
 }
 assert(!geometry(roadIsland.tiles[17]).vault);
-const palette25=printProfile(roadIsland);
+const palette25={...printProfile(roadIsland),preserve:false};
 const school25=planAMS(roadIsland,1,1,false,palette25);
 assert(school25.conflicts.length>0&&school25.conflicts.every(x=>x.required>4&&x.merged.length));
 assert(school25.lots.every(l=>l.colors.length<=4));
@@ -1666,6 +1667,73 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   const custom={...b,print:{...defaults(8),auto:true,sand:false,protect:[0,1]}};
   assert.deepEqual(deserialize(serialize(custom)),custom);
   assert.throws(()=>deserialize(serialize({...b,print:{...custom.print,sand:'false'}})));
+}
+// v32. La mateixa serralada amb un afluent i una carretera sobre els cims.
+{
+  function alpineNetwork(v){
+    const b=terraceExample(v);
+    b.roads=[[2,10],[10,11],[11,19],[18,19],[18,26],[25,26],[25,33],[33,41],[41,42]];
+    b.routes.push([16,17,25,26,34]);
+    solve(b);
+    return b;
+  }
+  const b=alpineNetwork(32),old=alpineNetwork(31);
+  const geos=b.tiles.map(t=>geometry(t)),counts=geos.map(coverage);
+  checkNetwork(b);drainage(b,false);
+  const bridge=geos[25].bridges;
+  assert.equal(bridge.length,1);
+  assert(!bridge[0].vertical&&bridge[0].gap>=.99);
+  assert(geos[25].tunnels.length);
+  for(const [i,t] of b.tiles.entries())for(const tunnel of geos[i].tunnels){
+    const {positions,indices}=surface(geos[i]);
+    verifyPassage(geos[i],tunnel,positions,indices);
+  }
+  assert.deepEqual(b.zones.map(z=>b.tiles[z.cells[0]].lake.level),[19,16,11.25]);
+  for(const [i,t] of b.tiles.entries()){
+    const g=geos[i];
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(geos[j]){
+      assert(fits(g.rim,geos[j].rim,0,d)&&fits(geos[j].rim,g.rim,0,(d+2)%4));
+    }
+    const before=geometry(old.tiles[i]);
+    assert.deepEqual(g.rim,before.rim);
+    if(!t.links.length&&!t.hydro.segments.length&&!t.summit)continue;
+    if([11,17,25,33,42].includes(i))assert(g.positions.some((z,k)=>k%3===2&&Math.abs(z-before.positions[k])>2));
+    check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  assert.notDeepEqual(reaches(b.tiles[17])[0].pieces,reaches(old.tiles[17])[0].pieces);
+  assert.notDeepEqual(geos[10].built,geometry(old.tiles[10]).built);
+  const colors=printProfile(b);
+  for(const [w,h] of [[1,1],[2,2]]){
+    const plan=planAMS(b,w,h,false,colors,counts);
+    assert(plan.conflicts.length&&plan.preserve);
+    assert(plan.conflicts.every(x=>x.required>4&&!x.merged.length));
+    for(const lot of plan.lots)for(const item of lot.items){
+      assert(item.required<=4?lot.colors.length<=4:lot.colors.length===item.required);
+      assert.equal(item.selected.length,item.required);
+      for(const t of item.area.tiles)counts[t.r*b.nx+t.c].count.forEach((n,i)=>{
+        if(n)assert.equal(lot.colors[item.local[i]],colors.colors[colors.assignments[i]]);
+      });
+    }
+    const limited=planAMS(b,w,h,false,{...colors,preserve:false},counts);
+    assert(limited.lots.every(l=>l.colors.length<=4));
+    assert(limited.conflicts.every(x=>x.merged.length));
+  }
+  const profile={...defaults(8),auto:true,preserve:false};
+  assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
+  assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));
+  const current=landscape('island');
+  assert.equal(current.version,32);
+  drainage(current,false);checkNetwork(current);
+  for(const t of current.tiles.filter(t=>t.links.length)){
+    const g=geometry(t);
+    for(const tunnel of g.tunnels){
+      const {positions,indices}=surface(g);
+      verifyPassage(g,tunnel,positions,indices);
+    }
+    check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

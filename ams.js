@@ -23,7 +23,7 @@ export function coverage(g){
 
 // Una base de roca, aigua o prat pot estalviar un canvi de filament.
 // Les categories protegides només reserven bobina quan hi són presents.
-export function choosePalette(count,profile,protect=profile.protect??[1,5,7],sand=false){
+export function choosePalette(count,profile,protect=profile.protect??[1,5,7],sand=false,preserve=false){
   const {colors,assignments}=profile;
   const slots=assignments.map(s=>colors.findIndex(c=>c.toUpperCase()===colors[s].toUpperCase()));
   const weights=[.7,1,1,1,1.3,1.45,1.8,1];
@@ -42,7 +42,7 @@ export function choosePalette(count,profile,protect=profile.protect??[1,5,7],san
     if(count[2]&&count[3]&&count[4]&&slots[2]!==slots[4])
       score.set(slots[3],score.get(slots[3])+count[3]);
   }
-  const selected=[...score.keys()].sort((a,b)=>score.get(b)-score.get(a)||a-b).slice(0,4);
+  const selected=[...score.keys()].sort((a,b)=>score.get(b)-score.get(a)||a-b).slice(0,preserve?8:4);
   const closest=[[3,2,4,6,5],[1],[4,0,3],[0,2,4],[2,3,0],[7,0,6,3],[0,5,3],[7]];
   const dominant=count.map((_,i)=>i).filter(i=>selected.includes(slots[i])).sort((a,b)=>count[b]-count[a])[0];
   const mapped=slots.map((slot,i)=>{
@@ -86,6 +86,9 @@ function compactPlates(lots,capacity){
 export function planAMS(board,cols,rows,groove,profile,counts){
   const limit=perPlate(board),side=sideOf(board);
   if(cols>limit||rows>limit)throw Error('El bloc no cap en una placa de 256 mm.');
+  // En mode fidel, una peça de cinc colors té un lot propi. No arrosseguem
+  // cap peça de quatre filaments cap a una placa que en demani més.
+  const preserve=profile.preserve??(board.version>=32);
   const items=regions(board,cols,rows,groove).map(area=>{
     const total=Array(8).fill(0);
     let beach=false;
@@ -96,12 +99,14 @@ export function planAMS(board,cols,rows,groove,profile,counts){
     }
     const label=t=>String.fromCharCode(65+t.c)+(t.r+1);
     const name=label(area.tiles[0])+(area.tiles.length>1?'-'+label(area.tiles.at(-1)):'');
-    return {area,name,beach,...choosePalette(total,profile,protectedTypes(board,profile),beach&&keepSand(board,profile))};
+    return {area,name,beach,...choosePalette(total,profile,protectedTypes(board,profile),beach&&keepSand(board,profile),preserve)};
   });
   let lots=[];
   const tileColors=[];
   for(const item of items.sort((a,b)=>b.selected.length-a.selected.length)){
-    const fits=lots.filter(l=>new Set([...l.slots,...item.selected]).size<=4);
+    const fits=lots.filter(l=>l.slots.size<=4&&item.selected.length<=4
+      ?new Set([...l.slots,...item.selected]).size<=4
+      :l.slots.size===item.selected.length&&item.selected.every(s=>l.slots.has(s)));
     const rank=l=>item.selected.filter(s=>l.slots.has(s)).length;
     let lot=fits.sort((a,b)=>rank(b)-rank(a))[0];
     if(!lot){lot={slots:new Set(),items:[]};lots.push(lot)}
@@ -109,7 +114,8 @@ export function planAMS(board,cols,rows,groove,profile,counts){
     for(const t of item.area.tiles)tileColors[t.r*board.nx+t.c]=item;
   }
   const across=Math.floor(limit/cols),down=Math.floor(limit/rows),capacity=across*down;
-  if(keepSand(board,profile))lots=compactPlates(lots,capacity);
+  if(keepSand(board,profile))lots=lots.filter(l=>l.slots.size>4)
+    .concat(compactPlates(lots.filter(l=>l.slots.size<=4),capacity));
   for(const lot of lots){
     const slots=[...lot.slots].sort((a,b)=>a-b);
     lot.colors=slots.map(s=>profile.colors[s]);
@@ -127,5 +133,5 @@ export function planAMS(board,cols,rows,groove,profile,counts){
       });
     });
   }
-  return {lots,tileColors,conflicts:items.filter(i=>i.merged.length),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
+  return {lots,tileColors,preserve,conflicts:items.filter(i=>i.required>4),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
 }

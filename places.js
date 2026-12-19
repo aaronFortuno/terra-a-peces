@@ -80,16 +80,50 @@ function port(d,n,t,z,wet){
   return point;
 }
 
+function oblique(t){
+  return t.revision>=32&&t.rim&&!t.town&&t.links.length===2&&(t.links[0]+t.links[1])%2;
+}
+// A la vora compartida, si la via ha de canviar de riba, situem
+// el revolt després del pont. Així deixem rectes els dos estreps.
+function crossingArm(t){
+  if(!oblique(t)||t.hydro.segments.length!==1)return -1;
+  return t.links.findIndex((d,i)=>t.rim.edges[d].river!==null&&
+    t.rim.edges[(t.links[1-i]+2)%4].river!==null);
+}
 function junction(n,z,wet,ports,t){
   // Entre dos costats consecutius es pot retallar el revolt en diagonal.
   // Conservem els dos ports i la zona de cerca dels passos sobre l'aigua.
   const shortcut=t.revision>=13&&ports.length===2&&!t.hydro.segments.length&&!t.town;
-  const aim=shortcut?ports[0].map((v,i)=>(v+ports[1][i])/2):[n/2,n/2];
+  const diagonal=oblique(t);
+  const shared=crossingArm(t);
+  const aim=shortcut||diagonal?ports[0].map((v,i)=>(v+ports[1][i])/2):[n/2,n/2];
+  if(diagonal){
+    const shift=.042*n*Math.sin(t.variant*2.7+t.seed%73);
+    for(let i=0;i<2;i++)aim[i]+=Math.sign(n/2-aim[i])*shift;
+  }
+  if(shared>=0){
+    const [dx,dy]=vectors[t.links[shared]];
+    aim[0]=ports[shared][0]-.44*n*dx;
+    aim[1]=ports[shared][1]-.44*n*dy;
+  }
   let score=Infinity,best;
-  for(let y=Math.ceil(n*.26);y<=n*.74;y+=Math.max(1,Math.round(n/20)))
-    for(let x=Math.ceil(n*.26);x<=n*.74;x+=Math.max(1,Math.round(n/20))){
+  const inset=diagonal?.13:.26;
+  for(let y=Math.ceil(n*inset);y<=n*(1-inset);y+=Math.max(1,Math.round(n/20)))
+    for(let x=Math.ceil(n*inset);x<=n*(1-inset);x+=Math.max(1,Math.round(n/20))){
       const k=y*(n+1)+x,h=z[k],r=Math.round(n*.065);
-      let cost=Math.hypot(x/n-aim[0]/n,y/n-aim[1]/n)*5+(wet[k]?100:0);
+      let cost=Math.hypot(x/n-aim[0]/n,y/n-aim[1]/n)*(diagonal?27:5)+(wet[k]?100:0);
+      // Quan la carretera i el riu comparteixen costat, la boca de la
+      // via queda a un quart. Evitem recular per arribar a un nus central.
+      if(diagonal){
+        for(let i=0;i<2;i++){
+          const [dx,dy]=vectors[t.links[i]];
+          const advance=dx*(ports[i][0]-x)+dy*(ports[i][1]-y);
+          if(advance<n*.11)cost+=100;
+          const across=dy*(ports[i][0]-x)+dx*(ports[i][1]-y);
+          const target=dy*(ports[i][0]-ports[1-i][0])+dx*(ports[i][1]-ports[1-i][1]);
+          if(across*target<0)cost+=30;
+        }
+      }
       for(const p of [k-r,k+r,k-r*(n+1),k+r*(n+1)])cost+=wet[p]?3:.18*Math.abs(h-z[p]);
       for(const [a,b,c] of ports)cost+=.22*Math.abs(h-c)+Math.hypot(x-a,y-b)/n;
       // Si hi ha diverses rasants possibles, preferim un pas curt i franc
@@ -117,6 +151,12 @@ function junction(n,z,wet,ports,t){
       }
       if(cost<score){score=cost;best=[x,y,h]}
     }
+  if(shared>=0){
+    const [a,b]=ports;
+    const r=Math.hypot(a[0]-best[0],a[1]-best[1]);
+    const s=Math.hypot(b[0]-best[0],b[1]-best[1]);
+    best[2]=mix(a[2],b[2],r/(r+s));
+  }
   return best;
 }
 
@@ -126,11 +166,19 @@ function arm(t,n,p,port,hub){
   const [x,y]=port,[u,v]=hub,[dx,dy]=vectors[t.links[p]];
   const bend=t.links.length===2&&(t.links[0]+t.links[1])%2;
   const [bx,by]=bend?vectors[t.links[1-p]]:[0,0];
-  const reach=Math.min(n*.24,Math.hypot(x-u,y-v)*.43);
-  const tangent=bend?n*.115:reach;
+  const diagonal=oblique(t);
+  const reach=Math.min(n*(diagonal?.083:.24),Math.hypot(x-u,y-v)*.43);
+  const tangent=diagonal?Math.min(n*.086,Math.hypot(x-u,y-v)*.27):bend?n*.115:reach;
+  // Amb un pas compartit la corda pot ser més llarga en un dels eixos.
+  // El punt de control no ha de passar a l’altra banda del port.
+  const shared=crossingArm(t);
+  const straight=shared===p?1:-1;
+  const [sx,sy]=shared<0?[0,0]:vectors[t.links[shared]];
+  const tx=shared>=0?straight*sx*n*.12:(dx-bx)*(diagonal?Math.min(tangent,Math.abs(x-u)*.55):tangent);
+  const ty=shared>=0?straight*sy*n*.12:(dy-by)*(diagonal?Math.min(tangent,Math.abs(y-v)*.55):tangent);
   const point=(a,b,c,d,q)=>a*(1-q)**3+3*b*q*(1-q)**2+3*c*q*q*(1-q)+d*q**3;
-  return q=>[point(x,x-dx*reach,u+(dx-bx)*tangent,u,q),
-             point(y,y-dy*reach,v+(dy-by)*tangent,v,q)];
+  return q=>[point(x,x-dx*reach,u+tx,u,q),
+             point(y,y-dy*reach,v+ty,v,q)];
 }
 
 // Corredor de rasant suau, amb cota compartida al nus i als extrems.

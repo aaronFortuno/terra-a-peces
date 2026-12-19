@@ -66,7 +66,68 @@ function shade(z){
 }
 let data,active,spread=false,mono=false,solo=null,preset,large,frame=0;
 let matching=false,trial=null,matches=[];
-const draw=()=>renderer.render(scene,camera);
+// Els avisos pertanyen al visor i segueixen el centre del bloc quan
+// es mou la càmera. No afegeixen cap triangle ni cap color al 3MF.
+const alerts=$('tileAlerts'),showAlerts=$('showAlerts');
+let pins=[];
+function projectAlerts(){
+  if(!pins.length||alerts.hidden)return;
+  const w=stage.clientWidth,h=stage.clientHeight;
+  const pos=new T.Vector3(),first=new T.Vector3();
+  for(const {node,a,b} of pins){
+    const from=group.children[a],to=group.children[b];
+    if(!from||!to){node.hidden=true;continue}
+    const middle=obj=>{
+      const {positions,nx}=obj.userData;
+      return positions[3*(Math.floor(nx/2)*(nx+2))+2];
+    };
+    pos.copy(from.position).lerp(to.position,.5);
+    const half=sideOf(data)/2;
+    pos.add(first.set(half,half,(middle(from)+middle(to))/2));
+    first.copy(pos).addScaledVector(cameraRight,half).project(camera);
+    pos.project(camera);
+    node.hidden=Math.abs(pos.x)>1||Math.abs(pos.y)>1||Math.abs(pos.z)>1;
+    if(node.hidden)continue;
+    const width=Math.abs(first.x-pos.x)*w;
+    node.classList.toggle('compact',width<46);
+    node.style.transform='translate('+((pos.x+1)*w/2)+'px,'+((1-pos.y)*h/2)+'px) translate(-50%,-50%)';
+  }
+}
+const cameraRight=new T.Vector3();
+function markColors(plan){
+  const conflicts=ink&&!mono&&!solo&&!trial&&!draft&&!zoning&&!painting&&!roadEdit&&!matching?plan?.conflicts:[];
+  showAlerts.hidden=!conflicts?.length;
+  alerts.hidden=showAlerts.hidden||showAlerts.getAttribute('aria-pressed')==='false';
+  pins=[];
+  if(showAlerts.hidden){alerts.replaceChildren();return}
+  showAlerts.textContent='⚠ '+conflicts.length+' · '+(alerts.hidden?'Mostra avisos':'Amaga avisos');
+  const index=t=>t.r*data.nx+t.c;
+  pins=conflicts.map(item=>{
+    const a=index(item.area.tiles[0]),b=index(item.area.tiles.at(-1));
+    const node=document.createElement('button');
+    node.className='colorPin';
+    node.classList.toggle('chosen',plan.tileColors[active]===item);
+    node.textContent=item.required;
+    node.title=item.name+' · '+item.required+' colors '+(plan.preserve?'per a 4 filaments':'reduïts a 4')+'. Revisa els materials';
+    node.setAttribute('aria-label',node.title);
+    node.onclick=()=>{
+      choose(a);$('materialsPanel').open=true;
+      $('conflictSelect').focus({preventScroll:true});
+      $('colorNotice').scrollIntoView({block:'nearest'});
+    };
+    return {node,a,b};
+  });
+  alerts.replaceChildren(...pins.map(p=>p.node));
+}
+showAlerts.onclick=()=>{
+  showAlerts.setAttribute('aria-pressed',String(alerts.hidden));
+  markColors(currentPlan());draw();
+};
+const draw=()=>{
+  renderer.render(scene,camera);
+  cameraRight.setFromMatrixColumn(camera.matrixWorld,0);
+  projectAlerts();
+};
 function fit(reset=false){
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
   renderer.setSize(w,h);
@@ -203,6 +264,7 @@ function appearance(){
     g.children[2].visible=!plain&&(spread||!!draft||!!marked);
     g.children[2].material=marked?ringMaterial:lineMaterial;
   });
+  markColors(plan);
   group.visible=!solo;floor.visible=!solo;
   $('legend').hidden=!!plain;
   $('mono').setAttribute('aria-pressed',String(!!plain));
@@ -665,7 +727,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=31;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=32;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -718,15 +780,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=31;
+      b.version=32;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=32;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=31;
+  b.version=32;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=32;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -818,8 +880,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=31;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=31;
+    b.version=32;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=32;
   }
   b.scale=$('scale').value;
 });
@@ -1124,7 +1186,7 @@ $('reviewColors').onclick=()=>{
   $('conflictSelect').focus();
 };
 function syncPriorities(profile,plan,item){
-  $('priorityPanel').hidden=!plan;
+  $('priorityPanel').hidden=!plan||plan.preserve;
   const conflicts=plan?.conflicts??[],count=conflicts.length;
   $('colorBadge').hidden=$('colorNotice').hidden=$('reviewColors').hidden=!count;
   if(!plan)return;
@@ -1145,8 +1207,12 @@ function syncPriorities(profile,plan,item){
   const firstIndex=x=>x.area.tiles[0].r*data.nx+x.area.tiles[0].c;
   const select=$('conflictSelect');
   select.replaceChildren(new Option('Tria una peça per revisar…',''),
-    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+' colors → 4',firstIndex(x))));
-  select.value=item.merged.length?firstIndex(item):'';
+    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+(plan.preserve?' colors':' colors → 4'),firstIndex(x))));
+  select.value=item.required>4?firstIndex(item):'';
+  if(plan.preserve){
+    $('mergeInfo').textContent=item.required>4?item.name+' necessita '+item.required+' filaments. Es conservaran tots al 3MF.':'';
+    return;
+  }
   $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
 }
 function syncMaterials(){
@@ -1154,15 +1220,16 @@ function syncMaterials(){
   const plan=currentPlan(),item=plan?.tileColors[active],prefix=plan?'C':'F';
   syncPriorities(profile,plan,item);
   const names=namesFor(profile);
-  $('filamentCount').value=profile.auto?'auto':count;
+  $('filamentCount').value=profile.auto?(plan.preserve?'exact':'auto'):count;
   $('autoInfo').hidden=$('colorHint').hidden=!plan;
   if(plan){
+    $('colorHint').textContent=plan.preserve?'Els avisos indiquen quants colors necessita cada peça o bloc que supera els 4 filaments. El 3MF conserva els colors del visor.':'Cada peça o bloc es limita a 4 filaments. Els colors poden canviar a les juntes.';
     $('autoInfo').textContent=item.name+' · '+item.selected.map(s=>prefix+(s+1)).join(', ')+'. Base amb '+prefix+(item.base+1)+'.';
     $('autoInfo').prepend(...item.selected.map(s=>{const dot=document.createElement('i');dot.style.background=colors[s];dot.title=names[s];return dot}));
   }
   $('assignmentPanel').hidden=count===1;
   $('assignmentPanel').querySelector('summary').textContent=plan?'Assigna els colors del tauler':'Assigna els filaments';
-  $('printHint').textContent=plan?'Fins a 4 filaments per peça o bloc i per placa. '+(plan.lots.length>1?'El ZIP inclou un 3MF per combinació i la guia de filaments.':'Un sol 3MF.')+' Plaques de 256 × 256 mm.':count+(count===1?' filament':' filaments')+' · plaques de 256 × 256 mm.'+(count>1?' Revisa l’espai de purga al laminador.':'');
+  $('printHint').textContent=plan?(plan.preserve&&plan.conflicts.length?'Hi ha plaques de més de 4 filaments. ':'Fins a 4 filaments per peça o bloc i per placa. ')+(plan.lots.length>1?'El ZIP inclou un 3MF per combinació i la guia de filaments.':'Un sol 3MF.')+' Plaques de 256 × 256 mm.':count+(count===1?' filament':' filaments')+' · plaques de 256 × 256 mm.'+(count>1?' Revisa l’espai de purga al laminador.':'');
   swatches.forEach(({label,input,row,select,chip},i)=>{
     label.hidden=i>=count;
     if(i<count){
@@ -1177,8 +1244,10 @@ function syncMaterials(){
 }
 $('filamentCount').onchange=()=>{
   const prior=settings(data);
-  if($('filamentCount').value==='auto'){
-    const profile=automatic(data.colors);
+  if(['auto','exact'].includes($('filamentCount').value)){
+    const preserve=$('filamentCount').value==='exact';
+    if(prior.auto)return assignPrint({...prior,preserve});
+    const profile={...automatic(data.colors),preserve};
     prior.colors.forEach((c,i)=>profile.colors[i]=c);
     return assignPrint(profile);
   }
@@ -1229,7 +1298,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,31,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,32,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];
@@ -1372,6 +1441,11 @@ function batchInfo(){
 }
 $('threeMF').onclick=async()=>{
   if(exporting||draft)return;
+  const plan=currentPlan();
+  if(plan?.preserve&&plan.conflicts.length){
+    const max=Math.max(...plan.lots.map(l=>l.colors.length));
+    if(!confirm('Algunes plaques necessiten fins a '+max+' filaments. Vols exportar-les amb tots els colors? Si disposes de quatre bobines, cancel·la i revisa Materials i vegetació.'))return;
+  }
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   exporting=btn.disabled=$('all').disabled=true;

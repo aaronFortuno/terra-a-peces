@@ -55,7 +55,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=31,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=32,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -116,7 +116,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=31){
+export function glacialExample(version=32){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -130,7 +130,7 @@ export function glacialExample(version=31){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=31){
+export function terraceExample(version=32){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -220,7 +220,7 @@ export function paint(board,i,level,summit=null){
 // Les arestes apunten cap als vèrtexs alts del massís. El soroll es
 // calcula al llarg de la carena i les cotes d'encaix no es desplacen.
 function summitProfile(t){
-  if(t.revision<31||!t.rim||t.zone||t.hydro.segments.length||t.links.length||
+  if(t.revision<31||!t.rim||t.zone||t.revision===31&&(t.hydro.segments.length||t.links.length)||
      (t.summit!=='peak'&&t.summit!=='ridge'))return null;
   const seed=t.variant+17*t.c+3*t.r+t.seed%37;
   const peak=t.summit==='peak',near=t.hydro.near;
@@ -231,6 +231,19 @@ function summitProfile(t){
   const c=Math.cos(angle),s=Math.sin(angle);
   const offset=.095*Math.cos(seed),nose=.145*Math.sin(3*seed);
   const fork=Math.cos(5*seed)>0?1:-1;
+  // Desplacem la divisòria cap al flanc lliure. La llera i la rasant
+  // es resolen després, cadascuna amb les cotes dels seus propis ports.
+  const modern=t.revision>=32;
+  let shift=0;
+  if(modern){
+    let pressure=0;
+    for(const [i,e] of t.rim.edges.entries()){
+      const projection=[-c,-s,c,s][i];
+      pressure+=projection*((e.road?.8:0)+(e.river!==null?1:0));
+    }
+    const occupied=t.hydro.segments.length||t.links.length;
+    shift=occupied?(Math.abs(pressure)<.2?fork*.145:-Math.sign(pressure)*.15):0;
+  }
   return (u,v,z)=>{
     const edge=Math.min(u,v,1-u,1-v);
     if(edge<=0)return z;
@@ -245,6 +258,27 @@ function summitProfile(t){
     // la neu cap a un coll, amb una alçada inferior a la del pic.
     const branch=11-24*Math.abs(along+.09)-41*Math.abs(across-fork*(along+.03)*.74);
     const rise=Math.max(crest,branch)+2.35*crags;
+    if(modern){
+      // Una talaia fora de centre i una segona aresta deixen una coma
+      // més baixa dins de la peça. El pes nul a la junta conserva els girs.
+      const cross=across-shift+.045*Math.sin(7*a+seed);
+      const rib=along+.065*noise(6*cross,seed);
+      const main=(peak?17.4-26*Math.abs(rib):13.2-23*rib*rib)+shoulder
+        -(peak?51:44)*Math.abs(cross);
+      const spur=12.3-20*Math.abs(rib+.13)-42*Math.abs(cross-fork*(rib+.025)*.83);
+      const saddle=12.2-34*Math.abs(rib-.235)-46*Math.abs(cross+fork*.065);
+      const height=Math.max(main,spur,saddle)+2.4*crags;
+      // Evitem una rasa paral·lela als encaixos alts. Als flancs,
+      // la neu s'endinsa d'acord amb el plec que ja porta el massís.
+      const hollow=2.8*smooth((Math.abs(cross)-.09)/.25);
+      const high=smooth((z-16)/7);
+      const rise=Math.max(-2.2,Math.min(17,height))-hollow-.24*(z-16);
+      const flank=1.6*noise(4*a+seed,4*b)+.65*crags;
+      const w=smooth(edge/(.18+.055*noise(3*a+seed,3*b)));
+      const taper=smooth(edge/.36);
+      const gain=Math.max(0,rise)+Math.min(0,rise)*taper*(1-.82*high);
+      return Math.max(sea+.5,z+w*(gain+flank));
+    }
     const weight=smooth(edge/.21);
     return z+weight*(Math.max(-2.8,Math.min(17,rise))-.3*(z-16));
   };

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.32.0-beta.1 · Travessar la serralada
+
+- Els cims i les carenes modulars guanyen esperons i vessants oblics, també a les peces amb rius o carreteres.
+- Les carreteres entre dos costats contigus poden travessar la peça en diagonal. Els rius també guanyen trams oblics sense moure les unions.
+- Els taulers nous conserven els colors dels materials al visor i al 3MF. Els avisos sobre la maqueta identifiquen quines peces o blocs superen els quatre filaments. Pots revisar-los o triar «Redueix a 4».
+
 ## 0.31.0-beta.1 · Sorra contínua i carenes obliqües
 
 - Les peces amb platja prioritzen el color de la sorra en mode automàtic de quatre filaments. Els colors protegits manualment tenen preferència.

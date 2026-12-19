@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.31
+## Què es pot combinar a la beta 0.32
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Cims travessats i continuïtat del color · v32
+
+El patró de prova és **Terrasses**, 8 × 8, llavor 42, escala regional, 50 mm. La còpia de prova afegeix una carretera C1–C2–D2–D3–C3–C4–B4–B5–B6–C6 i l’afluent A3–B3–B4–C4–C5. Es comproven les 112 unions en ambdós sentits, els blocs, els sòlids i el desguàs dels tres llacs, a 19, 16 i 11,25 mm. El traçat de les vies canvia a l’interior i pot modificar la quantitat de túnels.
+
+El visor assenyala els blocs o peces que superen quatre colors. Els projectes nous mantenen els colors i separen les combinacions de més de quatre bobines en lots propis. Els anteriors conserven l’assignació original. Pendent validar al laminador les plaques amb més de quatre filaments i comprovar els encaixos impresos.
 
 ## Continuïtat de la sorra i carenes obliqües · v31
 

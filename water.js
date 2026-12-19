@@ -215,6 +215,20 @@ export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null)
       }
       const lake=pond(t);
       const flat=t.revision>=18&&lake?min(.74,(1.28*lake[3]+.012)/hypot(a[0]-b[0],a[1]-b[1])):undefined;
+      // Entre costats adjacents el riu retalla el revolt. El tram curt
+      // normal a cada vora queda intacte per poder girar la peça.
+      if(t.revision>=32&&t.rim&&!approach&&!lake&&courses(t).length===1&&
+         !['meandre','llacada','desembocadura','estuari','delta'].includes(t.kind)&&
+         [a,b].every(([x,y])=>x===0||x===1||y===0||y===1)&&
+         (a[0]===0||a[0]===1)!==(b[0]===0||b[0]===1)){
+        const dx=b[0]-a[0],dy=b[1]-a[1],length=hypot(dx,dy);
+        const phase=t.variant+31*t.c+71*t.r+t.seed%311;
+        const arc=.078*hash(phase,15);
+        via=[.24,.5,.76].map(q=>{
+          const bend=Math.sin(Math.PI*q)*(arc+.027*Math.sin(2*Math.PI*q+phase))/length;
+          return [a[0]+q*dx-bend*dy,a[1]+q*dy+bend*dx];
+        });
+      }
       const path=pathBetween(a,b,via,t.kind,lake?.[2],true,flat);
       if(approach)path.grade=q=>mix(a[2],b[2],smooth(q/Math.max(.15,1-.42/path.length)));
       if(profile)path.phase=t.seed%173+31*t.c+71*t.r+t.variant;
@@ -344,8 +358,10 @@ export function channel(t,profile){
     if(t.kind==='desembocadura'&&base<=sea)return [sea,true];
     const span=profile?mix(.18,profile.valley*(1+.26*noise((u+t.c)*6,(v+t.r)*6)),smooth(margin/.17)):.18;
     const rim=z+min(.48,distance*6);
-    const ground=mix(z,max(rim,base),smooth(distance/span));
-    const value=mix(base,mix(ground,base,smooth((distance-span/2)/(span/2))),bank);
+    const alpine=t.revision>=32&&t.rim&&(t.summit==='peak'||t.summit==='ridge');
+    const slope=alpine?mix(span,max(span,.24),smooth(margin/.17)):span;
+    const ground=mix(z,max(rim,base),smooth(distance/slope));
+    const value=mix(base,mix(ground,base,smooth((distance-slope/2)/(slope/2))),bank);
     return value<=sea?[sea,true]:[value,false];
   };
 }

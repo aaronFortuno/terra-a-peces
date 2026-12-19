@@ -103,6 +103,15 @@ header{padding:12px 20px}
 main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 #work{height:100%;min-height:0;position:relative}
 #scene{min-height:0}
+#tileAlerts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+#scene .colorPin,#showAlerts{position:absolute;z-index:2;pointer-events:auto;color:#713400;background:#fff2c9;border:1px solid #995019;box-shadow:0 1px 4px #23180042;font:600 12px/1 system-ui}
+#scene .colorPin{top:0;left:0;padding:4px 6px;min-height:23px;border-radius:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.colorPin:not(.compact)::after{content:"/4";font-size:10px;font-weight:500}
+#scene .colorPin.compact{font-size:10px;padding:0;width:17px;min-height:17px;height:17px}
+#scene .colorPin:hover,#scene .colorPin.chosen,#showAlerts:hover{background:#904216;color:white;z-index:3}
+#showAlerts{bottom:8px;left:10px;padding:7px 10px;min-height:30px}
+#showAlerts[aria-pressed=false]{background:#fffef9;color:#653610}
+@media(max-width:760px){#showAlerts{bottom:3px;left:4px;font-size:11px;padding:5px 7px;min-height:24px}}
 #work section,.foot{padding:14px 18px;gap:8px}
 .tools{gap:4px}
 .tools button{min-height:35px;font-size:13px;padding:6px 9px}
@@ -325,7 +334,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div class="row between"><button type="button" id="cancel">Cancel·la</button><button id="generateSubmit" class="primary">Genera el tauler</button></div></form></dialog>
 <dialog id="loading" aria-labelledby="progressTitle"><h2 id="progressTitle">Preparant el tauler</h2><progress id="loadProgress"></progress><p id="loadCount" role="status"></p></dialog>
 <main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">Impressió 3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><span id="seedInfo"></span></section>
-<div id="scene" aria-label="Maqueta tridimensional"></div>
+<div id="scene" aria-label="Maqueta tridimensional"><div id="tileAlerts" hidden></div><button id="showAlerts" aria-pressed="true" hidden></button></div>
 <div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
 <aside aria-label="Configuració del tauler">
 <div class="selection"><span id="id" aria-label="Peça seleccionada">B1</span><h1 id="name">Badia</h1></div>
@@ -397,15 +406,15 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Materials i vegetació <span id="colorBadge" hidden></span></summary><div class="panel-content">
 <div class="field" id="finish">
   <div class="row between"><button class="quiet" id="resetColors">Restableix</button></div>
-  <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"><option value="auto">Auto · fins a 4</option></select></div>
-  <p id="colorHint" hidden>Tria fins a 8 colors per al tauler. Cada peça o bloc en farà servir 4 com a màxim.</p>
+  <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"><option value="exact">Conserva els colors</option><option value="auto">Redueix a 4</option></select></div>
+  <p id="colorHint" hidden></p>
   <p id="autoInfo" hidden></p>
   <div id="paints"></div>
   <div id="colorNotice" hidden>
     <strong id="conflictText"></strong>
     <select id="conflictSelect" aria-label="Peces amb més de quatre colors"></select>
     <p id="mergeInfo" aria-live="polite"></p>
-    <p>Pots compartir colors entre categories o triar quins cal protegir.</p>
+    <p>Per mantenir les unions, assigna el mateix color a dues categories a tot el tauler. També pots triar «Redueix a 4» per peça.</p>
   </div>
   <details id="priorityPanel"><summary>Colors protegits <span id="priorityCount"></span></summary>
     <p>Tria fins a quatre categories. Conservaran el color a totes les peces i només ocuparan una bobina on apareguin.</p>
@@ -420,7 +429,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.31</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.32</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>

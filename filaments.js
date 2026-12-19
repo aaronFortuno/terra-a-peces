@@ -27,10 +27,12 @@ export function readPrint(value){
      !assignments.every(i=>Number.isInteger(i)&&i>=0&&i<colors.length))
     throw Error('Assignació de filaments invàlida');
   if(value.auto!==undefined&&(value.auto!==true||colors.length!==8))throw Error('Paleta automàtica invàlida');
-  const {protect,sand}=value;
+  const {protect,sand,preserve}=value;
+  if(preserve!==undefined&&(!value.auto||typeof preserve!=='boolean'))throw Error('Política de colors invàlida');
   if(sand!==undefined&&(!value.auto||typeof sand!=='boolean'))throw Error('Prioritat de sorra invàlida');
   const auto={colors,assignments,auto:true};
   if(sand!==undefined)auto.sand=sand;
+  if(preserve!==undefined)auto.preserve=preserve;
   if(protect!==undefined){
     if(!value.auto||!Array.isArray(protect)||protect.length>4||new Set(protect).size!==protect.length||
        !protect.every(i=>Number.isInteger(i)&&i>=0&&i<categories.length))throw Error('Prioritats de color invàlides');
