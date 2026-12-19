@@ -240,7 +240,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div class="pair"><label>Columnes<input id="columns" type="number" min="4" max="12" value="8" required></label><label>Files<input id="rows" type="number" min="4" max="12" value="8" required></label></div>
 <p id="dimensions" role="status"></p>
 <label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
-<label><input id="newModular" type="checkbox" style="width:auto"> Peces modulars</label>
+<label><input id="newModular" type="checkbox" checked style="width:auto"> Peces modulars</label>
 <p>Amb la mateixa mida, paisatge i llavor pots repetir el tauler inicial.</p>
 <div class="row"><button type="button" id="cancel">Cancel·la</button><button class="primary">Genera el tauler</button></div></form></dialog>
 <main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true">Perspectiva</button><button id="top" aria-pressed="false">Des de dalt</button><button id="spread" aria-pressed="false">Separa les peces</button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">Impressió 3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><span id="seedInfo"></span></section>
@@ -260,6 +260,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 
 <div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="alpineExample" hidden>
+  <button id="openTerraces">Estanys en terrasses · 8 × 8</button>
+  <p>Baixa pels tres estanys de la serralada. A E3 hi trobaràs la cascada. A l’estany inferior, prova d’intercanviar E6 i E7.</p>
   <button id="openMassif">Prova la serralada modular · 8 × 8</button>
   <p>Segueix els dos afluents fins al llac de set peces. Prova d’intercanviar els braços de F5 i C7 amb mitja volta.</p>
 </div>
@@ -325,7 +327,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.20</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.21</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>

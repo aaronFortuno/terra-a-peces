@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.21.0-beta.1 · Estanys en terrasses
+
+- A «Alta muntanya», segueix la cascada i els tres estanys de la serralada de 8 × 8. També en pots crear a «Converteix una regió» marcant grups de peces separats per trams de riu.
+- Els taulers nous de paisatge comencen amb «Peces modulars» activat. Els taulers desats conserven els ajustos i la geometria originals.
+- Els boscos comparteixen el mateix perfil de color a les vores compatibles, fins i tot en girar les peces. Les capçades es mantenen a l’interior.
+
 ## 0.20.0-beta.1 · Llacs de forma lliure
 
 - A «Converteix una regió», tria «Llac de muntanya» i marca les peces una a una. Torna a tocar-les per retallar una riba o obre un llac per ampliar-lo.

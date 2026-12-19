@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.20
+## Què es pot combinar a la beta 0.21
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Estanys en terrasses i límits dels boscos · v21
+
+- Els nous taulers editables comencen en mode modular. Les vores del bosc segueixen un perfil reversible i la cota compartida. La llavor i la variant modulen l’interior.
+- Cada grup connectat es desa com un llac independent. El traçat de l’aigua determina l’ordre dels grups. La conversió requereix cotes decreixents i aprofita un tram apte per a la cascada quan és possible.
+- A la serralada de 8 × 8 es comproven les superfícies de 19, 16 i 11,25 mm, el salt d’E3, la sortida a 9 mm i els intercanvis amb gir a les tres escales. Queda pendent la prova física.
 
 ## Llacs de forma lliure · v20
 
@@ -171,7 +177,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 ## Properes famílies i proves
 
 1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
-2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua, volcà i estanys en terrasses. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
+2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua i volcà. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Comptabilitzar impressions parcials i diverses còpies d’una mateixa peça. Combinar lots en un sol muntatge, validar buits amb diverses veïnes i conservar disposicions lliures.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
 5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.

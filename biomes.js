@@ -60,12 +60,21 @@ function localCrowns(x,y,z,patch){
 }
 export function woodland(t,u,v,z){
   const margin=t.rim?Math.min(u,v,1-u,1-v):1;
-  const continuous=t.revision>=19&&t.rim&&t.hydro.near[4]>=2;
+  const modular=t.revision>=21&&t.rim;
+  const continuous=modular||t.revision>=19&&t.rim&&t.hydro.near[4]>=2;
   if(!margin&&!continuous)return 0;
   const x=t.c+u+t.seed%157,y=t.r+v+(t.seed>>>8)%127;
   const {frequency,spacing,height}=landscapesByScale[t.scale];
   const a=x*frequency,b=y*frequency;
-  const patch=noise(a*.57,b*.57)+.56*noise(b*1.43,a*1.43)+.28*noise(a*3,b*3);
+  let patch=noise(a*.57,b*.57)+.56*noise(b*1.43,a*1.43)+.28*noise(a*3,b*3);
+  if(modular&&margin<.29){
+    // Mateixa coberta als dos sentits del tall, independentment de la
+    // llavor, el gir o l'escala. El soroll global torna a l'interior.
+    const along=Math.max(Math.min(u,1-u),Math.min(v,1-v));
+    const border=-.02-.23*Math.cos(2*Math.PI*along);
+    const reach=.20+.09*noise(6*x,6*y);
+    patch=border+(patch-border)*smooth(margin/reach);
+  }
   // El color del bosc pot travessar la junta, el volum de les capçades no.
   const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-z)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038));
   if(density<.13)return 0;

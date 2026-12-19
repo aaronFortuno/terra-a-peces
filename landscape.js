@@ -8,6 +8,7 @@ import {landform} from './biomes.js';
 import {zoneHeight,convertZone,selectionBox} from './zones.js';
 import {lakeSurface} from './lake.js';
 import {modularGround} from './modular.js';
+import {terraces} from './terraces.js';
 import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
@@ -49,7 +50,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=20,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=21,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -60,7 +61,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=9)board.bridges=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=13)board.zones=[];
-  if(version>=14)board.modular=false;
+  if(version>=14)board.modular=version>=21;
   if(version>=15)board.engrave=true;
   const kinds={};
   if(preset==='island'){
@@ -103,7 +104,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=20){
+export function glacialExample(version=21){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -113,6 +114,17 @@ export function glacialExample(version=20){
   solve(b);
   if(version>=20)return convertZone(b,selectionBox(b,[35,36,37,43,44,50,51]),'lake');
   return version>=19?convertZone(b,{x:3,y:5,w:2,h:2},'lake'):b;
+}
+
+// Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
+// comparteixen una xarxa i les cotes les resol el motor de conques.
+export function terraceExample(){
+  const b=landscape('random',8,8,42,'mountains');
+  b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
+  b.exits={59:{side:'sud',mode:'valley'}};
+  Object.assign(b.summits,{4:'tarn',19:'cirque',20:'valley',27:'tarn',34:'tarn',35:'valley',36:'valley',59:'valley'});
+  solve(b);
+  return terraces(b,[12,13,28,29,30,43,44,50,51,52]);
 }
 
 export function restoreLandscape(raw){

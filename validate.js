@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
-import {landscape,paint,sceneType,glacialExample} from './landscape.js';
+import {landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
+import {terraces} from './terraces.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
@@ -18,7 +19,7 @@ import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
 import {setRoutes,solve,canAdd,connectShore} from './hydrology.js';
-import {edgeCodes,fits,rimOf,optionsFor,mate} from './fits.js';
+import {edgeCode,edgeCodes,fits,rimOf,optionsFor,mate} from './fits.js';
 import {indexTile,reuse,searchEdge,nextVariant} from './inventory.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
 const reference=new Map();
@@ -352,7 +353,7 @@ const carved=paint(paint(paint(bayTile,21,0),22,0),23,0);
 const coastBoard=setRoutes(carved,[[6,12,18,19,20],[30,24,18]]);
 drainage(coastBoard,false);
 assert.throws(()=>paint(coastBoard,22,1));
-const valley=landscape('random',8,6,22,'mountains');
+const valley=landscape('random',8,6,22,'mountains',20);
 valley.summits={};valley.land.fill(2);valley.land.fill(1,16,24);solve(valley);
 const route=[[16,17,18,19,20,21,22,23],[2,10,18],[15,23]];
 for(const mode of ['valley','low']){
@@ -1034,7 +1035,7 @@ const digest19=createHash('sha256');
 for(const t of glacialExample(19).tiles)digest19.update(stl(t));
 assert.equal(digest19.digest('hex'),'71b49feeebf963a3171bf5a8eb0fa5b49839f417421a6f84360b162933187f5a');
 for(const scale of Object.keys(scales)){
-  const b=glacialExample();b.scale=scale;solve(b);
+  const b=glacialExample(20);b.scale=scale;solve(b);
   const [lakeZone]=b.zones,base=convertZone(b,lakeZone,'original');
   assert.deepEqual(deserialize(serialize(b)),b);
   assert.deepEqual(convertZone(base,selectionBox(base,lakeZone.cells),'lake'),b);
@@ -1077,6 +1078,58 @@ for(const scale of Object.keys(scales)){
   assert.equal(extra.tiles[37].lake.level,14);
   drainage(extra,false);assert.deepEqual(deserialize(serialize(extra)),extra);
 }
+const digest20=createHash('sha256');
+for(const t of glacialExample(20).tiles)digest20.update(stl(t));
+assert.equal(digest20.digest('hex'),'a150dd21890580ae23f1eee56dedbb3c7b283d0cdcdc7b8fae4d30700c43be6c');
+for(const preset of ['island','basin']){
+  const b=landscape(preset);
+  assert(b.modular);drainage(b,false);
+  const old=landscape(preset,8,8,42,'mixed',20);
+  assert(!old.modular);assert.deepEqual(deserialize(serialize(old)),old);
+}
+for(const scale of Object.keys(scales)){
+  const b=terraceExample();b.scale=scale;solve(b);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  drainage(b,false);
+  assert.deepEqual(b.zones.map(z=>b.tiles[z.cells[0]].lake.level),[19,16,11.25]);
+  const cascade=b.tiles[20];
+  assert.deepEqual([cascade.kind,cascade.hydro.top,cascade.hydro.bottom],['cascada',19,16]);
+  const rims=[],sides=[];
+  for(const [i,t] of b.tiles.entries()){
+    const g=geometry(t);rims.push(g.rim);
+    for(let d=0;d<4;d++){
+      const cover=Array.from({length:81},(_,k)=>+(g.labels[[k,80+k*81,6560-k,(80-k)*81][d]]===4));
+      sides.push({i,d,code:edgeCode(g.rim[d]),cover:cover.join(''),reverse:cover.reverse().join('')});
+    }
+    if(t.lake){
+      const at=lakeSurface(t,noise);
+      for(let j=0;j<=80;j++)for(let k=0;k<=80;k++)if(at(k/80,j/80,0)[1]){
+        const q=j*81+k;assert(g.water[q]);assert.equal(g.positions[3*q+2],t.lake.level);
+      }
+    }
+    if(t.lake||t===cascade){
+      check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+  }
+  for(const [i,t] of b.tiles.entries()){
+    if(t.c<7)assert(fits(rims[i],rims[i+1],0,1));
+    if(t.r<7)assert(fits(rims[i],rims[i+8],0,2));
+  }
+  assert.deepEqual(optionsFor(rims,44)[52],[3]);
+  let pairs=0;
+  for(const [k,e] of sides.entries())for(const f of sides.slice(k+1)){
+    if(e.i===f.i||mate(e.code)!==f.code||!fits(rims[e.i],rims[f.i],(e.d+6-f.d)%4,e.d))continue;
+    assert.equal(e.cover,f.reverse);pairs++;
+  }
+  assert(pairs>14000);
+  const base=structuredClone(b);base.zones=[];base.tiles[20].kind='riu';solve(base);
+  const ids=b.zones.flatMap(z=>z.cells);
+  assert.deepEqual(terraces(base,ids),b);
+  assert.throws(()=>terraces(base,[12,13,28]),/grups/);
+  assert.throws(()=>terraces(base,[12,13,34,33]),/entrada/);
+  assert.equal(base.zones.length,0);
+  assert.equal(base.tiles[20].kind,'riu');
+}
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);
@@ -1112,7 +1165,7 @@ for(const data of [{roads:[[1,2]]},{roads:[[17,19]]},{roads:[[17,18],[17,18]]},{
 assert.throws(()=>paint(current,17,0));
 assert.throws(()=>paint(current,33,0));
 assert(!canLink(current,15,16));
-const network=landscape('random',6,6,82,'mountains');
+const network=landscape('random',6,6,82,'mountains',20);
 network.roads=[[8,14],[13,14],[14,15],[14,20]];network.towns={14:'city'};
 network.summits={};network.land.fill(1);
 const flowing=setRoutes(network,[[1,7,13,19,25,31],[10,9,8,7]],false,{31:{side:'sud',mode:'valley'}});

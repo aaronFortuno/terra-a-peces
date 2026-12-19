@@ -3,7 +3,8 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {alpineNames} from './glacial.js';
-import {landscape,landscapes,sceneType,paint,glacialExample} from './landscape.js';
+import {landscape,landscapes,sceneType,paint,glacialExample,terraceExample} from './landscape.js';
+import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
@@ -569,7 +570,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=20;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=21;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -617,15 +618,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=20;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=20;
+      b.version=21;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=21;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=20;b.summits??={};b.modular??=false;b.engrave??=true;
-  for(const t of b.tiles)t.revision=20;
+  b.version=21;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=21;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -717,8 +718,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=20;b.summits??={};b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=20;
+    b.version=21;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=21;
   }
   b.scale=$('scale').value;
 });
@@ -734,13 +735,15 @@ $('town').onchange=()=>editPlaces(b=>{
   if($('town').value)b.towns[active]=$('town').value;
   else delete b.towns[active];
 });
-for(const [value,name] of Object.entries({...zoneTypes,original:'Recupera el terreny original'}))
+for(const [value,name] of Object.entries({...zoneTypes,terraces:'Estanys en terrasses',original:'Recupera el terreny original'}))
   $('zoneType').add(new Option(name,value));
-const freeLake=()=>data.version>=20&&$('zoneType').value==='lake';
+const terracing=()=>$('zoneType').value==='terraces';
+const freeLake=()=>data.version>=20&&($('zoneType').value==='lake'||terracing());
 function describeZone(){
   const lake=$('zoneType').value==='lake',restore=$('zoneType').value==='original';
-  $('lakeHint').hidden=!lake;
-  $('lakeHint').textContent=freeLake()?'Tria peces contigües de muntanya sense vies ni poblacions. El llac admet diversos afluents i una sola sortida.':
+  $('lakeHint').hidden=!lake&&!terracing();
+  $('lakeHint').textContent=terracing()?'Marca grups de dues peces o més al mateix riu de muntanya. Deixa almenys una peça de riu entre grups. Si hi ha prou desnivell, s’hi formarà una cascada.':
+    freeLake()?'Tria peces contigües de muntanya sense vies ni poblacions. El llac admet diversos afluents i una sola sortida.':
     'Tria 2 × 2 peces modulars de muntanya amb una entrada i una sortida de riu per peces diferents.';
   $('zoneClear').hidden=!freeLake()||!rect;
   $('zoneApply').textContent=restore?'Recupera':freeLake()?(editingZone?'Actualitza el llac':'Crea el llac'):'Converteix';
@@ -749,10 +752,17 @@ function describeZone(){
     rect.cells?rect.cells.length+' '+(rect.cells.length===1?'peça seleccionada':'peces seleccionades'):
     corner!==null?id(data.tiles[corner])+' · Tria la cantonada oposada.':
     id({c:rect.x,r:rect.y})+' – '+id({c:rect.x+rect.w-1,r:rect.y+rect.h-1})+' · '+rect.w+' × '+rect.h+' peces';
+  if(terracing()){
+    const groups=lakeGroups(data,rect?.cells??[]);
+    $('zoneApply').textContent='Crea les terrasses';
+    $('zoneApply').disabled=groups.length<2||groups.some(g=>g.length<2);
+    if(rect)$('zoneHint').textContent+=groups.length===1?' · 1 grup':' · '+groups.length+' grups';
+  }
   appearance();updateHelp();
 }
 $('zoneClear').onclick=()=>{rect=corner=editingZone=null;describeZone()};
 $('zoneType').onchange=()=>{
+  if(terracing()&&editingZone)editingZone=rect=null;
   if($('zoneType').value==='original'&&editingZone)rect=editingZone;
   else if(freeLake()&&rect&&!rect.cells)
     rect=selectionBox(data,data.tiles.flatMap((t,i)=>contains(rect,t,data.nx)?[i]:[]));
@@ -767,6 +777,8 @@ function editZone(on){
   if(on){
     $('zoneType').value='pair';
     const lake=$('zoneType').querySelector('[value="lake"]');
+    const chain=$('zoneType').querySelector('[value="terraces"]');
+    chain.hidden=chain.disabled=data.version<21||!data.modular;
     lake.hidden=lake.disabled=data.version<19;
     lake.textContent=data.version>=20?'Llac de muntanya · forma lliure':'Llac de muntanya · 2 × 2';
     describeZone();
@@ -776,6 +788,7 @@ function editZone(on){
 }
 function pickZone(i){
   const existing=data.tiles[i].zone;
+  if(terracing()&&existing){$('zoneHint').textContent='Aquesta peça ja és dins d’una regió. Tria una peça lliure.';return}
   if(freeLake()&&(rect||!existing||editingZone)){
     const cells=new Set(rect?.cells);
     if(cells.has(i))cells.delete(i);else cells.add(i);
@@ -796,7 +809,7 @@ $('zoneTool').onclick=()=>editZone(true);
 $('zoneCancel').onclick=()=>editZone(false);
 $('zoneApply').onclick=()=>{
   let next;
-  try{next=convertZone(data,rect,$('zoneType').value,editingZone??rect)}
+  try{next=terracing()?terraces(data,rect.cells):convertZone(data,rect,$('zoneType').value,editingZone??rect)}
   catch(error){$('zoneHint').textContent=error.message;return}
   const index=rect.cells?.[0]??rect.y*data.nx+rect.x;
   zoning=false;corner=rect=null;
@@ -1038,22 +1051,24 @@ function dimensions(){
 $('newScale').onchange=dimensions;
 $('columns').oninput=$('rows').oninput=dimensions;
 $('resizeBoard').onclick=()=>$('random').click();
-$('openMassif').onclick=()=>{
+function openMountainExample(build){
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  init('random',glacialExample());
-};
+  init('random',build());
+}
+$('openMassif').onclick=()=>openMountainExample(glacialExample);
+$('openTerraces').onclick=()=>openMountainExample(terraceExample);
 $('random').onclick=()=>{
   if(preset!=='random'&&boards.has('random')){init('random');return}
   $('newScale').value=data.scale??'regional';
-  $('newModular').checked=!!data.modular;
+  $('newModular').checked=true;
   dimensions();$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0];$('generate').showModal();
 };
 $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,20,$('newScale').value);
-  if($('newModular').checked){next.modular=true;solve(next)}
+  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,21,$('newScale').value);
+  if(!$('newModular').checked){next.modular=false;solve(next)}
   $('generate').close();init('random',next);
 };
 $('reset').onclick=()=>{
