@@ -1,3 +1,4 @@
+import {valleyWall} from './landforms.js';
 import {glacier,lakeShore} from './glacial.js';
 import {sea} from './land.js';
 import {landscapesByScale} from './scales.js';
@@ -269,6 +270,7 @@ function closest(path,u,v){
 export function channel(t,profile){
   const paths=reaches(t,profile),lake=pond(t);
   const shore=lake&&t.revision>=18?lakeShore(t):null;
+  const wall=valleyWall(t,noise);
   const ice=!t.zone&&['valley','cirque','tarn'].includes(t.summit)?glacier(t,noise):null;
   const ports=paths.flatMap(p=>[p.a,p.b]).filter(([x,y])=>x===0||x===1||y===0||y===1);
   return (u,v,base)=>{
@@ -362,7 +364,8 @@ export function channel(t,profile){
     const slope=alpine?mix(span,max(span,.24),smooth(margin/.17)):span;
     const ground=mix(z,max(rim,base),smooth(distance/slope));
     const value=mix(base,mix(ground,base,smooth((distance-slope/2)/(slope/2))),bank);
-    return value<=sea?[sea,true]:[value,false];
+    const height=wall?wall(u,v,value,distance,z):value;
+    return height<=sea?[sea,true]:[height,false];
   };
 }
 

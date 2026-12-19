@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.32
+## Què es pot combinar a la beta 0.33
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Cinc accidents · v33
+
+El tauler **Relleus** serveix per comparar volcà i altiplà, vall en V i congost, i explorar un fiord obert al mar. Les formes es pinten peça a peça. La vall i el congost poden encadenar-se al llarg d’un curs existent. La comprovació de malles i unions és digital.
+
+**Proper pas.** Definir el pas entre peces i provar la tolerància d’una safata amb dues cel·les adjacents. Amb aquesta mesura es podrà dimensionar un únic relleu que ocupi diverses cel·les i salvi els separadors. Els blocs rectangulars actuals s’ajunten sense aquesta separació. L’ampliació de l’inventari queda en pausa.
 
 ## Capacitat de la impressora · 0.32.1
 

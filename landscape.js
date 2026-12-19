@@ -5,7 +5,8 @@ import {populate,normalDensity,readDensity} from './networks.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
-import {solve,example} from './hydrology.js';
+import {fjordSide,reliefProfile} from './landforms.js';
+import {solve,example,ocean} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
 import {landform} from './biomes.js';
@@ -55,7 +56,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=32,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=33,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -116,7 +117,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=32){
+export function glacialExample(version=33){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -130,13 +131,25 @@ export function glacialExample(version=32){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=32){
+export function terraceExample(version=33){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
   Object.assign(b.summits,{4:'tarn',19:'cirque',20:'valley',27:'tarn',34:'tarn',35:'valley',36:'valley',59:'valley'});
   solve(b);
   return terraces(b,[12,13,28,29,30,43,44,50,51,52]);
+}
+
+// Cinc formes reproduïbles amb els pinzells i un sol riu de muntanya.
+export function landformsExample(){
+  const b=landscape('random',6,4,42,'mountains',33);
+  b.land=['022111','002121','012223','011122'].join('').split('').map(Number);
+  b.summits={3:'volcano',7:'fjord',10:'plateau',14:'gorge',16:'fluvial'};
+  b.routes=[[17,16,15,14,13,12]];
+  b.tiles[17].kind='font';
+  b.tiles[12].kind='estuari';
+  solve(b);
+  return b;
 }
 
 export function restoreLandscape(raw){
@@ -203,6 +216,8 @@ export function restoreLandscape(raw){
 
 export function paint(board,i,level,summit=null){
   if(summit&&!validForm(board.version,level,summit))throw Error('Forma de muntanya incompatible');
+  if(summit==='fjord'&&(!ocean(board).has(i)||fjordSide(board.tiles[i])<0))
+    throw Error('Per fer un fiord, tria una peça de mar modular tocant a terra, amb sortida al mar i sense desembocadura.');
   if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Converteix una regió».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
@@ -311,7 +326,7 @@ export function landscapeSampler(t){
   const glacial=!t.zone&&['valley','cirque','tarn'].includes(t.summit);
   const pool=t.lake?lakeSurface(t,noise):null;
   const mouth=t.hydro.mouth;
-  const summit=summitProfile(t);
+  const summit=summitProfile(t)??reliefProfile(t,noise);
   const flow=mouth&&!mouth.upper?null:((t.lake?.segments??segments).length||glacial?channel(t,profile):null);
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   const sample=(u,v)=>{
@@ -368,9 +383,10 @@ export function landscapeSampler(t){
       z=bed;
     }
     if(summit)z=summit(u,v,z);
-    else if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
+    else if(!t.zone&&(t.summit==='peak'||t.summit==='ridge'))z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };
+  if(t.summit==='fjord'&&summit)return sample;
   if(mouth)return mouthSurface(t,sample,noise);
   return t.revision>=27?coastalDetail(t,sample):sample;
 }

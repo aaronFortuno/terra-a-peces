@@ -1,3 +1,5 @@
+import {reliefNames} from './landforms.js';
+
 // Distàncies en fraccions de peça. A les escales petites el límit el posa
 // el traç imprimible del riu, que també ha de cabre dins de l’estany.
 const radii={
@@ -5,8 +7,10 @@ const radii={
   regional:   {tarn:.061,capcalera:.070,estanyol:.053,embassament:.119},
   continental:{tarn:.040,capcalera:.042,estanyol:.037,embassament:.068}
 };
-export const alpineNames={peak:'Pic alpí',ridge:'Cresta alpina',valley:'Vall glacial',cirque:'Circ glacial',tarn:'Estany alpí'};
+export const alpineNames={peak:'Pic alpí',ridge:'Cresta alpina',valley:'Vall glacial',cirque:'Circ glacial',tarn:'Estany alpí',...reliefNames};
 export function validForm(version,level,form){
+  if(typeof form==='string'&&Object.hasOwn(reliefNames,form))return version>=33&&
+    (form==='fjord'?level===0:level>=1&&level<=3);
   if(version<17)return false;
   if(form==='peak'||form==='ridge')return level===3;
   return version>=18&&(level===2||level===3)&&['valley','cirque','tarn'].includes(form);

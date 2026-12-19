@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.33.0-beta.1 · Cinc formes de relleu
+
+- Al tauler **Relleus** pots seguir el mateix riu per una vall en V i un congost, explorar un fiord i comparar un volcà amb un altiplà.
+- A **Edita la costa i el relleu** pots pintar les cinc formes. Canvia la variant per modificar-ne l’interior sense moure les connexions de la peça.
+- Els taulers desats conserven la geometria anterior fins que els actualitzis.
+
 ## 0.32.1-beta.1 · Capacitat de la impressora
 
 - Abans de mostrar els primers avisos sobre el tauler, el visor pregunta quants colors pot imprimir la màquina automàticament. Pots canviar la resposta al visor o a Materials i vegetació.

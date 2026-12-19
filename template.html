@@ -334,7 +334,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 @media(max-width:365px){header .switch button{font-size:11px}#generate .estimate{gap:8px;padding:6px}#newOptions:not([hidden]){gap:8px}}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
-<div class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="personal" hidden>El meu tauler</button></div>
+<div class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="openRelief">Relleus</button><button id="personal" hidden>El meu tauler</button></div>
 <div class="row files"><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button><button id="open" aria-label="Obre tauler">Obre<span> tauler</span></button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" aria-label="Desa tauler">Desa<span> tauler</span></button><button class="quiet" aria-label="Restableix el tauler" title="Restableix el tauler" id="reset">Restableix</button></div></header>
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
@@ -380,6 +380,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div class="selection"><span id="id" aria-label="Peça seleccionada">B1</span><h1 id="name">Badia</h1></div>
 <details class="panel" name="sidebar" id="boardPanel" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Tauler i territori</summary><div class="panel-content">
 <div id="scalePanel" hidden>
+  <select id="findForm" hidden aria-label="Explora els accidents geogràfics"></select>
   <div id="boardSize"><div class="row between"><strong id="boardSummary"></strong><button id="resizeBoard">Canvia la mida</button></div>
   <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>
   <label for="scale">Escala</label><select id="scale"></select><p id="extent"></p>
@@ -429,7 +430,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <div class="row between"><button id="zoneApply" class="primary">Converteix</button><button id="zoneCancel" class="quiet">Cancel·la</button></div>
   </div>
   <div id="roadBar" hidden><select id="roadMode" aria-label="Edita la xarxa viària"><option value="add">Traça carreteres</option><option value="erase">Esborra trams</option></select><button id="roadEnd" class="primary">Fet</button></div>
-  <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option><option value="peak">Pic alpí</option><option value="ridge">Cresta alpina</option><option value="valley">Vall glacial</option><option value="cirque">Circ glacial</option><option value="tarn">Estany alpí</option></select><button id="finishPaint" class="primary">Fet</button></div>
+  <div id="paintBar" hidden><select id="brush" aria-label="Pinta les peces"><option value="0">Mar</option><option value="1">Plana</option><option value="2">Muntanya</option><option value="3">Alta muntanya</option><option value="peak">Pic alpí</option><option value="ridge">Cresta alpina</option><option value="valley">Vall glacial</option><option value="cirque">Circ glacial</option><option value="tarn">Estany alpí</option><option value="volcano">Volcà</option><option value="plateau">Altiplà</option><option value="fluvial">Vall fluvial en V</option><option value="gorge">Congost</option><option value="fjord">Fiord</option></select><button id="finishPaint" class="primary">Fet</button></div>
   <div class="row" id="riverActions"><button class="primary" id="drawRiver">Nou riu</button><button id="tributary">Afegeix afluent</button><button class="quiet" id="undoRiver" disabled>Desfés</button></div>
   <div class="row" id="riverDraft" hidden><strong id="drawing"></strong><button id="backRiver">Torna un pas</button><button class="quiet" id="cancelRiver">Cancel·la</button></div>
   <div id="exitTools" hidden>
@@ -471,7 +472,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.32</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.33</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>

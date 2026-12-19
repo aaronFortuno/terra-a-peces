@@ -2,6 +2,7 @@ import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {planMouths} from './mouth.js';
+import {fjordSide} from './landforms.js';
 import {planBeaches} from './coast.js';
 import {sea,family} from './land.js';
 import {lakeSize} from './glacial.js';
@@ -247,6 +248,12 @@ export function solve(board){
       if(board.modular)t.rim=connections(t);
       else delete t.rim;
     }
+  }
+  // Una edició veïna pot tancar l’accés al mar. Conservem el pinzell
+  // desat però només el mostrem mentre tingui una boca vàlida.
+  if(board.version>=33&&Object.values(board.summits).includes('fjord')){
+    const open=ocean(board);
+    for(const [i,t] of board.tiles.entries())if(t.summit==='fjord'&&(!open.has(i)||fjordSide(t)<0))t.summit=null;
   }
   if(board.version>=29&&board.modular&&land)planMouths(board);
   if(board.version>=28&&board.modular&&land)planBeaches(board);

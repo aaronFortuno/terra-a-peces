@@ -5,7 +5,7 @@ import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
 import {normalDensity} from './networks.js';
-import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
+import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample,landformsExample} from './landscape.js';
 import {terraces} from './terraces.js';
 import {resizeLandscape} from './resize.js';
 import {sideOf,intervals} from './sizes.js';
@@ -1743,7 +1743,7 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
   assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));
   const current=landscape('island');
-  assert.equal(current.version,32);
+  assert.equal(current.version,33);
   drainage(current,false);checkNetwork(current);
   for(const t of current.tiles.filter(t=>t.links.length)){
     const g=geometry(t);
@@ -1753,6 +1753,52 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     }
     check(t);
     for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+}
+// v33. Un mateix riu travessa seccions diferents sense desplaçar els ports.
+{
+  const b=landformsExample(),original=structuredClone(b);
+  original.summits={};solve(original);
+  assert.equal(serialize(deserialize(serialize(b))),serialize(b));
+  assert.throws(()=>paint(original,10,0,'fjord'));
+  const closed=paint(b,6,1);
+  assert.equal(closed.tiles[7].summit,null);
+  assert.equal(paint(deserialize(serialize(closed)),6,0).tiles[7].summit,'fjord');
+  for(const form of ['fluvial','gorge']){
+    const dry=paint(original,10,2,form).tiles[10];
+    assert.deepEqual(geometry(dry).rim,geometry(original.tiles[10]).rim);
+    assert(!geometry(dry).water.some(Boolean));
+    check(dry);
+  }
+  assert.throws(()=>paint(landscape('island',8,8,1,'mixed',32),27,3,'volcano'));
+  const all=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(all[j])
+      assert(fits(all[i],all[j],0,d)&&fits(all[j],all[i],0,(d+2)%4));
+    if(!t.summit)continue;
+    assert.deepEqual(all[i],geometry(original.tiles[i]).rim);
+    const painted=paint(original,i,b.land[i],t.summit);
+    assert.deepEqual(stl(painted.tiles[i]),stl(t));
+    check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  for(const scale of Object.keys(scales)){
+    b.scale=scale;solve(b);drainage(b,false);
+    const [cone,inlet,table]=[3,7,10].map(i=>landscapeSampler(b.tiles[i]));
+    assert(cone(.5,.32)[0]>cone(.5,.5)[0]+3&&cone(.5,.61)[0]>cone(.5,.5)[0]+3);
+    const flat=[.4,.5,.6].map(u=>table(u,.5)[0]);
+    assert(Math.max(...flat)-Math.min(...flat)<.7&&flat[0]>table(.03,.5)[0]+5);
+    assert(inlet(0,.5)[1]&&inlet(.5,.5)[1]&&inlet(.5,.5)[0]===sea);
+    assert(inlet(.5,.2)[0]>sea+6&&inlet(.5,.8)[0]>sea+6&&!inlet(.95,.5)[1]);
+    const gorge=landscapeSampler(b.tiles[14]),v=landscapeSampler({...b.tiles[14],summit:'fluvial'});
+    let steeper=0;
+    for(let j=0;j<=100;j++){
+      const [z,w]=gorge(.5,j/100),[h,wet]=v(.5,j/100);
+      assert.equal(w,wet);
+      if(w)assert.equal(z,h);
+      if(z>h+3)steeper++;
+    }
+    assert(steeper>5);
   }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
