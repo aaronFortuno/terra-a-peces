@@ -1,6 +1,14 @@
-# Terra a peces · Beta 0.33
+# Terra a peces · Beta 0.34
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
+
+## Dibuixa sobre la maqueta
+
+Tria **Tauler i territori → Edita la costa i el relleu**. Amb **Mar** i un pinzell de 3 peces, arrossega des de la vora cap a l’interior per obrir una badia. Torna a 1 peça per perfilar un cap o tria 5 peces per pintar un massís. El color del traç anticipa la zona afectada. En deixar anar, el taller ajusta el relleu i les vores. Les peces protegides es marquen en vermell. **Desfés** recupera tot el gest i **Esc** cancel·la el traç en curs.
+
+Pots dibuixar amb el dit, el llapis o el ratolí al visor i al mapa. **Des de dalt** facilita els traços llargs. Per girar la càmera mentre dibuixes en perspectiva, comença el gest fora de la maqueta o mantén premuda la tecla de majúscules.
+
+Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques el dit abans, reprèn el curs des de l’última peça. A la vora també el pots fer sortir del mapa. Amb **Afegeix afluent** acaba en una llera existent o en un llac connectat. El càlcul de les cotes es fa en completar el curs.
 
 ## Cinc accidents al tauler Relleus
 
@@ -156,7 +164,7 @@ A **Illa**, compara el poble de F3, la ciutat de B6 i la metròpoli costanera de
 
 En local s’hi distingeixen les teulades i els edificis alts del centre. En regional i continental, cada volum representa un conjunt de cases. Les masies amb carretera a la peça busquen un accés sec fins a la via. Els senders queden dins de la peça.
 
-Prem **Traça vies**, toca una peça de terra i continua per costats consecutius. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i toca els dos extrems. Acaba amb **Fet**. Cada pas es pot desfer.
+Prem **Traça vies** i arrossega per peces de terra o toca-les una a una. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i ressegueix la via. Acaba amb **Fet**. Cada traç es pot desfer.
 
 El mapa lateral dibuixa les connexions de forma esquemàtica. Els rius i les vies poden travessar en diagonal l’interior d’una peça entre costats consecutius. Es mantenen les connexions per costat. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
 

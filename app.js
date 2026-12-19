@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {bindDrawing} from './drawing.js';
+import {startStroke,extendStroke,finishStroke} from './strokes.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
@@ -7,7 +9,7 @@ import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
 import {shoreNames} from './coast.js';
 import {normalDensity} from './networks.js';
-import {landscape,landscapes,landscapeSampler,sceneType,paint,glacialExample,terraceExample,landformsExample} from './landscape.js';
+import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceExample,landformsExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor,edgeCode,mate} from './fits.js';
@@ -619,6 +621,7 @@ function buildTiles(indices,append,finish){
   if(slow)setTimeout(batch,0);else batch();
 }
 function init(key,restored){
+  cancelStroke();
   if(building)return;
   matching=false;trial=null;matches=[];
   zoning=false;corner=rect=null;
@@ -660,16 +663,137 @@ function init(key,restored){
     paintColors();place();pose();choose(active);updateHelp();batchInfo();
   });
 }
+const canvas=renderer.domElement,grid=$('touchGrid'),ray=new T.Raycaster();
 let start;
-const canvas=renderer.domElement;
+function hitTile(e){
+  const box=canvas.getBoundingClientRect();
+  if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)return null;
+  ray.setFromCamera(new T.Vector2((e.clientX-box.x)*2/box.width-1,1-(e.clientY-box.y)*2/box.height),camera);
+  const hit=ray.intersectObjects(group.children.map(obj=>obj.children[0]),true)[0];
+  return hit?.object.userData.index??null;
+}
 canvas.onpointerdown=e=>{start=e.isPrimary?[e.clientX,e.clientY]:null};
 canvas.onpointerup=e=>{
   if(solo||trial||!start||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;
-  const box=canvas.getBoundingClientRect(),ray=new T.Raycaster();
-  ray.setFromCamera(new T.Vector2((e.clientX-box.x)*2/box.width-1,1-(e.clientY-box.y)*2/box.height),camera);
-  const hit=ray.intersectObjects(group.children.map(obj=>obj.children[0]),true)[0];
-  if(hit)pick(hit.object.userData.index);
+  const i=hitTile(e);
+  if(i!=null)pick(i);
 };
+function drawingMode(){
+  if(solo||trial||building||exporting)return null;
+  if(painting)return {tool:'paint',brush:$('brush').value,radius:Number($('brushRadius').value)};
+  if(roadEdit)return {tool:'road',erase:$('roadMode').value==='erase'};
+  if(draft)return {tool:'river',draft};
+  return null;
+}
+function drawingTools(){
+  const tool=drawingMode()?.tool;
+  grid.classList.toggle('drawing',!!tool);
+  $('scene').classList.toggle('drawing',!!tool);
+  $('strokeTip').hidden=!tool;
+  $('strokeTip').textContent=tool==='paint'?'Arrossega pel visor o pel mapa. En deixar anar, es refà el relleu. El vermell indica peces protegides.':
+    tool==='road'?'Arrossega per unir peces de terra. Pots esborrar trams amb el mateix gest.':
+    'Arrossega des de la capçalera. Pots aixecar el dit i continuar des de l’última peça.';
+}
+// Pinta només la vista mentre es mou el punter. Les malles i els
+// materials d’impressió no canvien fins a validar el gest complet.
+const tints=new Map(),painted=new Map(),marks=new Set();
+function tint(color){
+  if(!tints.has(color))tints.set(color,new T.MeshStandardMaterial({color,roughness:.92}));
+  return tints.get(color);
+}
+// Traç provisional en píxels perquè també sigui llegible amb 24 files.
+// El visor el projecta sobre el centre real de cada peça, inclosa la cota.
+function pathOverlay(parent){
+  const element=tag=>document.createElementNS('http://www.w3.org/2000/svg',tag);
+  const svg=element('svg'),outline=element('polyline'),line=element('polyline'),tip=element('circle');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('fill','none');
+  svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
+  outline.setAttribute('stroke','#143834');tip.setAttribute('stroke','#143834');
+  svg.append(outline,line,tip);
+  return (points,color,width)=>{
+    if(!points.length){svg.remove();return}
+    const path=points.join(' '),[x,y]=points.at(-1);
+    outline.setAttribute('points',path);outline.setAttribute('stroke-width',width+2);
+    line.setAttribute('points',path);line.setAttribute('stroke-width',width);line.setAttribute('stroke',color);
+    tip.setAttribute('cx',x);tip.setAttribute('cy',y);tip.setAttribute('r',width+1);tip.setAttribute('fill',color);
+    if(!svg.isConnected)parent.append(svg);
+  };
+}
+const scenePath=pathOverlay(stage),gridPath=pathOverlay(grid);
+function showPath(path,color){
+  const w=stage.clientWidth,h=stage.clientHeight,half=sideOf(data)/2;
+  scenePath(path.map(i=>{
+    const obj=group.children[i],n=obj.userData.nx;
+    const z=obj.userData.positions[n*(n+2)/2*3+2];
+    const p=new T.Vector3(obj.position.x+half,obj.position.y+half,z).project(camera);
+    return [(1+p.x)*w/2,(1-p.y)*h/2];
+  }),color,4);
+  const cell=grid.clientWidth/data.nx;
+  gridPath(path.map(i=>[(data.tiles[i].c+.5)*cell,(data.tiles[i].r+.5)*cell]),color,Math.max(1.5,Math.min(4,cell*.24)));
+}
+let savedSize=null;
+function showStroke(s){
+  const status=$('strokeStatus');
+  if(!s){
+    for(const [obj,original] of painted)obj.material=original;
+    for(const i of marks)grid.children[i]?.style.removeProperty('background-color');
+    painted.clear();marks.clear();status.hidden=true;guide.visible=true;
+    scenePath([]);gridPath([]);
+    if(savedSize!==null){$('size').textContent=savedSize;savedSize=null}
+    draw();return;
+  }
+  guide.visible=false;
+  const terrain=s.tool==='paint';
+  const color=terrain?({0:'#299cc9',1:'#9aca64',2:'#c58a56',3:'#fffef2',fjord:'#299cc9',tarn:'#299cc9'}[s.brush]??'#edba66'):
+    s.tool==='river'?'#23b4ee':s.erase?'#e46544':'#ffce69';
+  const label=terrain?$('brush').selectedOptions[0].textContent:s.tool==='river'?(draft.branch?'Afluent':'Riu'):s.erase?'Esborra vies':'Carretera';
+  const highlight=(i,shade)=>{
+    if(marks.has(i))return;
+    marks.add(i);
+    grid.children[i].style.backgroundColor=shade+'cc';
+    for(const obj of group.children[i].children[0].children){
+      painted.set(obj,obj.material);obj.material=tint(shade);
+    }
+  };
+  if(terrain){
+    for(const k of s.changes.keys())highlight(k,color);
+    for(const k of s.blocked)highlight(k,'#df694c');
+  }else showPath(s.path,color);
+  const n=terrain?s.changes.size:s.path.length;
+  status.hidden=false;
+  status.textContent=label+' · '+n+(n===1?' peça':' peces')+
+    (s.blocked.size?' · '+s.blocked.size+(s.blocked.size===1?' protegida':' protegides'):'');
+  if(innerWidth<=760){
+    savedSize??=$('size').textContent;
+    $('size').textContent=status.textContent;
+  }
+  draw();
+}
+function commitStroke(s){
+  const end=s.path.at(-1);
+  if(s.tool==='road'&&s.path.length===1&&!s.error){pickRoad(end);return}
+  let next;
+  try{next=finishStroke(data,s)}
+  catch(error){$('help').textContent=error.message;return}
+  if(s.tool==='river'){
+    if(next){stopDrawing();applyBasin(next,s.path[0]);return}
+    draft.path=s.path;updateDraft();
+    if(s.error)$('help').textContent=s.error;
+    return;
+  }
+  if(s.tool==='road'&&end!=null)roadStart=end;
+  const index=s.tool==='paint'?s.last:end??active;
+  const note=s.blocked.size&&s.changes.size?
+    'S’han conservat les peces protegides ('+s.blocked.size+').':s.error;
+  if(next)applyBasin(next,index,true,note);
+  else{
+    choose(index);updateHelp();
+    if(note)$('help').textContent=note;
+  }
+}
+const cancelStroke=bindDrawing({canvas,grid,board:()=>data,mode:drawingMode,hit:hitTile,preview:showStroke,commit:commitStroke});
 function updateHelp(){
   if(matching){
     $('help').textContent='Toca una peça al mapa per estudiar-la. El cercle indica la peça triada i els números, el gir horari de cada candidata.';
@@ -680,7 +804,7 @@ function updateHelp(){
     mapDraw();return;
   }
   if(roadEdit){
-    $('help').textContent=roadStart===null?'Tria la primera peça de terra. Després segueix els punts taronges.':
+    $('help').textContent=roadStart===null?'Toca o arrossega per peces de terra. La via pot passar per sobre d’un riu.':
       'Des de '+id(data.tiles[roadStart])+', toca una peça veïna per '+($('roadMode').value==='add'?'unir-les.':'esborrar el tram.')+' Toca l’origen per començar un altre traçat.';
     mapDraw();return;
   }
@@ -720,7 +844,7 @@ function removable(i){
   const branch=data.routes[index].slice(0,-1);
   return data.routes.some(path=>branch.includes(path.at(-1)))?-1:index;
 }
-function applyBasin(next,index,record=true){
+function applyBasin(next,index,record=true,note=''){
   if(record){
     history.push({board:data,index:active});
     if(history.length>20)history.shift();
@@ -736,6 +860,7 @@ function applyBasin(next,index,record=true){
     if(!!previous.scale!==!!data.scale||ink&&JSON.stringify(settings(previous))!==JSON.stringify(settings(data)))paintColors();
     if(resized){configureSize();place();fit(true)}
     choose(index);updateHelp();batchInfo();
+    if(note)$('help').textContent=note;
   });
 }
 function updateDraft(){
@@ -786,6 +911,7 @@ $('findForm').onchange=()=>{
   controls.update();draw();
 };
 function syncTools(){
+  drawingTools();
   const modern=!!data.scale,t=data.tiles[active];
   const editing=!!draft||painting||roadEdit||zoning||matching;
   $('matchBar').hidden=!matching;
@@ -840,7 +966,7 @@ function syncTools(){
   $('drawRiver').hidden=$('tributary').hidden=painting||roadEdit||zoning;
   $('type').parentElement.hidden=editing||!!t.zone&&!t.lake;
   $('type').hidden=$('type').labels[0].hidden=!!t.lake;
-  $('isolate').disabled=$('block').disabled=!!draft||roadEdit||zoning||matching;
+  $('isolate').disabled=$('block').disabled=!!draft||painting||roadEdit||zoning||matching;
 }
 function editPlaces(change,index=active){
   const next=structuredClone(data);
@@ -1107,7 +1233,7 @@ function beginDrawing(branch){
   if(solo)preview(false);
   $('gradeOut').value='valley';
   draft={path:[],branch,routes:branch||data.land?(data.routes??example()):[]};
-  mono=false;appearance();
+  mono=false;appearance();drawingTools();
   toggleDrawing(true);updateDraft();
 }
 function stopDrawing(){
@@ -1120,13 +1246,8 @@ function pick(i){
   if(zoning){pickZone(i);return}
   if(roadEdit){pickRoad(i);return}
   if(painting){
-    const brush=$('brush').value,summit=Object.hasOwn(alpineNames,brush)?brush:null;
-    const preserve=['valley','cirque','tarn'].includes(summit);
-    const value=summit==='fjord'?0:Object.hasOwn(reliefNames,summit)?Math.max(1,data.land[i]):
-      preserve?Math.max(2,data.land[i]):summit?3:+brush;
-    if(data.land[i]===value&&(data.summits?.[i]??null)===summit){choose(i);return}
-    try{applyBasin(paint(data,i,value,summit),i)}catch(err){$('help').textContent=err.message}
-    return;
+    const s=startStroke('paint',drawingMode());
+    extendStroke(data,s,i);commitStroke(s);return;
   }
   if(!draft){choose(i);return}
   const {routes,path}=draft;

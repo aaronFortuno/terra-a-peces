@@ -1,4 +1,5 @@
 import {Ray,Vector3} from 'three';
+import {startStroke,extendStroke,finishStroke,between} from './strokes.js';
 import {surface} from './mesh.js';
 import assert from 'node:assert/strict';
 import {board,options,sampler,sea} from './land.js';
@@ -1799,6 +1800,47 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
       if(z>h+3)steeper++;
     }
     assert(steeper>5);
+  }
+}
+// Un gest ràpid ha de donar un traçat continu, també en sentit invers.
+{
+  const b=landscape('random',8,24,1,'mixed',33,'regional',50,true,{rivers:1,branches:0,towns:0,roads:0});
+  assert(b.land.every(Boolean));
+  const snapshot=serialize(b);
+  const stroke=(board,tool,indices,options={})=>{
+    const s=startStroke(tool,options);
+    for(const i of indices)extendStroke(board,s,i);
+    return s;
+  };
+  const diagonal=[9,...between(8,9,47)];
+  assert.deepEqual(diagonal,[47,...between(8,47,9)].reverse());
+  for(const [a,i] of diagonal.slice(1).entries())assert(canLink(b,diagonal[a],i));
+  const seaStroke=stroke(b,'paint',[0,33,65,88],{radius:1});
+  const seaBoard=finishStroke(b,seaStroke);
+  assert(seaStroke.changes.size>25&&!seaBoard.land[0]&&seaBoard.land[7]);
+  assert.deepEqual(seaBoard.routes,b.routes);
+  assert.equal(serialize(b),snapshot);
+  const range=finishStroke(seaBoard,stroke(seaBoard,'paint',[3,31],{brush:'3'}));
+  assert.equal(range.land[3],3);assert.equal(range.land[31],3);
+  const river=stroke(range,'river',[53,48],{draft:{path:[],routes:range.routes,branch:false}});
+  const basin=finishStroke(range,river);
+  assert.deepEqual(basin.routes.at(-1),[53,52,51,50]);
+  const branch=stroke(basin,'river',[29,53],{draft:{path:[],routes:basin.routes,branch:true}});
+  const withBranch=finishStroke(basin,branch);
+  assert.deepEqual(withBranch.routes.at(-1),[29,37,45,53]);
+  const road=stroke(withBranch,'road',[28,68]),linked=finishStroke(withBranch,road);
+  assert.equal(linked.roads.length,5);
+  assert.equal(finishStroke(linked,road),null);
+  const reverse=stroke(linked,'road',[68,28],{erase:true});
+  assert.deepEqual(finishStroke(linked,reverse).roads,[]);
+  const protectedArea=stroke(linked,'paint',[51,53],{radius:1});
+  assert(protectedArea.blocked.has(52)&&protectedArea.changes.size);
+  assert.equal(finishStroke(linked,protectedArea).land[52],linked.land[52]);
+  assert.equal(serialize(deserialize(serialize(linked))),serialize(linked));
+  drainage(linked,false);checkNetwork(linked);
+  for(const i of [1,3,33,50,52,68]){
+    const t=linked.tiles[i];check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
   }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});

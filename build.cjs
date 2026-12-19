@@ -14,7 +14,11 @@ const notes=releases.map(entry=>{
   return '<article><h3>'+title+'</h3><ul>'+items.filter(s=>s.startsWith('- ')).map(s=>'<li>'+s.slice(2)+'</li>').join('')+'</ul></article>';
 }).join('\n');
 const asset=name=>fs.readFileSync('assets/'+name).toString('base64');
-const html = fs.readFileSync('template.html','utf8')
+const template=fs.readFileSync('template.html','utf8');
+const logo=template.match(/class="brand row">(<svg.*?<\/svg>)/)[1];
+const favicon=logo.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+const html = template
+  .replace('{{favicon}}',Buffer.from(favicon).toString('base64'))
   .replace('{{version}}',version).replace('{{notes}}',()=>notes)
   .replace('{{portrait}}',asset('aaron-fortuno.png')).replace('{{qr}}',asset('lightning.svg'))
   .replace('/*APP*/',

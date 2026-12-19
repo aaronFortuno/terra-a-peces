@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.34.0-beta.1 · Dibuixa sobre el tauler
+
+- Arrossega el pinzell pel visor o pel mapa per pintar el relleu amb una amplada d’1, 3 o 5 peces. Un sol «Desfés» recupera el terreny anterior al traç.
+- Dibuixa rius, afluents i carreteres amb el ratolí o amb el dit. Pots continuar el curs en un altre gest i esborrar carreteres arrossegant.
+- La pestanya del navegador mostra les quatre peces del logotip.
+
 ## 0.33.0-beta.1 · Cinc formes de relleu
 
 - Al tauler **Relleus** pots seguir el mateix riu per una vall en V i un congost, explorar un fiord i comparar un volcà amb un altiplà.

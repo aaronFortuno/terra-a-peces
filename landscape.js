@@ -214,7 +214,7 @@ export function restoreLandscape(raw){
   return b;
 }
 
-export function paint(board,i,level,summit=null){
+export function checkPaint(board,i,level,summit=null){
   if(summit&&!validForm(board.version,level,summit))throw Error('Forma de muntanya incompatible');
   if(summit==='fjord'&&(!ocean(board).has(i)||fjordSide(board.tiles[i])<0))
     throw Error('Per fer un fiord, tria una peça de mar modular tocant a terra, amb sortida al mar i sense desembocadura.');
@@ -222,11 +222,23 @@ export function paint(board,i,level,summit=null){
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');
+}
+
+export function paint(board,i,level,summit=null){
+  checkPaint(board,i,level,summit);
+  return applyPaint(board,new Map([[i,{level,summit}]]));
+}
+
+// Les peces es validen sobre el tauler de partida. Resolem una sola
+// vegada el conjunt perquè l’ordre del gest no alteri la línia de costa.
+export function applyPaint(board,changes){
   const next=structuredClone(board);
-  next.land[i]=level;
-  if(next.summits){
-    if(summit)next.summits[i]=summit;
-    else delete next.summits[i];
+  for(const [i,{level,summit}] of changes){
+    next.land[i]=level;
+    if(next.summits){
+      if(summit)next.summits[i]=summit;
+      else delete next.summits[i];
+    }
   }
   try{solve(next)}catch{throw Error('Deixa la desembocadura connectada al mar o retira primer el riu.')}
   return next;
