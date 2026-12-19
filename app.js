@@ -9,7 +9,7 @@ import {normalDensity} from './networks.js';
 import {landscape,landscapes,landscapeSampler,sceneType,paint,glacialExample,terraceExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
-import {optionsFor} from './fits.js';
+import {optionsFor,edgeCode,mate} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
 import {geometry,surface,region,regions,stl} from './mesh.js';
@@ -377,13 +377,17 @@ function choose(i){
   $('name').textContent=t.summit?alpineNames[t.summit]+(t.hydro.segments.length&&t.summit!=='tarn'?' · '+names[t.kind]:''):names[t.kind];$('id').textContent=id(t);
   $('type').replaceChildren(...list.map(v=>new Option(names[v],v)));
   $('type').value=t.kind;$('type').disabled=list.length===1;
-  const shore=t.kind==='mar'&&t.revision>=27&&t.rim&&!t.zone&&[1,3,5,7].some(k=>t.hydro.near[k]);
+  const coastal=t.revision>=27&&t.rim&&!t.zone&&
+    (t.kind==='mar'||t.rim.edges.some(e=>e.midCoast))&&landscapeSampler(t);
+  const diagonal=coastal?.diagonal;
+  const shore=diagonal||coastal&&t.kind==='mar'&&[1,3,5,7].some(k=>t.hydro.near[k]);
   const coastalChoice=shore&&t.hydro.shoreSide!==undefined;
   if(coastalChoice){
     $('type').replaceChildren(new Option('Automàtica',''),...Object.entries(shoreNames).map(([v,label])=>new Option(label,v)));
     $('type').value=t.shore??'';$('type').disabled=false;
   }
-  const feature=shore&&landscapeSampler(t).coast;
+  const feature=shore&&coastal.coast;
+  if(diagonal&&list.length===1)$('type').options[0].text='Costa · '+feature;
   if(feature)$('name').textContent='Costa · '+feature;
   const calm=t.kind==='mar'&&!shore;
   $('prev').disabled=$('next').disabled=calm;
@@ -436,6 +440,11 @@ function choose(i){
       if(pool&&!segments.length)$('note').textContent+=' · Estany tancat. Inicia un riu aquí per donar-li sortida.';
       else if(!segments.length)$('note').textContent=coast(i,data)?'Peça d’aigua. Hi pots fer desembocar un riu si connecta amb el mar.':'Canvia la variant per modelar el relleu.';
       if(coastalChoice)$('note').textContent='Per allargar la platja, tria «Platja» a les peces veïnes compatibles. Les fletxes varien el contorn sense canviar les vores.';
+      else if(diagonal){
+        const codes=group.children[i].userData.rim.filter(e=>e.midCoast).map(edgeCode);
+        const pairs=new Set(codes.map(c=>[c,mate(c)].sort().join(' ↔ ')));
+        $('note').textContent='La costa uneix dos costats contigus. Les fletxes canvien el contorn interior. Encaixos · '+[...pairs].join(' i ');
+      }
       else if(shore)$('note').textContent='Canvia la variant per explorar altres formes de costa amb les mateixes vores.';
       for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
       for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
@@ -656,7 +665,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=29;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=30;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -664,7 +673,7 @@ function syncTools(){
   }
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
-  $('joinText').textContent=data.modular?(data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
+  $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land||editing;
   $('zoneBar').hidden=!zoning;
@@ -709,15 +718,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=29;
+      b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=30;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=29;
+  b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=30;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -809,8 +818,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=29;
+    b.version=30;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=30;
   }
   b.scale=$('scale').value;
 });
@@ -1218,7 +1227,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,29,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,30,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];

@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.30.0-beta.1 · Costes en diagonal
+
+- La costa pot travessar dos costats contigus, amb puntes i entrants que deixen proporcions diferents de terra i mar. Canvia’n el contorn amb les fletxes de «Forma de la peça».
+- Les vores amb la costa centrada porten una C a la base i a la guia d’encaixos. Els taulers desats anteriorment conserven la geometria original.
+
 ## 0.29.0-beta.1 · Deltes i estuaris modulars
 
 - Quan hi ha espai, el riu es divideix en tres braços o s’eixampla abans d’arribar a la peça de mar. Les vores incorporen aiguamolls amb basses i vegetació baixa.

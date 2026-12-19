@@ -50,7 +50,11 @@ export function connections(t){
     else if(near[4]&&near[other])center=Math.max(1,Math.min(a,b));
     else center=near[4]+near[other]>0&&a&&b?1:0;
     const crest=river!==null?Math.max(6.35,river+1.15):levels[center];
-    return {a:levels[a],b:levels[b],crest,road,river,islet:d===isle};
+    const edge={a:levels[a],b:levels[b],crest,road,river,islet:d===isle};
+    // Un únic pas centrat i reversible per a totes les vores mixtes.
+    // Les especials conserven el port que requereixen les altres capes.
+    if(t.revision>=30&&!road&&river===null&&!edge.islet&&crest<sea&&(a===0)!==(b===0))edge.midCoast=true;
+    return edge;
   });
   return {edges,isle};
 }
@@ -58,6 +62,11 @@ export function connections(t){
 export function profile(edge,q){
   const {a,b,crest,islet}=edge;
   const dist=Math.abs(q-.5);
+  if(edge.midCoast){
+    const land=Math.max(a,b),depth=.5-(a>b?q:1-q);
+    if(depth<=0)return sea+Math.max(-.85,depth*11);
+    return sea+Math.min(.8,depth*11)+(land-sea-.8)*smooth((depth-.073)/.24);
+  }
   if(islet)return levels[0]+4.2*smooth((.34-dist)/.25)+((q<.5?a:b)-levels[0])*smooth((dist-.34)/.16);
   if(crest===levels[0]&&a!==b)return mix(Math.max(a,b),crest,smooth((a>b?q:1-q)/.137));
   // Secció reversible. La punta de cada costat sempre arriba a la

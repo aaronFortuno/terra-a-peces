@@ -1321,22 +1321,28 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,29);
+assert.equal(roadIsland.version,30);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
 assert.deepEqual(deserialize(serialize(roadIsland)),roadIsland);
 const oldIsland=landscape('island',8,8,1,'mixed',23);
+const v29Island=landscape('island',8,8,1,'mixed',29);
 assert.throws(()=>deserialize(serialize({...roadIsland,tunnels:'false'})));
 for(const i of [29,37,44,45]){
   const t=roadIsland.tiles[i],g=geometry(t),prior=geometry(oldIsland.tiles[i]);
   assert.equal(g.tunnels.length,1);
   assert(g.vault.core);
   assert(!prior.vault);
-  assert.deepEqual(g.rim,prior.rim);
+  // La v30 centra les vores de costa de F6, independentment del túnel.
+  const previous=v29Island.tiles[i];
+  assert.deepEqual(geometry(previous).rim,prior.rim);
+  assert.deepEqual(stl({...previous,tunnels:false}),stl(oldIsland.tiles[i]));
+  if(!t.rim.edges.some(e=>e.midCoast))assert.deepEqual(g.rim,prior.rim);
   assert.deepEqual(g.bridges.map(b=>b.gap),prior.bridges.map(b=>b.gap));
   const off={...t,tunnels:false};
-  assert.deepEqual(stl(off),stl(oldIsland.tiles[i]));
+  assert.deepEqual(g.rim,geometry(off).rim);
+  if(!t.rim.edges.some(e=>e.midCoast))assert.deepEqual(stl(off),stl(oldIsland.tiles[i]));
   const {positions,indices}=surface(g);
   verifyPassage(g,g.tunnels[0],positions,indices);
   const mono=[...printParts(t,defaults(1))][0];
@@ -1556,6 +1562,54 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
       assert.equal(group.join('').match(/1+/g)?.length,kind==='delta'?3:1);
     }
     drainage(b,false);
+  }
+}
+// v30. El punt mig de la costa coincideix a les quatre orientacions.
+{
+  const make=v=>landscape('random',8,24,43,'mixed',v,'continental',70);
+  const old=make(29),b=make(30);
+  for(const key of ['land','towns','roads','routes'])assert.deepEqual(b[key],old[key]);
+  for(const board of [old,b])assert.deepEqual(deserialize(serialize(board)),board);
+  drainage(b,false);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  const diagonal=b.tiles.map(landscapeSampler).map(s=>!!s.diagonal);
+  let joints=0,centered=0;
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(rims[j]){
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
+      joints++;
+      if(!rims[i][d].midCoast)continue;
+      centered++;
+      const code=edgeCode(rims[i][d]);
+      assert(code.endsWith('C')&&mate(code)===edgeCode(rims[j][(d+2)%4]));
+      assert(!fits(rims[i],geometry(old.tiles[j]).rim,0,d));
+    }
+    if(!diagonal[i])continue;
+    const sample=landscapeSampler(t);
+    const ports=t.rim.edges.flatMap((e,d)=>e.midCoast?[d]:[]);
+    assert.equal(ports.length,2);
+    assert.equal(Math.abs(ports[0]-ports[1])%2,1);
+    for(const d of ports){
+      const water=q=>sample(...edges[d](q))[1];
+      assert(water(.49)!==water(.51));
+    }
+  }
+  assert.equal(joints,352);
+  assert(centered>20&&diagonal.filter(Boolean).length>=25);
+  for(const i of [9,20,90,107,165,173,174,181,182]){
+    const t=b.tiles[i];check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  check(region(b,165,2,2,false));
+  for(const side of [50,60,70]){
+    const board=resizeLandscape(b,8,24,side);
+    const t=board.tiles[173],rim=geometry(t).rim;
+    assert(landscapeSampler(t).diagonal);
+    for(const variant of [1,8,15]){
+      t.variant=variant;
+      assert.deepEqual(geometry(t).rim,rim);
+    }
+    assert(fits(rim,geometry(board.tiles[181]).rim,2));
   }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});

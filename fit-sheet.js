@@ -40,6 +40,7 @@ h2{font-size:1.12em;break-after:avoid}
 </style><small>TERRA A PECES · ${board.nx} × ${board.ny} · ${scales[board.scale].name} · ${board.modular?'Modular':'Natural'} · Llavor ${board.seed}</small>
 <h1>Guia d’encaixos</h1>
 <p>Anota la referència de cada peça i una fletxa cap al nord del mapa. Llegeix el codi de la base amb la vora corresponent a baix. A1 és la cantonada superior esquerra. Imprimeix les peces per separat.</p>
+${board.version>=30?'<p>La C indica que la costa passa pel mig de la vora. Combina 2C amb 3C i 11C amb 12C. Les peces antigues 2 i 3 tenen el pas arran de la cantonada.</p>':''}
 <p>El 2 té mar a l’esquerra i el 3 a la dreta. Combina una vora amb la seva parella. El signe = indica una carretera. Al riu, ↓ surt i ↑ entra.</p>
 ${board.version>=29?'<p>La D identifica tres braços de delta i la E una llera d’estuari. Mantén la mateixa lletra a les dues vores i inverteix la fletxa.</p>':''}
 <div class="key">${legend}</div>

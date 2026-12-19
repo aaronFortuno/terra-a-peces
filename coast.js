@@ -93,10 +93,58 @@ function shoreline(t,base,d,kind){
   return sample;
 }
 
+// En una cantonada de terra o de mar, les dues vores mixtes tallen
+// costats contigus. La diagonal és la corda entre aquests dos passos.
+// La deformació s'anul·la als extrems, fins i tot si girem la peça.
+function diagonalCoast(t,base){
+  const edges=t.rim.edges;
+  const corner=edges.findIndex((e,i)=>e.midCoast&&edges[(i+3)%4].midCoast);
+  if(corner<0||edges.filter(e=>e.midCoast).length!==2)return null;
+  const dry=edges[corner].a>sea;
+  // No tanquem un braç de mar que travessa un dels altres costats.
+  if(dry?t.hydro.near[4]:[1,2].some(k=>edges[(corner+k)%4].crest<sea))return null;
+  const seed=t.seed%241+71*t.c+163*t.r+37*t.variant;
+  const bend=.17*noise(seed,2),skew=.115*noise(seed,3);
+  const hook=noise(seed,6),peak=.28+.38*(.5+.5*noise(seed,4));
+  function sample(u,v){
+    const x=corner===1||corner===2?1-u:u,y=corner>=2?1-v:v;
+    const edge=Math.min(u,v,1-u,1-v);
+    if(edge<=0)return base(u,v);
+    if(dry&&x+y>1.2)return [sea,true];
+    // p és la posició al llarg de la línia, de nord a sud en el marc local.
+    const p=.5+y-x;
+    const warp=noise(p*3.1,seed)+.42*noise(p*8.2,seed+7);
+    const grit=noise(x*19+seed,y*17)+.46*noise(x*39,y*38+seed);
+    const spur=hook*Math.exp(-(((p-peak)/.135)**2));
+    const wave=bend+skew*(2*p-1)+.09*warp+.024*grit+.18*spur;
+    const reach=.5-x-y+smooth(Math.min(x,y)/.158)*smooth((1.2-x-y)/.32)*wave;
+    const depth=(dry?1:-1)*reach;
+    const natural=base(u,v)[0];
+    const shore=sea+Math.max(-.85,Math.min(.8,depth*8));
+    const high=Math.max(natural,6.17+.28*warp+.12*grit);
+    const z=shore+(high-shore)*smooth((depth-.1)/.23);
+    // Les vores s'interpolen amb cotes submergides per mantenir la riba
+    // al centre i evitar una franja seca allà on només hi ha mar.
+    const d=v===edge?0:1-u===edge?1:1-v===edge?2:3;
+    const border=profile(edges[d],[u,v,1-u,1-v][d]);
+    // Terra endins, recuperem les cotes del massís sobre una plana
+    // contínua. El mar del perfil antic no pot crear basses interiors.
+    const h=border+(z-border)*smooth(edge/(edges[d].midCoast ? .065 : .125));
+    return h<=sea?[sea,true]:[h,false];
+  }
+  sample.diagonal=true;
+  sample.coast=dry?'punta en diagonal':'entrant en diagonal';
+  return sample;
+}
+
 // Busquem una franja real de terra dins de la peça d'aigua. El perfil
 // original es manté al perímetre, a les desembocadures i a les zones pintades.
 export function coastalDetail(t,base){
   const {near,segments,fan}=t.hydro;
+  if(t.revision>=30&&t.rim&&!t.zone&&!t.lake&&!t.summit&&!segments.length&&!fan){
+    const diagonal=diagonalCoast(t,base);
+    if(diagonal)return diagonal;
+  }
   if(!t.rim||t.zone||near[4]||segments.length||fan||!near.some(Boolean))return base;
   const {shoreSide,longBeach}=t.hydro;
   if(shoreSide!==undefined){
