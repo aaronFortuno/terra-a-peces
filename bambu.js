@@ -71,10 +71,10 @@ export function plateLayout(board,cols,rows,groove=false){
 }
 
 // Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
-export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts){
+export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts,slotsAvailable){
   const profile=printProfile(board);
   if(!profile.auto)return project(board,plateLayout(board,cols,rows,groove),profile,onProgress);
-  const plan=planAMS(board,cols,rows,groove,profile,counts);
+  const plan=planAMS(board,cols,rows,groove,profile,counts,slotsAvailable);
   const chunks=[],archive=new Zip((err,chunk)=>{if(err)throw err;chunks.push(chunk)});
   const put=(name,bytes)=>{const entry=new ZipPassThrough(name);archive.add(entry);entry.push(bytes,true)};
   const guide=['Lot;Filaments en ordre;Plaques;Peces'];

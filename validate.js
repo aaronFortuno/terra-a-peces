@@ -1719,6 +1719,26 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     assert(limited.lots.every(l=>l.colors.length<=4));
     assert(limited.conflicts.every(x=>x.merged.length));
   }
+  // La capacitat és local. Amb més bobines només canvien les plaques
+  // i els avisos, tret que s’hagi demanat reduir els colors.
+  const snapshot=serialize(b);
+  for(const limit of [1,2,4,5,6,7,8,12,16]){
+    const plan=planAMS(b,1,1,false,colors,counts,limit);
+    const reduced=planAMS(b,1,1,false,{...colors,preserve:false},counts,limit);
+    assert.equal(plan.conflicts.length,plan.tileColors.filter(x=>x.required>limit).length);
+    if(limit===4)assert.equal(plan.conflicts.length,11);
+    if(limit===5)assert.deepEqual(plan.conflicts.map(x=>x.name),['B4']);
+    if(limit>=6)assert.equal(plan.conflicts.length,0);
+    if(limit>=8)assert.equal(plan.lots.length,1);
+    assert(plan.tileColors.every(t=>!t.merged.length));
+    for(const lot of plan.lots)for(const item of lot.items)
+      assert(lot.colors.length<=limit||lot.colors.length===item.required);
+    assert(reduced.lots.every(l=>l.colors.length<=limit));
+    assert.deepEqual(new Set(reduced.conflicts.map(x=>x.name)),new Set(plan.conflicts.map(x=>x.name)));
+    assert(reduced.tileColors.every(t=>t.selected.length===Math.min(limit,t.required)));
+  }
+  assert.equal(serialize(b),snapshot);
+  for(const bad of [0,2.5,17,'8',NaN])assert.throws(()=>planAMS(b,1,1,false,colors,counts,bad));
   const profile={...defaults(8),auto:true,preserve:false};
   assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
   assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));

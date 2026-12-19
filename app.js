@@ -20,8 +20,8 @@ import {scales,canLink,edgeKey,profileFor} from './places.js';
 import {outerLayers} from './layers.js';
 import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
-import {coverage,planAMS} from './ams.js';
-import {categories,defaults,settings,automatic,namesFor,protectedTypes,keepSand} from './filaments.js';
+import {coverage,planAMS,validCapacity,defaultCapacity,maxCapacity} from './ams.js';
+import {categories,defaults,settings,automatic,namesFor,keepSand} from './filaments.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
@@ -69,6 +69,36 @@ let matching=false,trial=null,matches=[];
 // Els avisos pertanyen al visor i segueixen el centre del bloc quan
 // es mou la càmera. No afegeixen cap triangle ni cap color al 3MF.
 const alerts=$('tileAlerts'),showAlerts=$('showAlerts');
+const printerKey='terra-a-peces:printer:v1';
+const colorCount=n=>n+(n===1?' color':' colors');
+const filamentLabel=n=>n+(n===1?' filament':' filaments');
+let slotsAvailable=defaultCapacity,knownPrinter=false,alertsEnabled=true;
+try{
+  const saved=JSON.parse(localStorage.getItem(printerKey));
+  if(validCapacity(saved?.capacity)){
+    slotsAvailable=saved.capacity;knownPrinter=true;alertsEnabled=saved.alerts!==false;
+  }
+}catch{/* La tria també funciona sense emmagatzematge persistent. */}
+function savePrinter(){
+  knownPrinter=true;
+  try{localStorage.setItem(printerKey,JSON.stringify({capacity:slotsAvailable,alerts:alertsEnabled}))}
+  catch{/* En navegació privada la preferència pot durar només aquesta sessió. */}
+}
+const printerFields=[$('printerCapacity'),$('printerSetting')];
+function setPrinter(n){
+  if(!validCapacity(n))return;
+  slotsAvailable=n;savePrinter();
+  for(const field of printerFields)field.value=n;
+  // La capacitat és pròpia de la màquina. No forma part de la història
+  // d'edició ni obliga a tornar a generar la geometria.
+  syncMaterials();batchInfo();appearance();
+}
+for(const field of printerFields){
+  for(let n=1;n<=maxCapacity;n++)field.add(new Option(colorCount(n),n));
+  field.value=slotsAvailable;
+  field.onchange=()=>setPrinter(+field.value);
+}
+$('confirmPrinter').onclick=()=>{setPrinter(slotsAvailable);$('printerCapacity').focus({preventScroll:true})};
 let pins=[];
 function projectAlerts(){
   if(!pins.length||alerts.hidden)return;
@@ -95,12 +125,18 @@ function projectAlerts(){
 }
 const cameraRight=new T.Vector3();
 function markColors(plan){
-  const conflicts=ink&&!mono&&!solo&&!trial&&!draft&&!zoning&&!painting&&!roadEdit&&!matching?plan?.conflicts:[];
-  showAlerts.hidden=!conflicts?.length;
-  alerts.hidden=showAlerts.hidden||showAlerts.getAttribute('aria-pressed')==='false';
+  const visible=ink&&!mono&&!solo&&!trial&&!draft&&!zoning&&!painting&&!roadEdit&&!matching;
+  const conflicts=plan?.conflicts??[];
+  const ask=visible&&!knownPrinter&&!!conflicts.length;
+  $('printerBar').hidden=!visible;
+  $('printerBar').classList.toggle('ask',ask);
+  $('printerQuestion').hidden=$('confirmPrinter').hidden=!ask;
+  showAlerts.hidden=!visible||ask||!conflicts.length;
+  showAlerts.setAttribute('aria-pressed',String(alertsEnabled));
+  alerts.hidden=showAlerts.hidden||!alertsEnabled;
   pins=[];
-  if(showAlerts.hidden){alerts.replaceChildren();return}
-  showAlerts.textContent='⚠ '+conflicts.length+' · '+(alerts.hidden?'Mostra avisos':'Amaga avisos');
+  showAlerts.textContent=(alertsEnabled?'⚠ '+conflicts.length+' · Amaga avisos':'Mostra avisos');
+  if(alerts.hidden){alerts.replaceChildren();return}
   const index=t=>t.r*data.nx+t.c;
   pins=conflicts.map(item=>{
     const a=index(item.area.tiles[0]),b=index(item.area.tiles.at(-1));
@@ -108,7 +144,8 @@ function markColors(plan){
     node.className='colorPin';
     node.classList.toggle('chosen',plan.tileColors[active]===item);
     node.textContent=item.required;
-    node.title=item.name+' · '+item.required+' colors '+(plan.preserve?'per a 4 filaments':'reduïts a 4')+'. Revisa els materials';
+    node.dataset.limit='/'+slotsAvailable;
+    node.title=item.name+' · '+item.required+' colors '+(plan.preserve?'per a '+filamentLabel(slotsAvailable):'reduïts a '+slotsAvailable)+'. Revisa els materials';
     node.setAttribute('aria-label',node.title);
     node.onclick=()=>{
       choose(a);$('materialsPanel').open=true;
@@ -120,7 +157,7 @@ function markColors(plan){
   alerts.replaceChildren(...pins.map(p=>p.node));
 }
 showAlerts.onclick=()=>{
-  showAlerts.setAttribute('aria-pressed',String(alerts.hidden));
+  alertsEnabled=!alertsEnabled;savePrinter();
   markColors(currentPlan());draw();
 };
 const draw=()=>{
@@ -234,7 +271,7 @@ const countsForView=()=>group.children.map(obj=>obj.userData.samples);
 function currentPlan(){
   const profile=settings(data);
   if(!profile.auto)return null;
-  return planAMS(data,+$('batchX').value,+$('batchY').value,false,profile,countsForView());
+  return planAMS(data,+$('batchX').value,+$('batchY').value,false,profile,countsForView(),slotsAvailable);
 }
 function paintColors(){
   const {colors,assignments}=settings(data);
@@ -1186,31 +1223,32 @@ $('reviewColors').onclick=()=>{
   $('conflictSelect').focus();
 };
 function syncPriorities(profile,plan,item){
-  $('priorityPanel').hidden=!plan||plan.preserve;
-  const conflicts=plan?.conflicts??[],count=conflicts.length;
+  $('priorityPanel').hidden=!plan||plan.preserve||slotsAvailable>=categories.length;
+  const conflicts=plan?.conflicts??[],count=knownPrinter?conflicts.length:0;
   $('colorBadge').hidden=$('colorNotice').hidden=$('reviewColors').hidden=!count;
   if(!plan)return;
   $('sand').checked=keepSand(data,profile);
-  const protect=protectedTypes(data,profile);
-  $('priorityCount').textContent='· '+protect.length+'/4';
+  const protect=plan.priorities,limit=Math.min(4,slotsAvailable);
+  $('priorityCount').textContent='· '+protect.length+'/'+limit;
+  $('priorityHelp').textContent='Prioritza fins a '+limit+(limit===1?' categoria.':' categories.')+' Només ocupen una bobina on apareixen.';
   priorityInputs.forEach((box,i)=>{
     box.checked=protect.includes(i);
-    box.disabled=!box.checked&&protect.length>=4;
+    box.disabled=!box.checked&&protect.length>=limit;
   });
   if(!count)return;
   const blocks=+$('batchX').value>1||+$('batchY').value>1;
   const units=count===1?(blocks?'1 bloc':'1 peça'):count+(blocks?' blocs':' peces');
   $('colorBadge').textContent=count;
-  $('colorBadge').title=units+' amb més de quatre colors';
+  $('colorBadge').title=units+' amb més de '+colorCount(slotsAvailable);
   $('reviewColors').textContent='Revisa els colors de '+units;
-  $('conflictText').textContent=units+' amb més de 4 colors';
+  $('conflictText').textContent=units+' amb més de '+colorCount(slotsAvailable);
   const firstIndex=x=>x.area.tiles[0].r*data.nx+x.area.tiles[0].c;
   const select=$('conflictSelect');
   select.replaceChildren(new Option('Tria una peça per revisar…',''),
-    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+(plan.preserve?' colors':' colors → 4'),firstIndex(x))));
-  select.value=item.required>4?firstIndex(item):'';
+    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+(plan.preserve?' colors':' colors → '+slotsAvailable),firstIndex(x))));
+  select.value=item.required>slotsAvailable?firstIndex(item):'';
   if(plan.preserve){
-    $('mergeInfo').textContent=item.required>4?item.name+' necessita '+item.required+' filaments. Es conservaran tots al 3MF.':'';
+    $('mergeInfo').textContent=item.required>slotsAvailable?item.name+' necessita '+item.required+' filaments. Es conservaran tots al 3MF.':'';
     return;
   }
   $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
@@ -1220,16 +1258,23 @@ function syncMaterials(){
   const plan=currentPlan(),item=plan?.tileColors[active],prefix=plan?'C':'F';
   syncPriorities(profile,plan,item);
   const names=namesFor(profile);
+  const target=Math.min(slotsAvailable,categories.length);
+  $('filamentCount').querySelector('[value=auto]').textContent=target===categories.length?'Tots els colors':'Redueix a '+target;
   $('filamentCount').value=profile.auto?(plan.preserve?'exact':'auto'):count;
-  $('autoInfo').hidden=$('colorHint').hidden=!plan;
+  $('autoInfo').hidden=!plan;
+  $('colorHint').hidden=!plan&&count<=slotsAvailable;
+  if(!plan)$('colorHint').textContent='El 3MF manual tindrà '+filamentLabel(count)+' i la impressora en pot gestionar '+slotsAvailable+'.';
   if(plan){
-    $('colorHint').textContent=plan.preserve?'Els avisos indiquen quants colors necessita cada peça o bloc que supera els 4 filaments. El 3MF conserva els colors del visor.':'Cada peça o bloc es limita a 4 filaments. Els colors poden canviar a les juntes.';
+    $('colorHint').textContent=!knownPrinter&&plan.conflicts.length?'Confirma la capacitat de la impressora al visor per revisar els colors.':
+      slotsAvailable>=categories.length?'La impressora admet tota la paleta.':
+      plan.preserve?'El 3MF conserva els colors del visor. Els avisos marquen les peces o blocs que superen la capacitat de la impressora.':
+      'Cada peça o bloc es limita a '+filamentLabel(target)+'. Els colors poden canviar a les juntes.';
     $('autoInfo').textContent=item.name+' · '+item.selected.map(s=>prefix+(s+1)).join(', ')+'. Base amb '+prefix+(item.base+1)+'.';
     $('autoInfo').prepend(...item.selected.map(s=>{const dot=document.createElement('i');dot.style.background=colors[s];dot.title=names[s];return dot}));
   }
   $('assignmentPanel').hidden=count===1;
   $('assignmentPanel').querySelector('summary').textContent=plan?'Assigna els colors del tauler':'Assigna els filaments';
-  $('printHint').textContent=plan?(plan.preserve&&plan.conflicts.length?'Hi ha plaques de més de 4 filaments. ':'Fins a 4 filaments per peça o bloc i per placa. ')+(plan.lots.length>1?'El ZIP inclou un 3MF per combinació i la guia de filaments.':'Un sol 3MF.')+' Plaques de 256 × 256 mm.':count+(count===1?' filament':' filaments')+' · plaques de 256 × 256 mm.'+(count>1?' Revisa l’espai de purga al laminador.':'');
+  $('printHint').textContent=plan?(!knownPrinter&&plan.conflicts.length?'Confirma la capacitat de la impressora al visor. ':plan.preserve&&plan.conflicts.length?'Hi ha plaques amb més de '+filamentLabel(slotsAvailable)+'. ':'Fins a '+filamentLabel(Math.max(...plan.lots.map(l=>l.colors.length)))+' per placa. ')+(plan.lots.length>1?'El ZIP inclou un 3MF per combinació i la guia de filaments.':'Un sol 3MF.')+' Plaques de 256 × 256 mm.':count+(count===1?' filament':' filaments')+' · plaques de 256 × 256 mm.'+(count>1?' Revisa l’espai de purga al laminador.':'');
   swatches.forEach(({label,input,row,select,chip},i)=>{
     label.hidden=i>=count;
     if(i<count){
@@ -1442,10 +1487,8 @@ function batchInfo(){
 $('threeMF').onclick=async()=>{
   if(exporting||draft)return;
   const plan=currentPlan();
-  if(plan?.preserve&&plan.conflicts.length){
-    const max=Math.max(...plan.lots.map(l=>l.colors.length));
-    if(!confirm('Algunes plaques necessiten fins a '+max+' filaments. Vols exportar-les amb tots els colors? Si disposes de quatre bobines, cancel·la i revisa Materials i vegetació.'))return;
-  }
+  const max=plan?Math.max(...plan.lots.map(l=>l.colors.length)):settings(data).colors.length;
+  if(max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Materials i vegetació.'))return;
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   exporting=btn.disabled=$('all').disabled=true;
@@ -1453,7 +1496,7 @@ $('threeMF').onclick=async()=>{
     const blob=await bambuProject(copy,x,y,groove,(p,n,i,count)=>{
       btn.textContent='Placa '+p+' de '+n+(count>1?' · Peça '+i+' de '+count:'');
       return new Promise(r=>setTimeout(r,20));
-    },countsForView());
+    },countsForView(),slotsAvailable);
     save(blob,name+'-'+x+'x'+y+(blob.type==='application/zip'?'-AMS.zip':'.3mf'));
   }catch(err){
     $('message').textContent='No s’ha pogut preparar el 3MF. Prova blocs més petits.';

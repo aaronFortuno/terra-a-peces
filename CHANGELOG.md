@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.32.1-beta.1 · Capacitat de la impressora
+
+- Abans de mostrar els primers avisos sobre el tauler, el visor pregunta quants colors pot imprimir la màquina automàticament. Pots canviar la resposta al visor o a Materials i vegetació.
+- El navegador recorda la capacitat i si prefereixes amagar els avisos. Aquestes preferències es queden al dispositiu.
+- Els avisos, els lots del 3MF i la reducció opcional de colors s’ajusten a la impressora. La paleta del tauler continua tenint vuit categories.
+
 ## 0.32.0-beta.1 · Travessar la serralada
 
 - Els cims i les carenes modulars guanyen esperons i vessants oblics, també a les peces amb rius o carreteres.

@@ -28,6 +28,10 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Capacitat de la impressora · 0.32.1
+
+Cada navegador pot recordar d’1 a 16 colors automàtics i ocultar els avisos. La tria adapta els lots, la reducció de colors i la confirmació d’exportació. Les peces i el format de la geometria es mantenen a v32. A la serralada de prova amb xarxa, amb quatre bobines hi ha 11 peces per revisar, amb cinc només B4 i amb sis o més cap.
+
 ## Cims travessats i continuïtat del color · v32
 
 El patró de prova és **Terrasses**, 8 × 8, llavor 42, escala regional, 50 mm. La còpia de prova afegeix una carretera C1–C2–D2–D3–C3–C4–B4–B5–B6–C6 i l’afluent A3–B3–B4–C4–C5. Es comproven les 112 unions en ambdós sentits, els blocs, els sòlids i el desguàs dels tres llacs, a 19, 16 i 11,25 mm. El traçat de les vies canvia a l’interior i pot modificar la quantitat de túnels.
