@@ -90,6 +90,12 @@ function topology(board){
     const n=nodes.get(+key);
     if(!n||String(n.i)!==key||n.next||!exitSides(board,n.i).includes(exit?.side)||
       !['valley','low'].includes(exit.mode))throw Error('Sortida fora del mapa invàlida');
+    if(board.version>=34&&exit.tail!==undefined){
+      const path=routes.find(p=>p.at(-1)===n.i);
+      if(!Number.isInteger(exit.tail)||exit.tail<1||exit.tail>path.length-2)
+        throw Error('Prolongació de riu invàlida');
+      for(const i of path.slice(-exit.tail))nodes.get(i).extension=true;
+    }
     n.exit=exit;
   }
   return nodes;
@@ -173,6 +179,8 @@ export function solve(board){
       const target=Math.min([sea+.55,6.8,16,21.5][h],Math.max([sea,5,9,16][h],below+rise));
       n.rank=Math.max(base,target-root.floor);
     }
+    // Prolonguem l'última cota sense aixecar tota la conca anterior.
+    if(n.extension&&board.tiles[n.i].kind!=='cascada')n.rank=base;
     root.high=Math.max(root.high,n.rank);
     n.count=0;n.steps=0;
     for(const p of n.inputs){

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.35.0-beta.1 · Amplia el tauler peça a peça
+
+- A «Tauler i territori», afegeix una fila a baix o una columna a la dreta. Es conserven els traços i només es reconstrueixen les peces noves o afectades. «Desfés» recupera la mida anterior.
+- Si un riu sortia per la vora ampliada, el nou tram continua a la mateixa cota fins al nou límit.
+- El pinzell mostra les formes de relleu en una paleta amb il·lustracions. Tria’n una i toca una sola peça del visor o del mapa. En escriptori pots moure la paleta pel títol.
+
 ## 0.34.0-beta.1 · Dibuixa sobre el tauler
 
 - Arrossega el pinzell pel visor o pel mapa per pintar el relleu amb una amplada d’1, 3 o 5 peces. Un sol «Desfés» recupera el terreny anterior al traç.

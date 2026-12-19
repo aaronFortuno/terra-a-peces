@@ -8,7 +8,7 @@ import {scales,canLink} from './places.js';
 import {normalDensity} from './networks.js';
 import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample,landformsExample} from './landscape.js';
 import {terraces} from './terraces.js';
-import {resizeLandscape} from './resize.js';
+import {resizeLandscape,growLandscape,reuseIndices} from './resize.js';
 import {sideOf,intervals} from './sizes.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
@@ -1744,7 +1744,7 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
   assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));
   const current=landscape('island');
-  assert.equal(current.version,33);
+  assert.equal(current.version,34);
   drainage(current,false);checkNetwork(current);
   for(const t of current.tiles.filter(t=>t.links.length)){
     const g=geometry(t);
@@ -1841,6 +1841,36 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   for(const i of [1,3,33,50,52,68]){
     const t=linked.tiles[i];check(t);
     for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+}
+// Afegir franges conserva la posició, els traços i la cota de sortida.
+{
+  const island=landscape('island'),copy=serialize(island);
+  const wide=resizeLandscape(island,9,8,50),big=growLandscape(wide,9,9);
+  assert.equal(serialize(island),copy);
+  assert.equal(reuseIndices(island,big).filter(i=>i>=0).length,64);
+  assert.equal(reuseIndices(big,island)[63],70);
+  assert.deepEqual(deserialize(serialize(big)),big);
+  const long=landscape('random',8,24,1,'mixed',33,'regional',50,true,{rivers:1,branches:0,towns:0,roads:0});
+  assert.throws(()=>growLandscape(long,8,25));
+  assert.throws(()=>growLandscape(long,11,24));
+  assert.throws(()=>growLandscape(long,7,24));
+  for(const src of [terraceExample(),long]){
+    const b=growLandscape(src,src.ny===24?9:8,src.ny===24?24:10);
+    assert.deepEqual(deserialize(serialize(b)),b);
+    const path=src.routes.find(p=>['sud','est'].includes(src.exits[p.at(-1)]?.side));
+    const grown=b.routes[src.routes.indexOf(path)];
+    assert(grown.length>path.length);
+    for(const [k,i] of path.entries())assert.equal(b.tiles[grown[k]].hydro.bottom,src.tiles[i].hydro.bottom);
+    const end=grown.at(-1);
+    assert.equal(b.tiles[end].hydro.top,b.tiles[end].hydro.bottom);
+    check(b.tiles[end]);
+    for(const p of printParts(b.tiles[end],defaults(8)))checkPart(p);
+    if(src.ny===24)continue;
+    drainage(b,false);
+    const rims=b.tiles.map(t=>geometry(t).rim);
+    for(const [i,t] of b.tiles.entries())for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])
+      if(rims[j])assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4));
   }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
