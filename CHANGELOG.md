@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.20.0-beta.1 · Llacs de forma lliure
+
+- A «Converteix una regió», tria «Llac de muntanya» i marca les peces una a una. Torna a tocar-les per retallar una riba o obre un llac per ampliar-lo.
+- Diversos afluents poden alimentar una mateixa làmina plana amb un únic desguàs. Els perfils de la base identifiquen també els passos d’aigua centrals i les vores completament inundades.
+- A la serralada de 8 × 8, segueix els dos afluents de D5 i intercanvia F5 amb C7 girant les dues peces 180°.
+
 ## 0.19.0-beta.1 · Un llac de quatre peces
 
 - La serralada de 8 × 8 incorpora un llac de muntanya de D6 a E7 amb una entrada, una sortida i una sola cota d’aigua.

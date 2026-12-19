@@ -29,7 +29,8 @@ function ocean(board){
 export function canAdd(routes,path,i,b,branch,open){
   if(b?.land){
     if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i))return false;
-    if(b.tiles[i].zone&&!(open&&b.tiles[i].zone.kind==='lake'))return false;
+    const zone=b.tiles[i].zone;
+    if(zone&&!(zone.kind==='lake'&&(open||branch&&path.length&&zone.cells)))return false;
     const taken=routes.some(r=>r.includes(i));
     if(!path.length)return !taken&&!coast(i,b);
     if(!adjacent(path.at(-1),i,b.nx)||finished(routes,path,b))return false;
@@ -40,6 +41,21 @@ export function canAdd(routes,path,i,b,branch,open){
   if(!path.length)return !coast(i)&&!routes.some(r=>r.includes(i));
   if(finished(routes,path)||!adjacent(path.at(-1),i))return false;
   return !routes.length||!coast(i);
+}
+// Un afluent pot acabar en qualsevol riba. A sota del llac conservem
+// el camí més curt fins a la xarxa per poder recuperar el curs si es desfà.
+export function connectShore(board,path){
+  const start=path.at(-1),cells=board.tiles[start].zone?.cells;
+  if(!cells)return path;
+  const targets=new Set(board.routes.flat()),queue=[[start]],seen=new Set([start]);
+  for(const trail of queue){
+    const i=trail.at(-1);
+    if(targets.has(i))return [...path,...trail.slice(1)];
+    for(const j of cells)if(!seen.has(j)&&adjacent(i,j,board.nx)){
+      seen.add(j);queue.push([...trail,j]);
+    }
+  }
+  throw Error('El llac no té cap curs connectat.');
 }
 export function finished(routes,path,b){
   if(b?.land)return path.length>=2&&(coast(path.at(-1),b)||routes.some(r=>r.includes(path.at(-1))));

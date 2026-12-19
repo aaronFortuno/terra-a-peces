@@ -32,7 +32,7 @@ export function rimOf(g,tile){
       return m!==m0||m!==m1||x0===x1||Math.abs(h-h0-(h1-h0)*(x-x0)/(x1-x0))>1;
     });
     const level=tile.revision>=17&&tile.rim&&flow[d]?tile.rim.edges[d].river:null;
-    const lake=tile.lake&&(shape[2]===1||shape.at(-1)===1)?tile.lake.level:null;
+    const lake=tile.lake&&(tile.lake.sides?.[d]??(shape[2]===1||shape.at(-1)===1))?tile.lake.level:null;
     return {shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
   });
 }

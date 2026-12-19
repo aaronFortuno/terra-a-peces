@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.19
+## Què es pot combinar a la beta 0.20
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,11 +28,16 @@ Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatr
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Llacs de forma lliure · v20
+
+- La selecció és un conjunt connexe de peces. Cada costat interior té riba a un extrem, un pas central o aigua de punta a punta. Només s’inunda un vèrtex si les quatre peces pertanyen al llac. Els contactes amb peces exteriors mantenen el perfil original.
+- La làmina comuna ocupa un nivell normalitzat entre l’entrada més baixa i l’única sortida. L’exemple té set peces i dos afluents a D5. El tercer afluent opcional de F3 a F5 recalcula les cotes. Es verifiquen el desguàs de la malla, les variants, les rotacions i la reimpressió de la v19.
+- Queden per estudiar els llacs sense sortida, els desguassos múltiples i els passos de vies sobre el llac. Les proves físiques dels nous encaixos queden pendents.
+
 ## Llac de muntanya i carenes obliqües · v19
 
 - D6–E7 de la serralada modular comparteixen un vèrtex inundat i quatre perfils de riba reversibles. Una sola cota, triada entre els nivells de pas del riu, governa tota la làmina. La xarxa original permet desfer la conversió.
 - Les variacions de riba i els plecs de la roca s’atenuen en arribar als encaixos. L’interior admet colls i carenes desplaçades respecte del centre.
-- Pendents de futurs assajos queden els llacs amb més d’un afluent i els que ocupen regions de forma lliure. La prova actual és de geometria digital.
 
 ## Circs, valls en U i estanys · v18
 

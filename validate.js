@@ -6,7 +6,7 @@ import {landscape,paint,sceneType,glacialExample} from './landscape.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
-import {bounds,convertZone} from './zones.js';
+import {bounds,convertZone,selectionBox} from './zones.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {printParts} from './print-parts.js';
@@ -17,7 +17,7 @@ import {bambuProject,plateLayout} from './bambu.js';
 import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
 import {courses,pond,reaches} from './water.js';
-import {setRoutes,solve,canAdd} from './hydrology.js';
+import {setRoutes,solve,canAdd,connectShore} from './hydrology.js';
 import {edgeCodes,fits,rimOf,optionsFor,mate} from './fits.js';
 import {indexTile,reuse,searchEdge,nextVariant} from './inventory.js';
 const edges=[t=>[t,0],t=>[1,t],t=>[1-t,1],t=>[0,1-t]];
@@ -998,7 +998,7 @@ const digest18=createHash('sha256');
 for(const t of glacialExample(18).tiles)digest18.update(stl(t));
 assert.equal(digest18.digest('hex'),'6c5402afc4bb84ae60852138ce581b59032beb92aea55bfe06e037f0ce9b5a98');
 for(const scale of Object.keys(scales)){
-  const b=glacialExample();b.scale=scale;solve(b);
+  const b=glacialExample(19);b.scale=scale;solve(b);
   assert.deepEqual(deserialize(serialize(b)),b);
   const box=bounds(b,43,52),base=convertZone(b,box,'original');
   assert.deepEqual(convertZone(base,box,'lake'),b);
@@ -1029,6 +1029,53 @@ for(const scale of Object.keys(scales)){
   assert.equal(mate('L6'),'6L');
   assert.equal(mate('6L'),'L6');
   check(region(b,43,2,2));
+}
+const digest19=createHash('sha256');
+for(const t of glacialExample(19).tiles)digest19.update(stl(t));
+assert.equal(digest19.digest('hex'),'71b49feeebf963a3171bf5a8eb0fa5b49839f417421a6f84360b162933187f5a');
+for(const scale of Object.keys(scales)){
+  const b=glacialExample();b.scale=scale;solve(b);
+  const [lakeZone]=b.zones,base=convertZone(b,lakeZone,'original');
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(convertZone(base,selectionBox(base,lakeZone.cells),'lake'),b);
+  assert.equal(lakeZone.cells.length,7);
+  drainage(b,false);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    if(t.c<7)assert(fits(rims[i],rims[i+1],0,1));
+    if(t.r<7)assert(fits(rims[i],rims[i+8],0,2));
+    if(!t.lake)continue;
+    const {inlets,level,outlet,sides}=t.lake;
+    assert.deepEqual([inlets,level,outlet],[[19,19],16,11.25]);
+    const ext=geometry(base.tiles[i]).rim;
+    for(let d=0;d<4;d++)if(!sides[d])assert.deepEqual(rims[i][d],ext[d]);
+    const at=lakeSurface(t,noise),g=geometry(t);
+    for(let j=0;j<=80;j++)for(let k=0;k<=80;k++)if(at(k/80,j/80,0)[1]){
+      const q=j*81+k;assert(g.water[q]);assert.equal(g.positions[3*q+2],level);
+    }
+    for(let variant=1;variant<=15;variant++)assert(fits(rims[i],geometry({...t,variant}).rim,0));
+    check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  assert.deepEqual(optionsFor(rims,37)[50],[2]);
+  assert.deepEqual(optionsFor(rims,50)[37],[2]);
+  assert.equal(edgeCodes(rims)[37][3],'7L7');
+  if(scale!=='regional')continue;
+  assert.throws(()=>convertZone(base,selectionBox(base,[35,44]),'lake'),/costat/);
+  assert.throws(()=>convertZone(base,selectionBox(base,[35,35]),'lake'));
+  assert.throws(()=>convertZone(base,selectionBox(base,[36,37]),'lake'),/entrada/);
+  assert.throws(()=>deserialize(serialize({...b,zones:[{...lakeZone,cells:[35,999]}]})));
+  const old=glacialExample(19),square=convertZone(base,selectionBox(base,[43,44,51,52]),'lake');
+  for(const i of square.zones[0].cells)assert(fits(geometry(old.tiles[i]).rim,geometry(square.tiles[i]).rim,0));
+  const wide=convertZone(base,selectionBox(base,[35,36,37,43,44,45]),'lake');
+  assert.equal(edgeCodes([geometry(wide.tiles[36]).rim])[0][2],'L7L');
+  drainage(wide,false);
+  check(region(wide,35,3,2));
+  assert(canAdd(b.routes,[21,29],37,b,true));
+  assert(!canAdd(b.routes,[21,29],37,b,false));
+  const extra=setRoutes(b,[...b.routes,connectShore(b,[21,29,37])]);
+  assert.deepEqual(extra.tiles[37].lake.inlets,[16,16,19]);
+  assert.equal(extra.tiles[37].lake.level,14);
+  drainage(extra,false);assert.deepEqual(deserialize(serialize(extra)),extra);
 }
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));

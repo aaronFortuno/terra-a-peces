@@ -4,13 +4,13 @@ import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
 import {alpineNames} from './glacial.js';
 import {landscape,landscapes,sceneType,paint,glacialExample} from './landscape.js';
-import {zoneTypes,bounds,contains,convertZone} from './zones.js';
+import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
 import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
-import {exitSides,canAdd,finished,coast,setRoutes,example,solve} from './hydrology.js';
+import {exitSides,canAdd,connectShore,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
 import {scales,canLink,edgeKey,profileFor} from './places.js';
 import {outerLayers} from './layers.js';
@@ -183,7 +183,7 @@ function appearance(){
       part.material=plain?filament:ink?printMaterials[type]:natural[type]??mat;
     }
     g.children[1].material=plain?filament:side;
-    const marked=zoning?rect&&contains(rect,data.tiles[k]):k===active||trial?.index===k;
+    const marked=zoning?rect&&contains(rect,data.tiles[k],data.nx):k===active||trial?.index===k;
     g.children[2].visible=!plain&&(spread||!!draft||!!marked);
     g.children[2].material=marked?ringMaterial:lineMaterial;
   });
@@ -206,7 +206,7 @@ function replace(i){
 }
 const map=$('map'),ctx=map.getContext('2d'),gap=12;
 let draft=null,painting=false,roadEdit=false,roadStart=null,history=[],exporting=false;
-let zoning=false,corner=null,rect=null;
+let zoning=false,corner=null,rect=null,editingZone=null;
 const allowed=i=>canAdd(draft.routes,draft.path,i,data,draft.branch);
 const histories=new Map(),guide=new T.Group();
 scene.add(guide);
@@ -244,7 +244,7 @@ function pathMap(cell){
     if(!valid&&!selected){
       ctx.fillStyle='#15382e66';ctx.fillRect(x-cell/2,y-cell/2,cell,cell);continue;
     }
-    const end=valid&&(coast(i,data)||routes.some(route=>route.includes(i)));
+    const end=valid&&(coast(i,data)||data.tiles[i].lake||routes.some(route=>route.includes(i)));
     ctx.beginPath();ctx.arc(x,y,selected||end?9:5,0,Math.PI*2);
     ctx.fillStyle=selected?'#005369':'#f18b30';ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.stroke();
@@ -296,8 +296,22 @@ function mapDraw(){
     if(rect){
       const {x,y,w,h}=rect;
       ctx.fillStyle='#ffae3944';ctx.strokeStyle='#e87520';ctx.lineWidth=3;
-      ctx.fillRect(gap+x*cell,gap+y*cell,cell*w,cell*h);
-      ctx.strokeRect(gap+x*cell,gap+y*cell,cell*w,cell*h);
+      if(rect.cells){
+        const has=(u,v)=>u>=0&&u<nx&&rect.cells.includes(v*nx+u);
+        ctx.beginPath();
+        for(const i of rect.cells){
+          const u=i%nx,v=Math.floor(i/nx),a=gap+u*cell,b=gap+v*cell;
+          ctx.fillRect(a,b,cell,cell);
+          for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]])if(!has(u+dx,v+dy)){
+            ctx.moveTo(a+(1+dx+dy)*cell/2,b+(1+dy-dx)*cell/2);
+            ctx.lineTo(a+(1+dx-dy)*cell/2,b+(1+dy+dx)*cell/2);
+          }
+        }
+        ctx.stroke();
+      }else{
+        ctx.fillRect(gap+x*cell,gap+y*cell,cell*w,cell*h);
+        ctx.strokeRect(gap+x*cell,gap+y*cell,cell*w,cell*h);
+      }
     }
     return;
   }
@@ -399,8 +413,10 @@ function choose(i){
         $('name').textContent=zoneTypes[t.zone.kind];
         $('note').textContent='Regió de '+t.zone.w+' × '+t.zone.h+' peces. Per modificar-la, obre «Converteix una regió».';
         if(t.lake){
-          const {inlet,level,outlet}=t.lake;
-          $('note').textContent='Entrada a '+mm(inlet)+' mm · Llac a '+mm(level)+' mm · Sortida a '+mm(outlet)+' mm. Canvia la forma de la riba amb les fletxes. La L marca el costat de l’aigua.';
+          const {inlet,level,outlet,inlets=[inlet]}=t.lake;
+          const label=inlets.length===1?'Entrada':inlets.length+' afluents';
+          $('name').textContent+=' · '+(t.zone.cells?.length??4)+' peces';
+          $('note').textContent=label+' a '+[...new Set(inlets)].map(mm).join(' i ')+' mm · Llac a '+mm(level)+' mm · Sortida a '+mm(outlet)+' mm. Canvia la riba amb les fletxes. La L marca l’aigua.';
         }else{
           $('count').textContent='Regió';$('prev').disabled=$('next').disabled=true;
         }
@@ -468,7 +484,7 @@ function updateHelp(){
     mapDraw();return;
   }
   if(zoning){
-    $('help').textContent='Tria dues cantonades oposades al mapa o al visor. Només el llac pot ocupar un tram de riu.';
+    $('help').textContent=freeLake()?'Toca les peces del llac al mapa o al visor. Torna a tocar una peça per treure-la.':'Tria dues cantonades oposades al mapa o al visor. Només el llac pot ocupar un tram de riu.';
     mapDraw();return;
   }
   if(roadEdit){
@@ -537,7 +553,7 @@ function updateDraft(){
   $('help').textContent=!path.length?(branch?'Tria la capçalera en una peça lliure. Acaba el traçat sobre el riu o un altre afluent.':data.land?'Tria una peça lliure al mapa o al visor i avança fins al mar o una vora exterior.':'Tria la capçalera al mapa o al visor. Quan arribis al mar, el nou curs substituirà tota la xarxa actual.'):
     sides.length?'Pots acabar aquí o continuar per un punt taronja. El curs baix surt a '+(data.modular&&data.version>=17?'4,95':'4,6')+' mm de la base.':
     !valid.some(Boolean)?'El traçat ha quedat tancat. Torna un pas per buscar una altra sortida.':
-    'Des de '+id(data.tiles[path.at(-1)])+', tria un punt taronja fins a arribar '+(branch?'al curs existent.':data.land?'al mar o a una vora.':'al mar, a la columna F.');
+    'Des de '+id(data.tiles[path.at(-1)])+', tria un punt taronja fins a arribar '+(branch?(data.zones?.some(z=>z.cells)?'al riu o a la riba del llac.':'al curs existent.'):data.land?'al mar o a una vora.':'al mar, a la columna F.');
   Array.from($('touchGrid').children).forEach((el,i)=>el.setAttribute('aria-disabled',String(!valid[i])));
   guide3d();mapDraw();draw();
 }
@@ -553,7 +569,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=19;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=20;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -583,7 +599,7 @@ function syncTools(){
     const {houses:count,features}=group.children[active].userData;
     const what=data.scale==='local'?' edificis':data.version>=12&&data.scale==='continental'?(count===1?' nucli':' illes urbanes'):' agrupacions';
     $('townInfo').textContent=t.town?(count?count+what+' · '+id(t):'Sense espai prou planer. Prova una altra peça.'):
-      t.zone?zoneTypes[t.zone.kind]+' · '+t.zone.w+' × '+t.zone.h+' peces':data.land[active]?'Pots afegir un nucli a '+id(t)+'.':'Tria una peça de terra per afegir-hi un nucli.';
+      t.zone?zoneTypes[t.zone.kind]+' · '+(t.zone.cells?.length??(t.zone.w+' × '+t.zone.h))+' peces':data.land[active]?'Pots afegir un nucli a '+id(t)+'.':'Tria una peça de terra per afegir-hi un nucli.';
     $('detailInfo').textContent=[features?.stream&&'Torrent',features?.farm&&'Masia',features?.path&&'Sender'].filter(Boolean).join(' · ');
   }else $('extent').textContent='Tria una escala per activar poblacions i vies amb el generador nou.';
   $('places').hidden=!modern||editing;
@@ -601,15 +617,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=19;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=19;
+      b.version=20;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=20;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=19;b.summits??={};b.modular??=false;b.engrave??=true;
-  for(const t of b.tiles)t.revision=19;
+  b.version=20;b.summits??={};b.modular??=false;b.engrave??=true;
+  for(const t of b.tiles)t.revision=20;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -701,8 +717,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=19;b.summits??={};b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=19;
+    b.version=20;b.summits??={};b.modular=false;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=20;
   }
   b.scale=$('scale').value;
 });
@@ -720,48 +736,69 @@ $('town').onchange=()=>editPlaces(b=>{
 });
 for(const [value,name] of Object.entries({...zoneTypes,original:'Recupera el terreny original'}))
   $('zoneType').add(new Option(name,value));
-$('zoneType').onchange=()=>{$('lakeHint').hidden=$('zoneType').value!=='lake'};
+const freeLake=()=>data.version>=20&&$('zoneType').value==='lake';
+function describeZone(){
+  const lake=$('zoneType').value==='lake',restore=$('zoneType').value==='original';
+  $('lakeHint').hidden=!lake;
+  $('lakeHint').textContent=freeLake()?'Tria peces contigües de muntanya sense vies ni poblacions. El llac admet diversos afluents i una sola sortida.':
+    'Tria 2 × 2 peces modulars de muntanya amb una entrada i una sortida de riu per peces diferents.';
+  $('zoneClear').hidden=!freeLake()||!rect;
+  $('zoneApply').textContent=restore?'Recupera':freeLake()?(editingZone?'Actualitza el llac':'Crea el llac'):'Converteix';
+  $('zoneApply').disabled=!rect||corner!==null||freeLake()&&rect.cells.length<2;
+  $('zoneHint').textContent=!rect?(freeLake()?'Tria la primera peça.':'Tria la primera cantonada o una regió existent.'):
+    rect.cells?rect.cells.length+' '+(rect.cells.length===1?'peça seleccionada':'peces seleccionades'):
+    corner!==null?id(data.tiles[corner])+' · Tria la cantonada oposada.':
+    id({c:rect.x,r:rect.y})+' – '+id({c:rect.x+rect.w-1,r:rect.y+rect.h-1})+' · '+rect.w+' × '+rect.h+' peces';
+  appearance();updateHelp();
+}
+$('zoneClear').onclick=()=>{rect=corner=editingZone=null;describeZone()};
+$('zoneType').onchange=()=>{
+  if($('zoneType').value==='original'&&editingZone)rect=editingZone;
+  else if(freeLake()&&rect&&!rect.cells)
+    rect=selectionBox(data,data.tiles.flatMap((t,i)=>contains(rect,t,data.nx)?[i]:[]));
+  else if(!freeLake()&&rect?.cells)rect=editingZone=null;
+  if(freeLake())corner=null;
+  describeZone();
+};
 function editZone(on){
   if(on&&solo)preview(false);
   if(on)mono=false;
-  zoning=on;corner=rect=null;
+  zoning=on;corner=rect=editingZone=null;
   if(on){
     $('zoneType').value='pair';
     const lake=$('zoneType').querySelector('[value="lake"]');
     lake.hidden=lake.disabled=data.version<19;
-    $('zoneType').onchange();
-    $('zoneApply').disabled=true;
-    $('zoneHint').textContent='Tria la primera cantonada o una regió existent.';
+    lake.textContent=data.version>=20?'Llac de muntanya · forma lliure':'Llac de muntanya · 2 × 2';
+    describeZone();
     if(data.tiles[active].zone)pickZone(active);
   }
   choose(active);updateHelp();
 }
 function pickZone(i){
   const existing=data.tiles[i].zone;
-  if(corner===null&&existing){
-    const {x,y,w,h,kind}=existing;
-    rect={x,y,w,h};$('zoneType').value=kind;
+  if(freeLake()&&(rect||!existing||editingZone)){
+    const cells=new Set(rect?.cells);
+    if(cells.has(i))cells.delete(i);else cells.add(i);
+    rect=selectionBox(data,[...cells]);
+  }else if(corner===null&&existing){
+    editingZone=rect=existing;$('zoneType').value=existing.kind;
+    $('zoneType').onchange();return;
   }else if(corner===null){
+    editingZone=null;
     corner=i;rect=bounds(data,i,i);
     if($('zoneType').value==='original')$('zoneType').value='pair';
   }else{
     rect=bounds(data,corner,i);corner=null;
   }
-  const {x,y,w,h}=rect;
-  $('zoneHint').textContent=corner===null?
-    id({c:x,r:y})+' – '+id({c:x+w-1,r:y+h-1})+' · '+w+' × '+h+' peces':
-    id(data.tiles[i])+' · Tria la cantonada oposada.';
-  $('zoneApply').disabled=corner!==null;
-  $('zoneType').onchange();
-  appearance();mapDraw();
+  describeZone();
 }
 $('zoneTool').onclick=()=>editZone(true);
 $('zoneCancel').onclick=()=>editZone(false);
 $('zoneApply').onclick=()=>{
   let next;
-  try{next=convertZone(data,rect,$('zoneType').value)}
+  try{next=convertZone(data,rect,$('zoneType').value,editingZone??rect)}
   catch(error){$('zoneHint').textContent=error.message;return}
-  const index=rect.y*data.nx+rect.x;
+  const index=rect.cells?.[0]??rect.y*data.nx+rect.x;
   zoning=false;corner=rect=null;
   applyBasin(next,index);
 };
@@ -843,8 +880,10 @@ function pick(i){
     return;
   }
   path.push(i);
-  if(!finished(routes,path,data)){updateDraft();return}
-  const next=setRoutes(data,[...routes,path],!routes.length);
+  if(!data.tiles[i].lake&&!finished(routes,path,data)){updateDraft();return}
+  let next;
+  try{next=setRoutes(data,[...routes,connectShore(data,path)],!routes.length)}
+  catch(error){path.pop();updateDraft();$('help').textContent=error.message;return}
   stopDrawing();applyBasin(next,path[0]);
 }
 $('exitRiver').onclick=()=>{
@@ -1013,7 +1052,7 @@ $('cancel').onclick=()=>$('generate').close();
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
   if(needsConfirmation('random')&&!confirm('Vols substituir el tauler aleatori? Es perdran els canvis sense desar.'))return;
-  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,19,$('newScale').value);
+  const next=landscape('random',$('columns').valueAsNumber,$('rows').valueAsNumber,$('seed').valueAsNumber,$('style').value,20,$('newScale').value);
   if($('newModular').checked){next.modular=true;solve(next)}
   $('generate').close();init('random',next);
 };

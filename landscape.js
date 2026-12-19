@@ -5,7 +5,7 @@ import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
 import {landform} from './biomes.js';
-import {zoneHeight,convertZone} from './zones.js';
+import {zoneHeight,convertZone,selectionBox} from './zones.js';
 import {lakeSurface} from './lake.js';
 import {modularGround} from './modular.js';
 import {landscapesByScale} from './scales.js';
@@ -49,7 +49,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=19,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=20,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -103,7 +103,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=19){
+export function glacialExample(version=20){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -111,6 +111,7 @@ export function glacialExample(version=19){
   Object.assign(b.summits,{19:'cirque',27:'tarn',34:'tarn',35:'valley',43:'tarn',51:'valley',59:'valley'});
   b.tiles[51].kind='cascada';
   solve(b);
+  if(version>=20)return convertZone(b,selectionBox(b,[35,36,37,43,44,50,51]),'lake');
   return version>=19?convertZone(b,{x:3,y:5,w:2,h:2},'lake'):b;
 }
 
