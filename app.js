@@ -10,7 +10,7 @@ import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
 import {shoreNames} from './coast.js';
 import {normalDensity} from './networks.js';
-import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceExample,landformsExample} from './landscape.js';
+import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceExample,regionalExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor,edgeCode,mate} from './fits.js';
@@ -152,7 +152,7 @@ function markColors(plan){
     node.title=item.name+' · '+item.required+' colors '+(plan.preserve?'per a '+filamentLabel(slotsAvailable):'reduïts a '+slotsAvailable)+'. Revisa els materials';
     node.setAttribute('aria-label',node.title);
     node.onclick=()=>{
-      choose(a);$('materialsPanel').open=true;
+      choose(a);revealColors();
       $('conflictSelect').focus({preventScroll:true});
       $('colorNotice').scrollIntoView({block:'nearest'});
     };
@@ -445,7 +445,7 @@ function mapDraw(){
     for(let j=by;j<ny;j+=by){ctx.moveTo(gap,gap+cell*j);ctx.lineTo(gap+nx*cell,gap+cell*j)}
     ctx.stroke();ctx.restore();
   }
-  const t=roadEdit?region(data,active,1,1):selection();ctx.lineWidth=3;ctx.strokeStyle='#e87520';
+  const t=roadEdit||$('oneScope').hidden?region(data,active,1,1):selection();ctx.lineWidth=3;ctx.strokeStyle='#e87520';
   ctx.strokeRect(gap+t.c*cell,gap+t.r*cell,cell*t.cols,cell*t.rows);
   if(t.tiles.length>1){
     const a=tiles[active];ctx.lineWidth=1.5;ctx.strokeRect(gap+a.c*cell,gap+a.r*cell,cell,cell);
@@ -565,7 +565,7 @@ function choose(i){
       }else if(t.hydro.forms.includes('delta'))$('note').textContent+=' · Tria un delta per dividir el curs o un estuari per eixamplar-lo.';
       if(t.zone){
         $('name').textContent=zoneTypes[t.zone.kind];
-        $('note').textContent='Regió de '+t.zone.w+' × '+t.zone.h+' peces. Per modificar-la, obre «Converteix una regió».';
+        $('note').textContent='Regió de '+t.zone.w+' × '+t.zone.h+' peces. Per modificar-la, obre «Regió».';
         if(t.lake){
           const {inlet,level,outlet,inlets=[inlet]}=t.lake;
           const label=inlets.length===1?'Entrada':inlets.length+' afluents';
@@ -580,9 +580,11 @@ function choose(i){
       $('seedInfo').textContent='Capçalera '+mm(top)+' mm → mar '+mm(sea)+' mm';
     }
   }
+  $('name').title=$('name').textContent;
+  $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const boards=new Map(),examples={island:()=>landscape('island'),basin:()=>landscape('basin'),openTerraces:terraceExample,openMassif:glacialExample,openRelief:landformsExample};
+const boards=new Map(),examples={island:()=>landscape('island'),basin:()=>landscape('basin'),openTerraces:terraceExample,openMassif:glacialExample,openRelief:regionalExample};
 const fmt=n=>n.toLocaleString('ca',{maximumFractionDigits:2});
 const tabFor=key=>examples[key]?key:'personal';
 let tab,building=false;
@@ -637,6 +639,7 @@ function init(key,restored){
   roadEdit=false;roadStart=null;
   if(data)boards.set(tab,data);
   tab=tabFor(key);
+  sidePanel('edit');$('boardPanel').open=true;
   if(!histories.has(tab)||restored)histories.set(tab,[]);
   history=histories.get(tab);
   data=restored??boards.get(tab)??examples[tab]();
@@ -806,7 +809,7 @@ function commitStroke(s){
   }
 }
 const cancelStroke=bindDrawing({canvas,grid,board:()=>data,mode:drawingMode,hit:hitTile,preview:showStroke,commit:commitStroke});
-const brushes=createPalette($('paintBar'),stage,$('riverActions'),()=>{clearHover();updateHelp()});
+const brushes=createPalette($('paintBar'),stage,$('toolbox'),()=>{clearHover();updateHelp()});
 let hovered=null;
 function clearHover(){
   if(hovered===null)return;
@@ -852,10 +855,10 @@ function updateHelp(){
   if(data.land){
     $('help').textContent=painting&&data.version>=33?brushHint():
       painting?(data.version>=18?'Pinta una vall, un circ o un estany sobre la muntanya. Si hi passa un riu, l’estany hi desguassa.':data.version>=17?'Toca una peça per pintar-la. El pic i la cresta conserven els encaixos de l’alta muntanya.':'Tria el terreny i toca les peces al mapa o al visor. Els cursos existents queden protegits.'):
-      tab==='openRelief'&&!history.length?'Troba el volcà a D1, el fiord a B2 i l’altiplà a E2. Segueix el riu des de la vall en V d’E3 fins al congost de C3.':
+      tab==='openRelief'&&!history.length?'Explora el fiord de B1 a E3 i segueix el riu pel congost entre F5 i C5.':
       !data.land.includes(0)?'Dibuixa un riu fins a la vora. Allà podràs fer-lo sortir del mapa a la cota de la vall o com a curs baix.':
       !data.routes.length?'Prem «Nou riu» per arribar al mar o sortir del mapa per un lateral.':
-      data.scale?'Tria una peça per canviar-ne el relleu o la població. Amb «Traça vies» pots unir peces de terra.':'Tria una desembocadura per fer-hi un delta o un estuari. Cada nou riu conserva els altres cursos.';
+      data.scale?(data.modular&&data.version>=33?'Tria «Regió» per fer un fiord o un congost. ':'')+'Per afegir un nucli, obre «Forma de la peça».':'Tria una desembocadura per fer-hi un delta o un estuari. Cada nou riu conserva els altres cursos.';
     mapDraw();return;
   }
   $('editor').hidden=!$('edit').checked;
@@ -977,16 +980,18 @@ $('findForm').onchange=()=>{
   const i=Number(value),t=data.tiles[i],half=sideOf(data)/2;
   choose(i);
   const target=group.children[i].position;
-  controls.target.set(target.x+half,target.y+half,12);
+  const zone=t.zone;
+  const w=zone?.w??1,h=zone?.h??1;
+  controls.target.set(target.x+half*w,target.y+half*(2-h),12);
   const direction=new T.Vector3(.26,-1,1.14);
-  if(t.summit==='fjord'){
-    const side=fjordSide(t);
+  if(zone?.kind==='fjord'||t.summit==='fjord'){
+    const side=zone?.side??fjordSide(t);
     direction.set([.25,1,-.25,-1][side],[1,.25,-1,-.25][side],1.12);
   }else if(t.hydro.segments.length){
     const [[a,b]]=t.hydro.segments;
     direction.set(b[0]-a[0],a[1]-b[1],1).applyAxisAngle(camera.up,.23);
   }
-  const span=1.28*half/Math.tan(camera.fov*Math.PI/360);
+  const span=1.28*half*Math.max(w,h)/Math.tan(camera.fov*Math.PI/360);
   direction.setLength(span/Math.min(1,camera.aspect));
   camera.position.copy(controls.target).add(direction);
   controls.update();draw();
@@ -1003,12 +1008,20 @@ function syncTools(){
   brushes.sync(data.version);
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
-  $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
+  $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(matching)refreshMatches();
-  $('scalePanel').hidden=!data.land||editing;
+  $('scalePanel').hidden=!data.land;
+  $('sizePanel').hidden=!data.land;
+  $('fitsPanel').hidden=!(data.version>=13);
+  $('landSettings').hidden=!modern;
+  $('roadTool').hidden=!modern;
+  $('outputCount').textContent=data.nx+' × '+data.ny+' peces';
+  $('findForm').disabled=!!draft;
   const formTiles=data.version>=33?data.tiles.flatMap((t,i)=>!t.zone&&Object.hasOwn(reliefNames,t.summit)?[i]:[]):[];
-  $('findForm').hidden=!formTiles.length;
-  if(formTiles.length)$('findForm').replaceChildren(new Option('Explora els accidents…',''),new Option('Tot el tauler','all'),
+  const regions=(data.zones??[]).filter(z=>z.kind==='fjord'||z.kind==='gorge');
+  $('findForm').hidden=editing||!formTiles.length&&!regions.length;
+  if(!$('findForm').hidden)$('findForm').replaceChildren(new Option('Explora els accidents…',''),new Option('Tot el tauler','all'),
+    ...regions.map(z=>new Option(zoneTypes[z.kind]+' · '+z.w+' × '+z.h,z.y*data.nx+z.x)),
     ...formTiles.map(i=>new Option(id(data.tiles[i])+' · '+reliefNames[data.tiles[i].summit],i)));
   $('zoneBar').hidden=!zoning;
   $('riverActions').hidden=!!draft||zoning||matching||painting;
@@ -1044,6 +1057,8 @@ function syncTools(){
     $('detailInfo').textContent=[features?.secondStream?'2 torrents':features?.stream&&'Torrent',features?.secondFarm?'2 masies':features?.farm&&'Masia',features?.path&&'Sender'].filter(Boolean).join(' · ');
   }else $('extent').textContent='Tria una escala per activar poblacions i vies amb el generador nou.';
   $('places').hidden=!modern||editing;
+  $('zoneShortcut').hidden=!t.zone;
+  $('town').hidden=$('town').labels[0].hidden=!!t.zone;
   $('roadBar').hidden=!roadEdit;
   $('coastTools').hidden=editing||!data.land;
   $('drawRiver').hidden=$('tributary').hidden=painting||roadEdit||zoning;
@@ -1058,15 +1073,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=34;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=34;
+      b.version=35;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=35;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=34;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=34;
+  b.version=35;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=35;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -1135,7 +1150,7 @@ function inspectFits(on){
     button.setAttribute('aria-label',id(data.tiles[i]));
   choose(active);updateHelp();
 }
-$('matches').onclick=()=>inspectFits(true);
+$('matches').onclick=()=>{$('boardPanel').open=true;inspectFits(true)};
 $('matchClose').onclick=()=>inspectFits(false);
 $('matchSide').onchange=()=>{clearTrial();refreshMatches();mapDraw()};
 $('matchPiece').onchange=()=>{clearTrial();$('matchHint').textContent=matchText();mapDraw()};
@@ -1158,8 +1173,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=34;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=34;
+    b.version=35;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=35;
   }
   b.scale=$('scale').value;
 });
@@ -1182,11 +1197,15 @@ const terracing=()=>$('zoneType').value==='terraces';
 const freeLake=()=>data.version>=20&&($('zoneType').value==='lake'||terracing());
 function describeZone(){
   const lake=$('zoneType').value==='lake',restore=$('zoneType').value==='original';
-  $('lakeHint').hidden=!lake&&!terracing();
+  const kind=$('zoneType').value;
+  const regional=kind==='fjord'||kind==='gorge';
+  $('lakeHint').hidden=!lake&&!terracing()&&!regional;
   $('lakeHint').textContent=terracing()?'Marca grups de dues peces o més al mateix riu de muntanya. Deixa almenys una peça de riu entre grups. Si hi ha prou desnivell, s’hi formarà una cascada.':
     freeLake()?'Tria peces contigües de muntanya sense vies ni poblacions. El llac admet diversos afluents i una sola sortida.':
     'Tria 2 × 2 peces modulars de muntanya amb una entrada i una sortida de riu per peces diferents.';
-  $('zoneClear').hidden=!freeLake()||!rect;
+  if(kind==='fjord')$('lakeHint').textContent='Tria una costa lliure de vies i rius. Inclou mar obert en un extrem i muntanya cap a dins, almenys 2 × 3 peces.';
+  if(kind==='gorge')$('lakeHint').textContent='Inclou almenys dues peces consecutives d’un riu a terra, sense estanys, carreteres ni nuclis.';
+  $('zoneClear').hidden=!rect;
   $('zoneApply').textContent=restore?'Recupera':freeLake()?(editingZone?'Actualitza el llac':'Crea el llac'):'Converteix';
   $('zoneApply').disabled=!rect||corner!==null||freeLake()&&rect.cells.length<2;
   $('zoneHint').textContent=!rect?(freeLake()?'Tria la primera peça.':'Tria la primera cantonada o una regió existent.'):
@@ -1217,6 +1236,8 @@ function editZone(on){
   zoning=on;corner=rect=editingZone=null;
   if(on){
     $('zoneType').value='pair';
+    for(const option of $('zoneType').options)if(['fjord','gorge'].includes(option.value))
+      option.disabled=option.hidden=!data.modular||data.version<33;
     const lake=$('zoneType').querySelector('[value="lake"]');
     const chain=$('zoneType').querySelector('[value="terraces"]');
     chain.hidden=chain.disabled=data.version<21||!data.modular;
@@ -1246,6 +1267,7 @@ function pickZone(i){
   }
   describeZone();
 }
+$('zoneShortcut').onclick=()=>{$('boardPanel').open=true;editZone(true)};
 $('zoneTool').onclick=()=>editZone(true);
 $('zoneCancel').onclick=()=>editZone(false);
 $('zoneApply').onclick=()=>{
@@ -1282,8 +1304,7 @@ function pickRoad(i){
 }
 function brushHint(){
   switch(brushes.value){
-    case 'fjord':return 'Toca una peça de mar modular que toqui terra i tingui sortida al mar, sense desembocadura.';
-    case 'fluvial':case 'gorge':return 'Toca una peça amb riu per seguir la llera. Sense riu, hi haurà una vall seca.';
+    case 'fluvial':return 'Toca una peça amb riu per seguir la llera. Sense riu, hi haurà una vall seca.';
     case 'volcano':case 'plateau':return 'Toca una peça de terra. A «Forma de la peça» pots provar altres variants amb les mateixes vores.';
     default:return 'Tria el relleu i toca una peça al mapa o al visor. Pots desfer el canvi quan acabis.';
   }
@@ -1305,7 +1326,12 @@ $('finishPaint').onclick=()=>setPaint(false);
 function toggleDrawing(on){
   if(on)$('scalePanel').hidden=$('places').hidden=true;
   $('coastTools').hidden=on||!data.land;
-  $('batch').hidden=$('finish').hidden=on;
+  $('findForm').hidden=true;
+  $('outputHelp').hidden=!on;
+  $('printPanel').querySelector('.download').hidden=on;
+  $('materialsPanel').hidden=on;
+  if(on)$('printPanel').open=true;
+  $('piecePanel').hidden=$('sizePanel').hidden=$('fitsPanel').hidden=on;
   $('exitTools').hidden=true;
   $('riverActions').hidden=on;$('riverDraft').hidden=!on;
   for(const key of ['save','one','all','block','mark','isolate','mono'])$(key).disabled=on;
@@ -1368,7 +1394,7 @@ $('removeBranch').onclick=()=>{
     }else routes.push(path);
   });
   try{applyBasin(setRoutes(data,routes,false,exits),active)}
-  catch(error){$('help').textContent=error.message+' Recupera primer el terreny original del llac.'}
+  catch(error){$('help').textContent=error.message+' Recupera primer el terreny original de la regió.'}
 };
 $('undoGrowth').onclick=$('undoPaint').onclick=$('undoRiver').onclick=()=>{
   const last=history.pop();
@@ -1466,7 +1492,7 @@ $('conflictSelect').onchange=e=>{
   if(e.target.value!=='')choose(Number(e.target.value));
 };
 $('reviewColors').onclick=()=>{
-  $('materialsPanel').open=true;
+  revealColors();
   $('conflictSelect').focus();
 };
 function syncPriorities(profile,plan,item){
@@ -1512,7 +1538,7 @@ function syncMaterials(){
   $('colorHint').hidden=!plan&&count<=slotsAvailable;
   if(!plan)$('colorHint').textContent='El 3MF manual tindrà '+filamentLabel(count)+' i la impressora en pot gestionar '+slotsAvailable+'.';
   if(plan){
-    $('colorHint').textContent=!knownPrinter&&plan.conflicts.length?'Confirma la capacitat de la impressora al visor per revisar els colors.':
+    $('colorHint').textContent=!knownPrinter&&plan.conflicts.length?'Confirma la capacitat de la impressora per revisar els colors.':
       slotsAvailable>=categories.length?'La impressora admet tota la paleta.':
       plan.preserve?'El 3MF conserva els colors del visor. Els avisos marquen les peces o blocs que superen la capacitat de la impressora.':
       'Cada peça o bloc es limita a '+filamentLabel(target)+'. Els colors poden canviar a les juntes.';
@@ -1590,7 +1616,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,34,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,35,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];
@@ -1738,7 +1764,7 @@ $('threeMF').onclick=async()=>{
   if(exporting||draft)return;
   const plan=currentPlan();
   const max=plan?Math.max(...plan.lots.map(l=>l.colors.length)):settings(data).colors.length;
-  if(max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Materials i vegetació.'))return;
+  if(max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   exporting=btn.disabled=$('all').disabled=true;
@@ -1789,14 +1815,52 @@ $('copyAddress').onclick=async()=>{
   }
   setTimeout(()=>button.textContent='Copia',2200);
 };
+// En pantalles amples la capacitat de la impressora acompanya els
+// filaments. En compacte, els avisos continuen accessibles al visor.
+const wideWorkshop=matchMedia('(min-width:1240px)');
+function placePrinter(){
+  if(wideWorkshop.matches)$('outputHeader').after($('printerAnchor'));
+  else $('work').querySelector('.foot').before($('printerAnchor'));
+}
+wideWorkshop.addEventListener('change',placePrinter);
+placePrinter();
+function sidePanel(side){
+  $('dock').dataset.side=side;
+  $('showEdit').setAttribute('aria-pressed',String(side==='edit'));
+  $('showPrint').setAttribute('aria-pressed',String(side==='print'));
+  if(side==='edit')mapDraw();
+}
+$('showEdit').onclick=()=>sidePanel('edit');
+$('showPrint').onclick=()=>sidePanel('print');
+function outputScope(single){
+  $('scopeOne').setAttribute('aria-pressed',String(single));
+  $('scopeAll').setAttribute('aria-pressed',String(!single));
+  $('oneScope').hidden=!single;
+  $('batch').hidden=single;
+  if(!single&&solo)preview(false);
+  else mapDraw();
+}
+$('scopeOne').onclick=()=>outputScope(true);
+$('scopeAll').onclick=()=>outputScope(false);
+function revealColors(){
+  sidePanel('print');
+  $('materialsPanel').open=true;
+}
 for(const panel of document.querySelectorAll('aside>.panel')){
   panel.addEventListener('toggle',()=>{
-    if(panel.id==='boardPanel'&&!panel.open&&matching)inspectFits(false);
+    if(panel.id==='boardPanel'&&!panel.open){
+      if(matching)inspectFits(false);
+      if(painting)setPaint(false);
+      if(roadEdit)editRoad(false);
+      if(zoning)editZone(false);
+      if(draft)$('boardPanel').open=true;
+    }
     if(!panel.open)return;
     if(panel.id==='boardPanel')mapDraw();
     if(matchMedia('(max-width:760px),(max-height:520px)').matches){
       const bar=panel.parentElement;
-      bar.scrollTop+=panel.getBoundingClientRect().top-bar.getBoundingClientRect().top;
+      if(bar.id==='printSide')bar.scrollTop=0;
+      else bar.scrollTop+=panel.getBoundingClientRect().top-bar.getBoundingClientRect().top;
     }
   });
 }

@@ -12,8 +12,6 @@ const forms=[
   ['volcano','Volcà','M0 20L8 13L12 6H21L25 13L32 20V22H0Z','M12 6L16 10L21 6Z','#af644a'],
   ['plateau','Altiplà','M0 18L6 15L10 6H24L27 14L32 19V22H0Z','M9 9H24','#ae8551'],
   ['fluvial','Vall fluvial en V','M0 5H4L16 18L29 5H32V22H0Z','M4 5L16 18L29 5','#84905c'],
-  ['gorge','Congost','M0 5H12L15 18H18L21 5H32V22H0Z','M6 10H12M21 14H29','#a17d58'],
-  ['fjord','Fiord','M0 3L8 6L13 16H20L25 6L32 2V22H0Z','M8 13H24L29 20H3Z','#598b9c']
 ];
 
 export function createPalette(panel,stage,anchor,change){

@@ -51,7 +51,7 @@ export function reuseIndices(before,after){
     const i=t.r*before.nx+t.c;
     const prev=before.tiles[i];
     // La revisió 34 només afegeix trams de sortida al graf resolt.
-    const normalized=prev.revision>=33&&t.revision>=33?{...prev,revision:t.revision}:prev;
+    const normalized=Math.min(prev.revision,t.revision)===33&&Math.max(prev.revision,t.revision)===34?{...prev,revision:t.revision}:prev;
     return JSON.stringify(normalized)===JSON.stringify(t)?i:-1;
   });
 }
@@ -63,11 +63,11 @@ export function resizeLandscape(source,nx,ny,side){
   if(source.version>=23&&side===source.side&&nx>=source.nx&&ny>=source.ny&&(nx!==source.nx||ny!==source.ny))
     return growLandscape(source,nx,ny);
   const b=structuredClone(source);
-  b.side=side;b.version=34;b.tunnels??=true;
+  b.side=side;b.version=Math.max(34,b.version);b.tunnels??=true;
   if(b.autoNetwork)b.density??={...normalDensity};
   for(const t of b.tiles)t.revision=b.version;
   if(nx===b.nx&&ny===b.ny){solve(b);return b}
-  const generated=landscape('random',nx,ny,b.seed,b.style,34,b.scale,side,false);
+  const generated=landscape('random',nx,ny,b.seed,b.style,b.version,b.scale,side,false);
   const exits=Object.values(b.exits).map(e=>e.side);
   const dx=exits.includes('est')?nx-b.nx:0,dy=exits.includes('sud')?ny-b.ny:0;
   const target=i=>{

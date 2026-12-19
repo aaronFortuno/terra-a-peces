@@ -12,6 +12,7 @@ import {palette} from './cover.js';
 import {landform} from './biomes.js';
 import {zoneHeight,convertZone,selectionBox} from './zones.js';
 import {lakeSurface} from './lake.js';
+import {fjordHeight} from './inlets.js';
 import {modularGround} from './modular.js';
 import {terraces} from './terraces.js';
 import {landscapesByScale} from './scales.js';
@@ -56,7 +57,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=34,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=35,scale='regional',side=50,autoNetwork=true,density=normalDensity){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -117,7 +118,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=34){
+export function glacialExample(version=35){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -131,7 +132,7 @@ export function glacialExample(version=34){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=34){
+export function terraceExample(version=35){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -141,6 +142,17 @@ export function terraceExample(version=34){
 }
 
 // Cinc formes reproduïbles amb els pinzells i un sol riu de muntanya.
+export function regionalExample(){
+  const b=landscape('random',8,6,42,'mountains');
+  b.land=['00222111','00232321','00233222','02222223','01222223','00111222'].join('').split('').map(Number);
+  b.summits={5:'volcano',14:'plateau',38:'fluvial'};
+  b.routes=[[39,38,37,36,35,34,33,32]];
+  b.tiles[39].kind='font';
+  b.zones=[{x:1,y:0,w:4,h:3,kind:'fjord'},{x:2,y:3,w:4,h:3,kind:'gorge'}];
+  solve(b);
+  return b;
+}
+
 export function landformsExample(){
   const b=landscape('random',6,4,42,'mountains',34);
   b.land=['022111','002121','012223','011122'].join('').split('').map(Number);
@@ -218,7 +230,7 @@ export function checkPaint(board,i,level,summit=null){
   if(summit&&!validForm(board.version,level,summit))throw Error('Forma de muntanya incompatible');
   if(summit==='fjord'&&(!ocean(board).has(i)||fjordSide(board.tiles[i])<0))
     throw Error('Per fer un fiord, tria una peça de mar modular tocant a terra, amb sortida al mar i sense desembocadura.');
-  if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Converteix una regió».');
+  if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Regió».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');
@@ -386,6 +398,10 @@ export function landscapeSampler(t){
       const reach=.47-.95*offset**2+.044*noise(l*16,variant);
       const silt=smooth((reach-s)/.1)*smooth((spread-Math.abs(offset))/.08)*smooth((s+.38)/.3);
       z=Math.max(z,sea+silt*(.83+.24*noise(l*13,s*12)));
+    }
+    if(t.zone?.kind==='fjord'){
+      z=fjordHeight(t,x,y,z,noise,h=>modularGround(t,u,v,h));
+      return [z,z===sea];
     }
     if(t.zone&&!pool&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
     if(t.rim)z=modularGround(t,u,v,z);

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.35
+## Què es pot combinar a la beta 0.36
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,11 +28,17 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Taller i grans accidents · 0.36
+
+L’edició i la impressió tenen panells independents que comparteixen espai en pantalles estretes. El visor segueix visible quan es canvia d’eina. A «Relleus» es poden explorar un fiord i un congost de 4 × 3 peces cadascun.
+
+El format v35 afegeix regions de fiord i congost. La boca del fiord es resol a partir del mar obert i el congost segueix una llera existent. Els passos interiors del congost tenen secció pròpia i el sufix G. Les formes individuals de la v33 es conserven per a reimpressions. Queda pendent provar les unions impreses.
+
 ## Ampliació i paleta · 0.35
 
 L’ampliació al sud i a l’est conserva l’origen i els índexs de fila i columna de cada peça. El visor reutilitza les malles sense canvis, també en desfer. El format v34 permet indicar a cada sortida quantes peces prolonguen el riu a la cota que tenia. Les versions anteriors es poden continuar obrint.
 
-La paleta de relleu actua peça a peça. El traç continu es manté per a rius i vies. Queda pendent revisar l’organització dels panells laterals.
+La paleta de relleu actua peça a peça. El traç continu es manté per a rius i vies.
 
 ## Dibuix continu · 0.34
 
@@ -249,7 +255,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 
 ## Properes famílies i proves
 
-1. **Aigua i costa.** Explorar fiords, cordons litorals i planes deltaiques amb més de dues peces.
+1. **Aigua i costa.** Explorar cordons litorals i planes deltaiques amb més de dues peces.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua i volcà. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Comptabilitzar impressions parcials i diverses còpies d’una mateixa peça. Combinar lots en un sol muntatge, validar buits amb diverses veïnes i conservar disposicions lliures.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.

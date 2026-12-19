@@ -11,6 +11,6 @@ export function stageMark(number,z){
   return n===defaults[number]?'':String(n);
 }
 export function readStage(code){
-  const m=code.match(/[↑↓](\d?)$/);
+  const m=code.match(/[↑↓](\d?)G?$/);
   return m?stages[(Number(m[1])||defaults[parseInt(code)])-1]:undefined;
 }

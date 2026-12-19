@@ -361,7 +361,8 @@ export function channel(t,profile){
     const span=profile?mix(.18,profile.valley*(1+.26*noise((u+t.c)*6,(v+t.r)*6)),smooth(margin/.17)):.18;
     const rim=z+min(.48,distance*6);
     const alpine=t.revision>=32&&t.rim&&(t.summit==='peak'||t.summit==='ridge');
-    const slope=alpine?mix(span,max(span,.24),smooth(margin/.17)):span;
+    const slope=t.zone?.kind==='gorge'?mix(.18,.096+.025*noise((u+t.c)*5,(v+t.r)*5),smooth(margin/.21)):
+      alpine?mix(span,max(span,.24),smooth(margin/.17)):span;
     const ground=mix(z,max(rim,base),smooth(distance/slope));
     const value=mix(base,mix(ground,base,smooth((distance-slope/2)/(slope/2))),bank);
     const height=wall?wall(u,v,value,distance,z):value;

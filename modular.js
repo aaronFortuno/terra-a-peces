@@ -1,4 +1,5 @@
 import {sea} from './land.js';
+import {fjordCrossing} from './inlets.js';
 import {noise} from './water.js';
 
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
@@ -39,18 +40,23 @@ export function connections(t){
     if(d>=0)ports[d]=p[2];
   }
   const islands=zone&&['pair','trio'].includes(zone.kind),isle=islands?islandSide(t):null;
-  const floor=!zone?null:islands?0:zone.kind==='range'?2:1;
+  const floor=!zone?null:islands?0:['range','fjord','gorge'].includes(zone.kind)?2:1;
   const local=(u,v)=>zone&&u+t.c>zone.x&&u+t.c<zone.x+zone.w&&v+t.r>zone.y&&v+t.r<zone.y+zone.h;
   const ends=corners.map((indices,d)=>local(+(d===1||d===2),+(d>=2))?floor:vertex(near,indices));
   const edges=across.map((other,d)=>{
     const a=ends[d],b=ends[(d+1)%4],road=t.links.includes(d),river=ports[d];
     const inside=local([.5,1,.5,0][d],[0,.5,1,.5][d]);
     let center;
-    if(inside)center=floor;
+    if(inside&&zone.kind==='fjord'&&fjordCrossing(zone,t.c+[.5,1,.5,0][d],t.r+[0,.5,1,.5][d]))center=0;
+    else if(inside)center=floor;
     else if(near[4]&&near[other])center=Math.max(1,Math.min(a,b));
     else center=near[4]+near[other]>0&&a&&b?1:0;
-    const crest=river!==null?Math.max(6.35,river+1.15):levels[center];
+    // A l'interior del congost, continua el massís pels dos marges.
+    // La cota de la llera i els ports exteriors conserven el valor original.
+    const canyon=inside&&zone.kind==='gorge'&&river!==null;
+    const crest=canyon?Math.max(16,river+5):river!==null?Math.max(6.35,river+1.15):levels[center];
     const edge={a:levels[a],b:levels[b],crest,road,river,islet:d===isle};
+    if(canyon)edge.canyon=true;
     // Un únic pas centrat i reversible per a totes les vores mixtes.
     // Les especials conserven el port que requereixen les altres capes.
     if(t.revision>=30&&!road&&river===null&&!edge.islet&&crest<sea&&(a===0)!==(b===0))edge.midCoast=true;

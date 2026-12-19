@@ -21,19 +21,13 @@ export function exitSides(board,i){
     return x<0||y<0||x>=nx||y>=ny;
   });
 }
-export const adjacent=(a,b,nx=6)=>Math.abs(a%nx-b%nx)+Math.abs(Math.floor(a/nx)-Math.floor(b/nx))===1;
-export function ocean(board){
-  const {nx,ny,land}=board,open=new Set();
-  for(let i=0;i<land.length;i++)if(!land[i]&&(i<nx||i>=nx*(ny-1)||i%nx===0||i%nx===nx-1))open.add(i);
-  for(const i of open)for(const j of [i-1,i+1,i-nx,i+nx])
-    if(land[j]===0&&adjacent(i,j,nx))open.add(j);
-  return open;
-}
+import {adjacent,ocean} from './ocean.js';
+export {adjacent,ocean};
 export function canAdd(routes,path,i,b,branch,open){
   if(b?.land){
     if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i))return false;
     const zone=b.tiles[i].zone;
-    if(zone&&!(zone.kind==='lake'&&(open||branch&&path.length&&zone.cells)))return false;
+    if(zone&&!(zone.kind==='gorge'&&open)&&!(zone.kind==='lake'&&(open||branch&&path.length&&zone.cells)))return false;
     const taken=routes.some(r=>r.includes(i));
     if(!path.length)return !taken&&!coast(i,b);
     if(!adjacent(path.at(-1),i,b.nx)||finished(routes,path,b))return false;

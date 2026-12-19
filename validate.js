@@ -6,7 +6,7 @@ import {board,options,sampler,sea} from './land.js';
 import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
 import {normalDensity} from './networks.js';
-import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample,landformsExample} from './landscape.js';
+import {landscapeSampler,landscape,paint,sceneType,glacialExample,terraceExample,landformsExample,regionalExample} from './landscape.js';
 import {terraces} from './terraces.js';
 import {resizeLandscape,growLandscape,reuseIndices} from './resize.js';
 import {sideOf,intervals} from './sizes.js';
@@ -1744,7 +1744,7 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
   assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));
   const current=landscape('island');
-  assert.equal(current.version,34);
+  assert.equal(current.version,35);
   drainage(current,false);checkNetwork(current);
   for(const t of current.tiles.filter(t=>t.links.length)){
     const g=geometry(t);
@@ -1871,6 +1871,65 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     const rims=b.tiles.map(t=>geometry(t).rim);
     for(const [i,t] of b.tiles.entries())for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])
       if(rims[j])assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4));
+  }
+}
+{
+  // Quatre orientacions. Aigua sense cap interrupció fins al cap del fiord.
+  for(const [w,h,side] of [[2,3,0],[4,3,1],[3,4,2],[3,2,3]]){
+    const src=landscape('random',6,6,9,'mountains');
+    src.summits={};src.land.fill(2);
+    const long=side%2?w:h;
+    const at=i=>[1+[0,w-1-i,0,i][side],1+[i,0,h-1-i,0][side]];
+    for(let i=-1;i<=0;i++){
+      const [x,y]=at(i);src.land[y*6+x]=0;
+    }
+    solve(src);
+    const rect={x:1,y:1,w,h};
+    const b=convertZone(src,rect,'fjord');
+    assert.equal(b.tiles[7].zone.side,side);
+    assert.deepEqual(deserialize(serialize(b)),b);
+    assert.deepEqual(convertZone(b,rect,'original'),src);
+    for(let i=0;i<long;i++){
+      const [x,y]=at(i),t=b.tiles[y*6+x],sample=landscapeSampler(t);
+      for(let j=0;j<=40;j++){
+        const s=i+j/40;
+        if(s>long-.43)break;
+        const q=.5+.16*Math.sin(Math.PI*s)*Math.cos(1.7*s+9);
+        const [u,v]=[[q,j/40],[1-j/40,q],[q,1-j/40],[j/40,q]][side];
+        const [z,wet]=sample(u,v);
+        assert(wet&&z===sea,'fiord '+[w,h,side,s,z]);
+      }
+    }
+  }
+}
+{
+  const b=regionalExample();
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const before=structuredClone(b);before.zones=[];solve(before);
+  assert.throws(()=>convertZone(before,{x:1,y:0,w:2,h:2},'fjord'),/2 × 3/);
+  assert.throws(()=>convertZone(before,{x:5,y:0,w:3,h:3},'fjord'),/mar obert/);
+  assert.throws(()=>convertZone(before,{x:2,y:4,w:1,h:1},'gorge'),/consecutives/);
+  const geos=b.tiles.map(t=>geometry(t));
+  for(const i of b.routes[0]){
+    assert.equal(b.tiles[i].hydro.top,before.tiles[i].hydro.top);
+    if(i===35){
+      const joins=geos[i].rim;
+      assert(edgeCode(joins[1]).endsWith('G'));
+      assert.equal(mate(edgeCode(joins[1])),edgeCode(geos[i+1].rim[3]));
+      assert(landscapeSampler(b.tiles[i])(1,.30)[0]>=15);
+    }
+    assert.equal(b.tiles[i].hydro.bottom,before.tiles[i].hydro.bottom);
+  }
+  drainage(b,false);
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(geos[j]){
+      const a=geos[i].rim,c=geos[j].rim;
+      assert(fits(a,c,0,d)&&fits(c,a,0,(d+2)%4),'unió '+i+' / '+j);
+    }
+    if(t.zone){
+      check(t);
+      for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
   }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});

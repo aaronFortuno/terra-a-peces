@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.36.0-beta.1 · Edició, impressió i grans formes del relleu
+
+- En pantalles amples, edita a l’esquerra i prepara la impressió a la dreta. En pantalles petites, alterna entre «Edita» i «Imprimeix».
+- A «Descarrega», tria entre tot el tauler i una peça o bloc.
+- A «Regió», obre un fiord de 2 × 3 peces o més des del mar o crea un congost seguint un riu existent. Les peces antigues es poden tornar a obrir.
+- A «Relleus» pots explorar els dos exemples des del selector d’accidents.
+
 ## 0.35.0-beta.1 · Amplia el tauler peça a peça
 
 - A «Tauler i territori», afegeix una fila a baix o una columna a la dreta. Es conserven els traços i només es reconstrueixen les peces noves o afectades. «Desfés» recupera la mida anterior.

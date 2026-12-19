@@ -106,7 +106,6 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #scalePanel p,#places p{font-size:12px}#places{display:grid;gap:7px}
 #places .pair{align-items:center;gap:6px}#roadBar{display:flex;gap:6px}
 #roadMode{flex:1}#roadBar button,#roadTool{font-size:13px}
-#work:has(+aside #roadBar:not([hidden])) canvas{cursor:crosshair}
 footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:8px 24px;font-size:12px}
 footer nav,footer p,footer a{display:flex;align-items:center;gap:4px}footer nav{justify-self:end;gap:16px;white-space:nowrap}
 footer a,footer button{font:inherit;text-decoration:none;background:none;border:0;padding:0;color:inherit}
@@ -135,7 +134,7 @@ header,footer,#message{flex:none}
 header{padding:12px 20px}
 main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
 #work{height:100%;min-height:0;position:relative}
-#scene{min-height:0}
+#scene{min-height:0;overflow:clip}
 #tileAlerts{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
 #scene .colorPin,#showAlerts{position:absolute;z-index:2;pointer-events:auto;color:#713400;background:#fff2c9;border:1px solid #995019;box-shadow:0 1px 4px #23180042;font:600 12px/1 system-ui}
 #scene .colorPin{top:0;left:0;padding:4px 6px;min-height:23px;border-radius:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -365,6 +364,86 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #generate #newSettings{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
 @media(max-width:480px){#generate #newSettings{grid-template-columns:1fr}}
 @media(max-width:365px){header .switch button{font-size:11px}#generate .estimate{gap:8px;padding:6px}#newOptions:not([hidden]){gap:8px}}
+/* El visor conserva com a mínim uns 620 px entre els dos panells. */
+#dock{display:contents}
+#sideSwitch,#scope{display:flex;padding:3px;gap:3px;background:#eaeee6;border-radius:9px}
+#sideSwitch button,#scope button{flex:1;background:transparent;border:1px solid transparent;min-height:33px;padding:4px 6px;font-size:13px;font-weight:600}
+#sideSwitch button[aria-pressed=true],#scope button[aria-pressed=true]{background:white;color:var(--ink);border-color:#d6ded1;box-shadow:0 1px 3px #15392616}
+#outputHeader{display:flex;height:60px;flex:none;align-items:center;justify-content:space-between;padding:0 18px}
+#outputHeader strong{font:22px/1 Georgia,serif;letter-spacing:-.6px}
+#outputCount{font-size:12px;background:#e4eee6;border-radius:6px;padding:4px 8px}
+#toolbox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#toolbox #coastTools,#toolbox #riverActions{display:contents}
+#toolbox button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:560;padding:8px 2px;background:#fafbf5}
+#toolbox button:hover:not(:disabled){background:#e5eee2;border-color:#789279}
+#toolbox button svg{width:20px;height:20px;fill:none;stroke:#246854;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+#toolbox #drawRiver svg,#toolbox #tributary svg{stroke:#167c9b}
+#findForm{padding:7px;width:100%;margin-bottom:5px}
+#basinTools{margin:0;gap:7px}
+#joinTools,#scalePanel,#batch{border:0;padding:0;margin:0}
+#places,#landSettings{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#landSettings,#oneScope{display:grid;gap:10px}
+#singleTitle{font-size:14px}
+#toolbox:has(#coastTools[hidden]):has(#riverActions[hidden]){display:none}
+#toolbox:has(#coastTools[hidden]) #undoRiver{grid-column:1/-1;flex-direction:row}
+#toolbox:has(#coastTools[hidden]) #drawRiver{grid-column:span 2}
+#zoneBar #lakeHint{background:#edf1e8;padding:8px 10px;border-radius:6px;line-height:1.4}
+#landSettings label,#places label{display:flex;gap:6px;font-weight:500;align-items:center}
+#landSettings #localOptions label{margin-top:6px}
+#work,#dock,#oneScope,#batch,.panel-content{min-width:0}
+#scene canvas{max-width:100%;max-height:100%}
+#work section{flex-wrap:wrap}
+#dock .panel[open]{flex:1 0 auto}
+#dock .panel[open]:last-child{border-bottom:0}
+#dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 158px))}
+#editorSide:has(#paintBar:not([hidden])) .selection{display:none}
+#dock .panel-content p:empty{display:none}
+#dock .panel-content p{line-height:1.45}
+#oneScope label,#printPanel label,#batch label{font-size:13px}
+#oneScope button,#batch button{width:100%}
+#batch .pair{margin:4px 0}
+#outputHelp{margin:14px 0;padding:12px;background:#f2f3e9;border-radius:8px}
+@media(min-width:1240px){
+  main{grid-template-columns:clamp(298px,22vw,338px) minmax(0,1fr) clamp(298px,22vw,338px)}
+  #editorSide{grid-column:1;grid-row:1;border:0;border-right:1px solid var(--line)}
+  #work{grid-column:2;grid-row:1}
+  #printSide{grid-column:3;grid-row:1}
+  #sideSwitch{display:none}
+  #editorSide .panel-content{max-height:max(170px,calc(100cqh - 249px))}
+  #work section{padding:12px;justify-content:center}
+  #printSide #printerBar{position:static;width:auto;max-width:none;padding:0 16px 12px;box-shadow:none;border:0;gap:6px;align-items:center}
+  #printSide #printerBar label{flex:1}
+  #printSide #printerBar select{flex:1}
+  #printSide #printerShort{display:none}
+  #printSide:has(#printerBar:not([hidden])) #finish>.row:first-child,#printSide:has(#printerBar:not([hidden])) #printerHelp{display:none}
+  #dock #printSide:has(#printerBar:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 206px))}
+  #dock #printSide:has(#printerBar.ask:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 257px))}
+  #editorSide .selection h1{white-space:normal;line-height:1.05;font-size:19px}
+  @media(max-height:840px){
+    #toolbox button{padding:6px 2px;font-size:12px;gap:3px}
+    #toolbox button svg{height:17px}
+    #mapBox{margin:2px auto}
+    #boardPanel .panel-content{padding-top:10px}
+  }
+  #work section .tools button{padding:6px 9px;font-size:13px}
+  #seedInfo{font-size:12px;text-align:center}
+}
+@media(max-width:1239px){
+  #dock{display:flex;flex-direction:column;min-height:0;background:#fffef9;overflow:hidden;border-left:1px solid var(--line)}
+  #sideSwitch{margin:8px 12px;flex:none}
+  #dock aside{flex:1;border:0}
+  #dock[data-side="edit"] #printSide,#dock[data-side="print"] #editorSide,#outputHeader{display:none}
+  #dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 97px))}
+}
+@media(max-width:760px),(max-height:520px){
+  #sideSwitch{margin:4px 10px}
+  #sideSwitch button{min-height:29px}
+  #dock #printSide .panel-content{max-height:none}
+  #toolbox button{min-height:38px;flex-direction:row;gap:5px;font-size:12px}
+  #toolbox button svg{width:15px;height:15px}
+  #dock:has(#paintBar:not([hidden]))[data-side="edit"] #sideSwitch{display:none}
+  #editorSide:has(#paintBar:not([hidden])) #boardPanel .panel-content{padding-top:2px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="openRelief">Relleus</button><button id="personal" hidden>El meu tauler</button></div>
@@ -409,27 +488,12 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   </div>
 </div>
 <div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
-<aside aria-label="Configuració del tauler">
+<div id="dock" data-side="edit">
+<div id="sideSwitch" role="group" aria-label="Panell de treball"><button id="showEdit" aria-controls="editorSide" aria-pressed="true">Edita</button><button id="showPrint" aria-controls="printSide" aria-pressed="false">Imprimeix</button></div>
+<aside id="editorSide" aria-label="Edició del tauler">
 <div class="selection"><span id="id" aria-label="Peça seleccionada">B1</span><h1 id="name">Badia</h1></div>
-<details class="panel" name="sidebar" id="boardPanel" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Tauler i territori</summary><div class="panel-content">
-<div id="scalePanel" hidden>
+<details class="panel" name="sidebar" id="boardPanel" open><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16"/></svg>Edita el paisatge</summary><div class="panel-content">
   <select id="findForm" hidden aria-label="Explora els accidents geogràfics"></select>
-  <div id="boardSize"><div class="row between"><strong id="boardSummary"></strong><button id="resizeBoard">Canvia la mida</button></div>
-  <div id="growBoard" hidden>
-    <button id="addRow"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="8" rx="1"/><path d="M10 2v8M2 14h16v4H2Z"/></svg>+ Fila</button>
-    <button id="addColumn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="8" height="16" rx="1"/><path d="M2 10h8M14 2h4v16h-4Z"/></svg>+ Columna</button>
-  </div>
-  <button class="quiet" id="undoGrowth" hidden>Desfés l’ampliació</button>
-  <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>
-  <label for="scale">Escala</label><select id="scale"></select><p id="extent"></p>
-  <div id="joinTools" hidden>
-    <label><input type="checkbox" id="modular"> Peces modulars</label>
-    <p id="joinText">Unifica les vores per poder combinar les peces impreses.</p>
-    <button id="matches">Comprova encaixos</button>
-    <button id="inventory" hidden>Inventari de peces</button>
-  </div>
-</div>
-
 <div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="basinTools" hidden>
   <div id="matchBar" hidden>
@@ -445,20 +509,17 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <div class="row between"><button id="matchTry" class="primary">Prova al visor</button><button id="fitChange" class="quiet">Busca un exemple</button></div>
     <button id="matchSheet">Descarrega la guia d’encaixos</button>
   </div>
-  <div class="row between" id="coastTools" hidden><button id="paint"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 13 18 3a2.1 2.1 0 0 1 3 3L11 15M3 21c3-2 0-5 4-7a3 3 0 0 1 4 4c-1 3-5 3-8 3Z"/></svg>Pinzell de relleu i costa</button></div>
-  <div id="places" hidden>
-    <button id="zoneTool">Converteix una regió</button>
-    <div class="pair"><button id="roadTool">Traça vies</button><select id="town" aria-label="Població de la peça"><option value="">Sense nucli</option><option value="village">Poble</option><option value="city">Ciutat</option><option value="metro">Metròpoli</option></select></div>
-    <p id="townInfo"></p>
-    <label><input id="bridges" type="checkbox" checked> Ponts sobre els rius</label>
-    <label><input id="tunnels" type="checkbox" checked> Túnels sota les muntanyes</label>
-    <details id="localOptions" hidden><summary>Detalls automàtics</summary>
-      <label><input type="checkbox" id="streams"> Torrents</label>
-      <label><input type="checkbox" id="farms"> Masies aïllades</label>
-      <label><input type="checkbox" id="paths"> Senders</label>
-      <p>S’afegeixen on ho permet el terreny, dins de cada peça.</p>
-    </details>
-    <p id="detailInfo"></p>
+  <div id="toolbox">
+    <div id="coastTools" hidden>
+      <button id="paint" title="Pinzell de relleu i costa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 13 18 3a2.1 2.1 0 0 1 3 3L11 15M3 21c3-2 0-5 4-7a3 3 0 0 1 4 4c-1 3-5 3-8 3Z"/></svg>Pinzell</button>
+      <button id="zoneTool" title="Converteix una regió"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8z"/></svg>Regió</button>
+      <button id="roadTool" title="Traça carreteres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 3 21M17 3l4 18M12 3v3m0 5v3m0 5v2"/></svg>Vies</button>
+    </div>
+    <div id="riverActions">
+      <button id="drawRiver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3c17 2 17 6 6 9S1 19 18 21M3 6c13 1 13 2 7 4S-2 17 6 21"/></svg>Nou riu</button>
+      <button id="tributary"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3c5 7 13 6 10 18M19 3c-1 5-7 6-5 10M5 10l3 5H3"/></svg>Afluent</button>
+      <button id="undoRiver" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h10a5 5 0 0 1 0 10h-2M9 5l-5 5 5 5"/></svg>Desfés</button>
+    </div>
   </div>
   <div id="zoneBar" hidden>
     <p id="zoneHint" role="status"></p>
@@ -472,7 +533,6 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <div id="paintHead"><span id="paintGrip">Pinzell de relleu</span><button id="undoPaint">Desfés</button><button id="finishPaint" class="primary">Fet</button></div>
     <div id="paintOptions"></div>
   </div>
-  <div class="row" id="riverActions"><button class="primary" id="drawRiver">Nou riu</button><button id="tributary">Afegeix afluent</button><button class="quiet" id="undoRiver" disabled>Desfés</button></div>
   <div class="row" id="riverDraft" hidden><strong id="drawing"></strong><button id="backRiver">Torna un pas</button><button class="quiet" id="cancelRiver">Cancel·la</button></div>
   <div id="exitTools" hidden>
     <div class="pair"><label>Vora de sortida<select id="sideOut"></select></label><label>Perfil del riu<select id="gradeOut"><option value="valley">Cota de la vall</option><option value="low">Curs baix</option></select></label></div>
@@ -483,9 +543,51 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button></div></details>
 <details class="panel" name="sidebar" id="piecePanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg>Forma de la peça</summary><div class="panel-content">
 <div class="field"><label for="type">Formes que hi encaixen</label><select id="type"></select><div class="row between arrows"><button id="prev" aria-label="Variant anterior">←</button><span id="count"></span><button id="next" aria-label="Variant següent">→</button></div><p id="note">Canvia la forma interior sense modificar les vores compartides.</p></div>
+  <div id="places" hidden>
+    <label for="town">Població de la peça</label>
+    <select id="town" aria-label="Població de la peça"><option value="">Sense nucli</option><option value="village">Poble</option><option value="city">Ciutat</option><option value="metro">Metròpoli</option></select>
+    <p id="townInfo"></p>
+    <button id="zoneShortcut" hidden>Edita la regió</button>
+    <p id="detailInfo"></p>
+  </div>
 <details class="field" id="edgePanel"><summary>Perfils dels costats</summary><div id="edges" class="edges"></div><p>Canviar un costat també modifica la peça veïna. Els perfils disponibles depenen dels dos vèrtexs.</p></details>
 </div></details>
-<details class="panel" name="sidebar" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Materials i vegetació <span id="colorBadge" hidden></span></summary><div class="panel-content">
+<details class="panel" name="sidebar" id="sizePanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M8 4v16M13 14h5m-2.5-2.5v5"/></svg>Mida, escala i capes</summary><div class="panel-content">
+<div id="scalePanel" hidden>
+  <div id="boardSize"><div class="row between"><strong id="boardSummary"></strong><button id="resizeBoard">Canvia la mida</button></div>
+  <div id="growBoard" hidden>
+    <button id="addRow"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="8" rx="1"/><path d="M10 2v8M2 14h16v4H2Z"/></svg>+ Fila</button>
+    <button id="addColumn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="8" height="16" rx="1"/><path d="M2 10h8M14 2h4v16h-4Z"/></svg>+ Columna</button>
+  </div>
+  <button class="quiet" id="undoGrowth" hidden>Desfés l’ampliació</button>
+  <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>
+  <label for="scale">Escala</label><select id="scale"></select><p id="extent"></p>
+  <div id="landSettings">
+    <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
+    <label><input id="bridges" type="checkbox" checked> Ponts sobre els rius</label>
+    <label><input id="tunnels" type="checkbox" checked> Túnels sota les muntanyes</label>
+    <details id="localOptions" hidden><summary>Detalls automàtics</summary>
+      <label><input type="checkbox" id="streams"> Torrents</label>
+      <label><input type="checkbox" id="farms"> Masies aïllades</label>
+      <label><input type="checkbox" id="paths"> Senders</label>
+      <p>S’afegeixen on ho permet el terreny, dins de cada peça.</p>
+    </details>
+  </div>
+</div>
+</div></details>
+<details class="panel" name="sidebar" id="fitsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h7v5a2 2 0 1 1 4 0V4h7v16h-7v-5a2 2 0 1 0-4 0v5H3Z"/></svg>Encaixos i inventari</summary><div class="panel-content">
+  <div id="joinTools" hidden>
+    <label><input type="checkbox" id="modular"> Peces modulars</label>
+    <p id="joinText">Unifica les vores per poder combinar les peces impreses.</p>
+    <button id="matches">Comprova encaixos</button>
+    <button id="inventory" hidden>Inventari de peces</button>
+  </div>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.36</button>
+</div></details>
+</aside>
+<aside id="printSide" aria-label="Materials i impressió">
+<div id="outputHeader"><strong>Impressió</strong><span id="outputCount"></span></div>
+<details class="panel" name="output" id="materialsPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7l10-4 10 4-10 4ZM2 12l10 4 10-4M2 17l10 4 10-4"/></svg>Colors i materials <span id="colorBadge" hidden></span></summary><div class="panel-content">
 <div class="field" id="finish">
   <div class="row between"><label for="printerSetting">Capacitat de la impressora</label><select id="printerSetting" aria-describedby="printerHelp"></select></div>
   <p id="printerHelp">Colors disponibles sense canviar les bobines a mà. El tauler utilitza fins a 8 colors.</p>
@@ -507,24 +609,28 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <p>La sorra fa servir el color de Terra i base. Té preferència després dels colors protegits i només on toca el mar.</p>
   </details>
   <details id="assignmentPanel"><summary>Assigna els filaments</summary><div id="assignments"></div></details>
-  <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
 </div>
 </div></details>
-<details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
+<details class="panel" name="output" open id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descarrega</summary><div class="panel-content">
+<p id="outputHelp" hidden>Acaba o cancel·la el traç del riu per preparar la impressió.</p>
 <div class="download">
-<label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.35</button>
+<div id="scope" role="group" aria-label="Què vols descarregar?"><button id="scopeAll" aria-pressed="true">Tot el tauler</button><button id="scopeOne" aria-pressed="false">Peça o bloc</button></div>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
+<div id="oneScope" hidden>
+<strong id="singleTitle"></strong>
+<label>Mida del bloc<select id="block"></select></label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>
-<button id="one" class="primary">Descarrega la peça · STL</button><div id="batch"><h2>Imprimeix tot el tauler</h2>
-<div class="pair"><label>Amplada del bloc<select id="batchX"></select></label><label>Fondària del bloc<select id="batchY"></select></label></div>
+<button id="one" class="primary">Descarrega la peça · STL</button>
+</div>
+<div id="batch">
+<div class="pair"><label>Amplada del bloc<select aria-label="Amplada del bloc" id="batchX"></select></label><label>Fondària del bloc<select id="batchY"></select></label></div>
 <p id="batchInfo" role="status"></p><label id="batchMarkRow" hidden><input type="checkbox" id="batchMark"> Marca les divisions amb un solc</label>
 <button id="reviewColors" hidden></button>
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <p id="printHint"></p>
 <button id="all">Tauler per peces · ZIP</button><p>Un STL monocrom per bloc i la composició en JSON.</p></div></div>
-</div></details></aside></main>
+</div></details></aside></div></main>
 <footer>
   <span>Geografia per construir amb les mans.</span>
   <p><span>Un projecte d’</span><a class="umbrella" href="https://ortogra.fi/" target="_blank" rel="noreferrer">

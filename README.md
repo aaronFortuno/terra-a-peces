@@ -1,24 +1,37 @@
-# Terra a peces · Beta 0.35
+# Terra a peces · Beta 0.36
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
+## On és cada eina?
+
+En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra i la impressió a la dreta. En pantalles més petites, usa **Edita** i **Imprimeix** per canviar de panell sense perdre la vista.
+
+- **Edita el paisatge** agrupa el pinzell, les regions, les vies, els rius i els afluents. **Desfés** recupera l’edició anterior.
+- **Forma de la peça** permet triar variants i poblacions o editar la regió seleccionada.
+- **Mida, escala i capes** controla les dimensions, l’escala, la vegetació, els ponts, els túnels i els detalls locals.
+- **Encaixos i inventari** permet provar peces compatibles i gestionar el mode modular.
+- **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL.
+
 ## Dibuixa sobre la maqueta
 
-Tria **Tauler i territori → Pinzell de relleu i costa**. La paleta mostra les 14 formes dels taulers actuals. Tria **Mar** i toca les peces una a una per obrir una badia. El ressaltat anticipa la peça que canviarà. En vermell, la peça està protegida. Pots moure la paleta pel títol en pantalles grans. En pantalles petites la trobaràs sota el visor. **Desfés** recupera el darrer canvi i **Fet** o **Esc** tanquen la paleta.
+Tria **Edita el paisatge → Pinzell**. La paleta mostra les 12 formes dels taulers actuals. Tria **Mar** i toca les peces una a una per obrir una badia. El ressaltat anticipa la peça que canviarà. En vermell, la peça està protegida. Pots moure la paleta pel títol en pantalles grans. En pantalles petites la trobaràs sota el visor. **Desfés** recupera el darrer canvi i **Fet** o **Esc** tanquen la paleta.
 
 Amb el pinzell obert, arrossegar al visor continua girant la maqueta. Per dibuixar rius i vies pots arrossegar amb el dit, el llapis o el ratolí al visor i al mapa. **Des de dalt** facilita els traços llargs. Per girar la càmera mentre dibuixes en perspectiva, comença el gest fora de la maqueta o mantén premuda la tecla de majúscules.
 
-Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques el dit abans, reprèn el curs des de l’última peça. A la vora també el pots fer sortir del mapa. Amb **Afegeix afluent** acaba en una llera existent o en un llac connectat. El càlcul de les cotes es fa en completar el curs.
+Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques el dit abans, reprèn el curs des de l’última peça. A la vora també el pots fer sortir del mapa. Amb **Afluent** acaba en una llera existent o en un llac connectat. El càlcul de les cotes es fa en completar el curs.
 
 ## Cinc accidents al tauler Relleus
 
-Obre **Relleus** per explorar 24 peces de 5 cm a escala regional. Amb **Explora els accidents…** pots acostar la càmera a cada forma i tornar a veure tot el tauler. Des de la capçalera a F3, segueix l’aigua cap a l’esquerra. Compara els vessants de la **vall en V** d’E3 amb les parets del **congost** de C3. Mira el **fiord** de B2 des del mar. A D1, gira el **volcà** fins a veure el cràter i compara’n la silueta amb l’**altiplà** d’E2.
+Obre **Relleus** per explorar 48 peces de 5 cm a escala regional. El selector **Explora els accidents…** enquadra cada forma. A F1 hi ha el volcà i a G2 l’altiplà. Des de la capçalera a H5, l’aigua passa per la vall en V de G5 i el congost de F5 a C5.
 
-A **Tauler i territori → Pinzell de relleu i costa**, tria una forma i toca la peça. Sobre terra es conserva el pis existent. Una vall sense riu queda seca fins que hi traces un curs. Per al fiord cal una peça modular de mar tocant a terra, amb sortida al mar i lliure de desembocadures. A **Forma de la peça** pots canviar de variant. Per recuperar el terreny normal, repinta la peça amb el pis de partida.
+- **Fiord**. A **Regió**, marca dues cantonades d’un rectangle de 2 × 3 peces o més. Inclou una peça de mar amb sortida a mar obert en un extrem i allarga el rectangle cap a terra. El taller orienta la llengua de mar cap al massís i pot obrir un segon braç quan hi ha prou amplada. A l’exemple ocupa B1–E3.
+- **Congost fluvial**. Envolta almenys dues peces consecutives d’un mateix riu. Inclou terra als costats per donar espai als vessants, com a C4–F6. Es mantenen la llera i les cotes. La G del gravat identifica els passos interiors entre parets de roca.
+
+Totes dues opcions requereixen peces modulars, sense nuclis ni vies dins la selecció. Els fiords no admeten rius i els congostos necessiten un tram terrestre sense estanys ni desembocadures. El pinzell manté la vall en V per a peces soltes. Els fiords i els congostos antics d’una sola peça es conserven en obrir fitxers desats.
 
 ## Construeix un paisatge amb peces intercanviables
 
-Els nous taulers editables ja tenen **Peces modulars** activat a **Tauler i territori**. Els projectes desats conserven la tria original. La costa, la plana i la muntanya comparteixen perfils de vora. L’interior de cada peça conserva el seu propi relleu. Canviar aquest ajust modifica la geometria. Conserva el JSON i imprimeix en blocs d’**1 × 1**. Amb l’opció desactivada es conserva el paisatge natural.
+Els nous taulers editables ja tenen **Peces modulars** activat a **Encaixos i inventari**. Els projectes desats conserven la tria original. La costa, la plana i la muntanya comparteixen perfils de vora. L’interior de cada peça conserva el seu propi relleu. Canviar aquest ajust modifica la geometria. Conserva el JSON i imprimeix en blocs d’**1 × 1**. Amb l’opció desactivada es conserva el paisatge natural.
 
 1. Obre **Comprova encaixos** i selecciona B4 a l’illa. En l’opció de quatre costats, gira D7 90° en sentit horari per posar-la a B4 i B4 270° per posar-la a D7. **Prova al visor** permet comparar el resultat i tornar a l’original. La prova és temporal i les descàrregues conserven la disposició de partida.
 2. Per inventar un altre mapa, tria només un costat. A l’est de B4 pots col·locar C4 tal com està o F5 girada 180°. Aquí es comprova únicament la unió entre aquestes dues peces. Per completar un buit cal que coincideixin totes les vores que toquen les veïnes.
@@ -47,44 +60,44 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 
 ## Construeix una serralada
 
-A **Llac alpí** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Pinzell de relleu i costa**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
+A **Llac alpí** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Pinzell**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
 
 **Estanys en terrasses.** A **Terrasses** trobaràs la mateixa serralada amb tres llacs de 2, 3 i 5 peces. El primer és a 19 mm, la cascada d’E3 baixa fins al de 16 mm i el riu recull dos afluents abans de l’últim llac, a 11,25 mm. El desguàs surt per D8 a 9 mm.
 
-Per fer-ne de nous, traça un riu i obre **Converteix una regió → Estanys en terrasses**. Marca dos grups o més al llarg del curs, amb almenys dues peces de muntanya unides per un costat a cada grup i una peça de riu lliure entre grups. Pots marcar-los en qualsevol ordre. L’editor comprova que cada llac desguassi cap al següent, conserva els salts existents i busca un tram de riu amb prou pendent per fer-hi una cascada. Pots editar cada llac per separat.
+Per fer-ne de nous, traça un riu i obre **Regió → Estanys en terrasses**. Marca dos grups o més al llarg del curs, amb almenys dues peces de muntanya unides per un costat a cada grup i una peça de riu lliure entre grups. Pots marcar-los en qualsevol ordre. L’editor comprova que cada llac desguassi cap al següent, conserva els salts existents i busca un tram de riu amb prou pendent per fer-hi una cascada. Pots editar cada llac per separat.
 
 **Sorpresa.** Des de la v25, el generador combina planes i massissos amb costa o interior segons la llavor. Treballa en distàncies de peces perquè els taulers allargats puguin contenir diverses regions. Per reproduir un exemple, tria 8 × 24, 70 mm, escala continental i llavor 43.
 
-**Boscos.** Les peces modulars de la 0.22 mantenen els punts de contacte del bosc de la 0.21, també quan les gires. Cap a l’interior, els límits de les clapes es corben i les capçades s’acosten més al tall. Per comparar les dues versions, obre una còpia del tauler de la 0.21 i tria **Impressió i descàrrega → Actualitza el relleu a la 0.35**. Si vols reimprimir una peça idèntica, conserva el JSON original. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
+**Boscos.** Les peces modulars de la 0.22 mantenen els punts de contacte del bosc de la 0.21, també quan les gires. Cap a l’interior, els límits de les clapes es corben i les capçades s’acosten més al tall. Per comparar les dues versions, obre una còpia del tauler de la 0.21 i tria **Encaixos i inventari → Actualitza el relleu a la 0.36**. Si vols reimprimir una peça idèntica, conserva el JSON original. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
 
 **Segueix el desguàs de l’exemple de llac únic.** Els estanys de D4 i C5 són a 21 mm de la base. Els dos afluents entren per costats diferents de D5 a 19 mm i alimenten un llac de set peces a 16 mm. La sortida de D7 a D8 és a 11,25 mm i el riu arriba al límit del tauler a 9 mm. La llavor 42 d’**Nou tauler** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
 
 **Canvia les ribes.** A **Comprova encaixos**, intercanvia F5 i C7 amb un gir de 180° de cada peça. També pots canviar la riba amb les fletxes de variant. A la base, la L marca l’aigua, el dígit indica la cota del llac segons l’escala dels rius i el signe opcional indica un cim (+) o una plana (−) a l’extrem de terra. Ajunta cada codi amb el seu invers. **L7** encaixa amb **7L**, **7L7** marca un pas central i **L7L** una junta tota d’aigua.
 
-**Crea un llac.** Activa **Peces modulars** i traça un riu. A **Converteix una regió → Llac de muntanya**, marca una a una les peces de muntanya o alta muntanya sense vies ni nuclis. Calen dues peces o més unides per un costat, almenys una entrada i una única sortida. Pots fer braços, entrants i fins i tot deixar una illa seca al centre. Toca de nou una peça per retirar-la. La selecció taronja mostra el contorn abans d’aplicar el canvi. Per modificar-lo després, selecciona una peça del llac i obre de nou **Converteix una regió**. Per recuperar el curs anterior, tria **Recupera el terreny original**. Per intercanviar peces impreses, exporta-les en blocs d’1 × 1.
+**Crea un llac.** Activa **Peces modulars** i traça un riu. A **Regió → Llac de muntanya**, marca una a una les peces de muntanya o alta muntanya sense vies ni nuclis. Calen dues peces o més unides per un costat, almenys una entrada i una única sortida. Pots fer braços, entrants i fins i tot deixar una illa seca al centre. Toca de nou una peça per retirar-la. La selecció taronja mostra el contorn abans d’aplicar el canvi. Per modificar-lo després, selecciona una peça del llac i obre de nou **Converteix una regió**. Per recuperar el curs anterior, tria **Recupera el terreny original**. Per intercanviar peces impreses, exporta-les en blocs d’1 × 1.
 
 **Afegeix un afluent.** Amb **Afluent**, comença en una peça lliure i acaba en qualsevol riba d’un llac de forma lliure. Es calcula un recorregut intern fins a la xarxa perquè el curs segueixi connectat en retirar el llac. El nivell de l’aigua es recalcula amb la conca. A l’exemple, prova F3 → F4 → F5. Els JSON antics mantenen els llacs de quatre peces. Per editar-ne el contorn, actualitza el relleu a la 0.33 i obre la regió.
 
-**Crea una vall.** A **Pinzell de relleu i costa**, pinta una **Vall glacial**, un **Circ glacial** o un **Estany alpí**. Aquestes formes respecten el nivell de muntanya o alta muntanya existent. En altres terrenys la peça passa a muntanya. El fons de la vall segueix el riu i un circ s’obre cap a la sortida. Sense curs, un estany queda tancat. Traça un **Nou riu** des de l’estany fins al mar o a una vora, o un **Afluent** fins a un curs existent. La cota es recalcula amb la de la conca. També pots convertir un tram de muntanya en estany des de **Forma de la peça**.
+**Crea una vall.** A **Pinzell**, pinta una **Vall glacial**, un **Circ glacial** o un **Estany alpí**. Aquestes formes respecten el nivell de muntanya o alta muntanya existent. En altres terrenys la peça passa a muntanya. El fons de la vall segueix el riu i un circ s’obre cap a la sortida. Sense curs, un estany queda tancat. Traça un **Nou riu** des de l’estany fins al mar o a una vora, o un **Afluent** fins a un curs existent. La cota es recalcula amb la de la conca. També pots convertir un tram de muntanya en estany des de **Forma de la peça**.
 
 **Compara les escales.** La forma varia segons la sortida i la variant. A **Forma de la peça** pots consultar la longitud orientativa. A E4 de l’illa, la llargada de referència és de 13,9 mm en escala local, 6,7 mm en regional i 4 mm en continental. En aquesta última, els estanys petits es representen ampliats per conservar el traç d’aigua a la impressió.
 
-A **Impressió 3MF**, el mode automàtic reserva el blanc per a la neu quan la peça en té. Pots canviar-lo a **Materials i vegetació**.
+A **Impressió 3MF**, el mode automàtic reserva el blanc per a la neu quan la peça en té. Pots canviar-lo a **Colors i materials**.
 
 ## Reutilitza peces d’altres taulers
 
-1. A l’illa modular, ves a **Tauler i territori → Inventari de peces → Desa el tauler com a lot**. Cada lot representa un exemplar de cada peça. Només se’n desa la configuració en aquest navegador. Guarda també el JSON del tauler si canvies de dispositiu.
+1. A l’illa modular, ves a **Encaixos i inventari → Inventari de peces → Desa el tauler com a lot**. Cada lot representa un exemplar de cada peça. Només se’n desa la configuració en aquest navegador. Guarda també el JSON del tauler si canvies de dispositiu.
 2. Genera un tauler **Nou tauler** de 8 × 8, paisatge **Sorpresa**, escala regional, llavor **42**, amb **Peces modulars**. A l’inventari, selecciona el lot de l’illa i **Reutilitza al tauler actual**. La guia CSV indica quines peces hi encaixen alhora, on van i quant cal girar-les en sentit horari. La compatibilitat correspon a les vores. L’interior pot canviar.
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v32, tria **Actualitza el relleu a la 0.35** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Descarrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v32, tria **Actualitza el relleu a la 0.36** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
 
 ## Escull l’escala
 
 El taller s’obre a **Illa**. També pots explorar **Conca**, **Llac alpí** i **Terrasses**, obrir un JSON o prémer **Nou tauler**. Els taulers que crees o obres queden a **El meu tauler**. Desa’l abans de substituir-lo.
 
-A **Tauler i territori**, **+ Fila** allarga el tauler per baix i **+ Columna** l’eixampla per la dreta. La franja nova continua el relleu de la vora amb variants pròpies. Les peces mantenen les coordenades i només es refan les malles afectades. Si un riu sortia per aquella vora, en els taulers nous el prolonguem a la cota de sortida. Pots desfer l’ampliació i també afegir més d’una fila o columna alhora amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
+A **Mida, escala i capes**, **+ Fila** allarga el tauler per baix i **+ Columna** l’eixampla per la dreta. La franja nova continua el relleu de la vora amb variants pròpies. Les peces mantenen les coordenades i només es refan les malles afectades. Si un riu sortia per aquella vora, en els taulers nous el prolonguem a la cota de sortida. Pots desfer l’ampliació i també afegir més d’una fila o columna alhora amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
 
 **Canvia la mida** també permet reduir el tauler. Si el retall talla una via, una conca o un nucli, cal ajustar-los primer. Els desguassos s’han de mantenir a la vora.
 
@@ -104,7 +117,7 @@ Per comparar les ribes, obre una **Illa** nova de 8 × 8 a escala **Local** i mi
 
 ## Detalls de l’entorn
 
-En un tauler nou a escala **Local**, desplega **Tauler i territori → Detalls automàtics**. Pots activar per separat **Torrents**, **Masies aïllades** i **Senders**. A l’illa de llavor 1, observa el torrent de C4 i la masia de G3. Els torrents baixen fins a un curs existent. Les masies busquen un replà sec, amb sender o sense. Els detalls acaben dins de la peça i es poden desactivar sense esborrar els rius i les vies que has traçat. El JSON conserva la tria.
+En un tauler nou a escala **Local**, desplega **Mida, escala i capes → Detalls automàtics**. Pots activar per separat **Torrents**, **Masies aïllades** i **Senders**. A l’illa de llavor 1, observa el torrent de C4 i la masia de G3. Els torrents baixen fins a un curs existent. Les masies busquen un replà sec, amb sender o sense. Els detalls acaben dins de la peça i es poden desactivar sense esborrar els rius i les vies que has traçat. El JSON conserva la tria.
 
 Les carreteres i els seus ponts comparteixen amplada als accessos. El traç fa 2,9 mm en local, 1,6 mm en regional i 0,9 mm en continental. En aquesta última escala el taller representa els pobles amb un nucli compacte i les ciutats amb diverses illes urbanes si hi ha prou espai.
 
@@ -112,17 +125,17 @@ Les carreteres i els seus ponts comparteixen amplada als accessos. El traç fa 2
 
 La v25 arrodoneix les boques i reconstrueix la coberta amb les mateixes regles de prat, roca, neu i bosc que la resta del vessant. El 3MF conserva la superfície sobre el nucli que forma la volta.
 
-A **Illa**, selecciona **E6** i gira el visor per veure la carretera que travessa la carena al costat del poble. Desactiva **Tauler i territori → Túnels sota les muntanyes** per comparar el túnel amb el desmunt. La rasant de la calçada es manté. A **F5** pots veure un túnel i un pont a la mateixa peça.
+A **Illa**, selecciona **E6** i gira el visor per veure la carretera que travessa la carena al costat del poble. Desactiva **Mida, escala i capes → Túnels sota les muntanyes** per comparar el túnel amb el desmunt. La rasant de la calçada es manté. A **F5** pots veure un túnel i un pont a la mateixa peça.
 
 El taller busca prou profunditat i longitud per construir una volta amb dues boques dins de la mateixa peça. Si hi ha massa poc gruix o una interferència amb aigua, edificis o un pont, manté el desmunt. La forma i les dimensions són simbòliques. Abans d’imprimir revisa les boques i els suports al laminador.
 
-Els taulers anteriors mantenen la geometria original en obrir-los. Per provar els túnels amb una còpia d’un tauler compatible, tria **Impressió i descàrrega → Actualitza el relleu a la 0.35**.
+Els taulers anteriors mantenen la geometria original en obrir-los. Per provar els túnels amb una còpia d’un tauler compatible, tria **Encaixos i inventari → Actualitza el relleu a la 0.36**.
 
 ## Converteix una regió
 
-A **Tauler i territori → Converteix una regió**, toca dues cantonades oposades al mapa o al visor. Prova **A1** i **D2** a l’illa, selecciona **Arxipèlag de 3 illes** i prem **Converteix**. També pots crear dues illes, una plana o una serralada. La selecció rectangular es desa amb el tauler i les peces es poden imprimir per separat.
+A **Edita el paisatge → Regió**, toca dues cantonades oposades al mapa o al visor. Prova **A1** i **D2** a l’illa, selecciona **Arxipèlag de 3 illes** i prem **Converteix**. També pots crear dues illes, una plana o una serralada. La selecció rectangular es desa amb el tauler i les peces es poden imprimir per separat.
 
-La regió conserva el perfil del perímetre. Tria una zona sense rius traçats, carreteres ni nuclis. Els detalls locals automàtics de la selecció es retiren mentre estigui convertida. Per canviar el tipus o recuperar el terreny original, torna a l’eina i toca qualsevol peça de la regió. També pots prémer **Desfés**. Recupera el terreny abans de pintar-hi o traçar-hi una via o un curs.
+La regió conserva el perfil del perímetre. Per als arxipèlags, planes i serralades, tria una zona sense rius traçats, carreteres ni nuclis. Els detalls locals automàtics de la selecció es retiren mentre estigui convertida. Per canviar el tipus o recuperar el terreny original, torna a l’eina i toca qualsevol peça de la regió. També pots prémer **Desfés**. Recupera el terreny abans de pintar-hi o traçar-hi una via o un curs.
 
 ### Cims i carenes obliqües
 
@@ -166,7 +179,7 @@ A **Illa**, compara el poble de F3, la ciutat de B6 i la metròpoli costanera de
 
 En local s’hi distingeixen les teulades i els edificis alts del centre. En regional i continental, cada volum representa un conjunt de cases. Les masies amb carretera a la peça busquen un accés sec fins a la via. Els senders queden dins de la peça.
 
-Prem **Traça vies** i arrossega per peces de terra o toca-les una a una. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i ressegueix la via. Acaba amb **Fet**. Cada traç es pot desfer.
+Prem **Vies** i arrossega per peces de terra o toca-les una a una. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i ressegueix la via. Acaba amb **Fet**. Cada traç es pot desfer.
 
 El mapa lateral dibuixa les connexions de forma esquemàtica. Els rius i les vies poden travessar en diagonal l’interior d’una peça entre costats consecutius. Es mantenen les connexions per costat. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
 
@@ -182,14 +195,14 @@ A **Illa**, identifica les quatre conques del tauler de 8 × 8. Busca els deltes
 - **Conca** té 24 peces. Segueix el curs principal des de l’estany d’A1, per la cascada de B1, l’estany petit de B2 i l’embassament de C2. De quin altre estany ve l’afluent que hi arriba a C3? Com canvia l’amplada del riu fins a la desembocadura de F3?
 - **Nou tauler** permet triar entre illa, península, continent, alta muntanya i sorpresa. Tria de 4 a 24 files i columnes de manera independent amb un màxim de 240 peces. La mateixa combinació de paisatge, mida i llavor reprodueix el punt de partida. Per canviar-los prem **Nou tauler**.
 
-A **Illa**, **Conca** i els taulers aleatoris nous, prem **Pinzell de relleu i costa**. Tria mar, plana, muntanya o alta muntanya i toca les peces al mapa o al visor. Acaba amb **Fet**. Per canviar la costa sota un riu o tancar l’accés d’una desembocadura al mar, retira primer el curs afectat. En un tauler de muntanya pots obrir una badia pintant el mar des de la vora cap a l’interior.
+A **Illa**, **Conca** i els taulers aleatoris nous, prem **Pinzell**. Tria mar, plana, muntanya o alta muntanya i toca les peces al mapa o al visor. Acaba amb **Fet**. Per canviar la costa sota un riu o tancar l’accés d’una desembocadura al mar, retira primer el curs afectat. En un tauler de muntanya pots obrir una badia pintant el mar des de la vora cap a l’interior.
 
 Als JSON antics de **Costa**, **Riu** i **Alta muntanya**, amb **Edita els vèrtexs**, tria una cota i aplica-la als punts del mapa. **Perfils dels costats** canvia el relleu entre els dos extrems d’una vora i actualitza la peça adjacent. Si canvies un vèrtex, els perfils que deixen de ser compatibles tornen a la forma natural. Consulta la [llista de cotes i connexions](ROADMAP.md).
 
 ## Dibuixa una conca
 
 1. A **Conca**, prem **Nou riu**. Toca una peça de terra al visor o al mapa lateral. Segueix els punts taronges per costats consecutius. Acaba sobre una peça d’aigua connectada al mar exterior o, després de recórrer almenys dues peces de terra, arriba a la vora i prem **Acaba fora del mapa**. Pots afegir nous rius amb desembocadures independents a qualsevol banda del tauler. Si t’encalles, fes servir **Torna un pas**. **Cancel·la** o Esc conserva el tauler anterior.
-2. Amb **Afegeix afluent**, comença en una peça lliure i acaba sobre un curs existent. Pots fer afluents d’afluents. A la confluència, observa l’amplada del riu i compara les cotes d’entrada i de sortida.
+2. Amb **Afluent**, comença en una peça lliure i acaba sobre un curs existent. Pots fer afluents d’afluents. A la confluència, observa l’amplada del riu i compara les cotes d’entrada i de sortida.
 3. Selecciona una peça i tria **Formes que hi encaixen**. Pots començar amb una font o un estany, afegir una cascada en un tram intermedi o provar un embassament a la confluència. Entre costats oposats també pots fer un meandre en llaç com el de Flix.
 4. Tria la peça de desembocadura i canvia entre **Desembocadura**, **Delta** i **Estuari**. A cada conca el motor calcula el descens i l’amplada dels cursos per separat.
 5. Prem **Retira aquesta conca** o **Retira aquest afluent** per eliminar el traçat seleccionat i els afluents que en depenen. **Desfés** recupera fins a 20 canvis per tauler durant la sessió.
@@ -204,11 +217,11 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 **Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v13 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9, v10, v11 i v12 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
-## Materials i vegetació
+## Colors i materials
 
-**Capacitat de la impressora.** Al visor d’impressió o a **Materials i vegetació**, indica quants colors pot utilitzar la màquina sense canviar bobines a mà. Pots triar d’1 a 16, amb 4 per defecte. Si cal mostrar avisos i encara no has triat la capacitat, el visor t’ho demana. El navegador recorda la resposta i si has triat **Amaga avisos**. En obrir el mateix JSON en un altre ordinador es fan servir les preferències d’aquell navegador. El nombre de colors del tauler continua limitat a vuit.
+**Capacitat de la impressora.** Al panell d’impressió o al visor compacte, indica quants colors pot utilitzar la màquina sense canviar bobines a mà. Pots triar d’1 a 16, amb 4 per defecte. Si cal mostrar avisos i encara no has triat la capacitat, el visor t’ho demana. El navegador recorda la resposta i si has triat **Amaga avisos**. En obrir el mateix JSON en un altre ordinador es fan servir les preferències d’aquell navegador. El nombre de colors del tauler continua limitat a vuit.
 
-**Conserva els colors** és l’opció inicial dels taulers nous. A **Materials i vegetació** pots editar vuit colors per al conjunt. Un avís com **5/4** sobre una peça indica que necessita cinc colors per a una impressora de quatre filaments. A poca ampliació només hi surt el primer nombre. Toca l’avís per revisar la peça o amaga els indicadors des del visor. Si imprimeixes blocs, l’avís indica els colors del bloc.
+**Conserva els colors** és l’opció inicial dels taulers nous. A **Colors i materials** pots editar vuit colors per al conjunt. Un avís com **5/4** sobre una peça indica que necessita cinc colors per a una impressora de quatre filaments. A poca ampliació només hi surt el primer nombre. Toca l’avís per revisar la peça o amaga els indicadors des del visor. Si imprimeixes blocs, l’avís indica els colors del bloc.
 
 El visor i el 3MF conserven els mateixos colors a tot el tauler. Abans d’exportar et demanem confirmació si algun projecte supera la capacitat indicada, fins i tot amb els avisos amagats. Pots combinar dues categories a **Assigna els colors del tauler** per reduir el recompte a tot arreu. Si prefereixes limitar automàticament els colors de cada peça, tria **Redueix a N**, on N és la capacitat indicada. Això pot crear canvis de color a les vores. En aquest mode pots protegir fins a quatre categories, sense superar la capacitat de la màquina. Per defecte es prioritzen l’aigua, les vies i la neu.
 
@@ -226,7 +239,7 @@ Les peces fan 50, 60 o 70 mm de costat. Per intercanviar-les cal que coincideixi
 
 Tria una peça i la mida del bloc. S’estén cap a la dreta i avall i es desplaça cap endins si arriba al límit del tauler. El mapa ressalta la selecció. Pots imprimir una fila o columna de fins a quatre peces o un quadrat de 2 × 2 com a sòlid únic. La previsualització permet girar el bloc per sota. El solc opcional de 0,3 mm marca les divisions a la cara superior, també a l’aigua. Deixa’l desactivat per conservar l’estany completament pla.
 
-**Descarrega** exporta la selecció. A **Imprimeix tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
+**Descarrega** exporta la selecció. A **Tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
 
 **3MF Bambu Studio** agrupa les peces compatibles en plaques de 256 × 256 mm. Si calen diverses combinacions de bobines rebràs un ZIP amb un projecte 3MF per lot i un fitxer `filaments.csv` que indica els colors en ordre i les peces de cada lot. Si només cal una combinació rebràs directament el 3MF. Caben fins a 16 peces soltes de 5 o 6 cm, o 9 de 7 cm, amb 4 mm de separació. Abans d’imprimir comprova al laminador els perfils, l’espai de purga i el marge de la teva impressora. Cada projecte inclou `Metadata/composicio.json` per recuperar el tauler.
 
@@ -238,7 +251,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v34. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v34. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v35. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v35. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `sizes.js` i `resize.js` gestionen el format i el canvi de dimensions. `filaments.js` i `ams.js` comparteixen les assignacions entre el visor i el 3MF.
 - `tunnels.js` identifica els desmunts profunds i connecta la volta amb els marges de la calçada.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
