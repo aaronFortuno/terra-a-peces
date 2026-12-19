@@ -88,7 +88,14 @@ export function populate(board){
     else{
       mains.push(choice);mouths.push(end);
       if(land[end])board.exits[end]={side:exitSides(board,end)[0],mode:'valley'};
-      else board.tiles[end].kind=variation(end)<.5?'delta':'estuari';
+      else if(board.version>=29&&board.modular){
+        // Una costa tancada afavoreix un estuari. En mar obert hi ha
+        // espai per al ventall de sediments i els braços del delta.
+        const step=end-choice.at(-2),front=end+step;
+        const open=near[end].includes(front)&&!land[front];
+        const wide=near[end].some(j=>j!==front&&!land[j]);
+        board.tiles[end].kind=open&&wide?'delta':'estuari';
+      }else board.tiles[end].kind=variation(end)<.5?'delta':'estuari';
     }
     for(const i of choice)water.add(i);
     board.routes.push(choice);

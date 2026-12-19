@@ -34,7 +34,9 @@ export function rimOf(g,tile){
     });
     const level=tile.revision>=17&&tile.rim&&flow[d]?tile.rim.edges[d].river:null;
     const lake=tile.lake&&(tile.lake.sides?.[d]??(shape[2]===1||shape.at(-1)===1))?tile.lake.level:null;
-    return {shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
+    const mouth=tile.hydro?.mouth;
+    const mark=mouth?.edge===d?{mouth:mouth.kind==='delta'?'D':'E'}:{};
+    return {...mark,shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
   });
 }
 function equal(a,b,reverse=false){
@@ -85,7 +87,7 @@ const ends=[null,[0,0],[0,1],[1,0],[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3],
   [0,2],[2,0],[0,3],[3,0],[1,3],[3,1]];
 const special=['Illa entre dos trams de mar','Entrada de mar','Coll de muntanya'];
 const level=z=>z<53500?0:z<138000?1:z<210000?2:3;
-export function edgeCode({shape,flow,level:waterLevel,lake}){
+export function edgeCode({shape,flow,level:waterLevel,lake,mouth}){
   if(lake!=null)return lakeCode({shape,lake});
   const left=level(shape[1]),right=level(shape.at(-2));
   let number=ends.findIndex(pair=>pair&&pair[0]===left&&pair[1]===right);
@@ -99,7 +101,7 @@ export function edgeCode({shape,flow,level:waterLevel,lake}){
     else if(left===1&&!low)number=18;
     else if(left===2&&low<2)number=19;
   }
-  const mark=waterLevel==null?'':stageMark(number,waterLevel);
+  const mark=mouth??(waterLevel==null?'':stageMark(number,waterLevel));
   return String(number)+(road?'=':'')+(flow==='in'?'↑':flow==='out'?'↓':'')+mark;
 }
 export function mate(code){
@@ -114,7 +116,8 @@ export function describe(code,standard=false){
   const name=n===2?'Mar a l’esquerra':n===3?'Mar a la dreta':!pair?special[n-17]:
     pair[0]===pair[1]?terrain[pair[0]]:terrain[pair[0]]+' → '+terrain[pair[1]].toLowerCase();
   const z=standard&&readStage(code);
-  return name+(code.includes('=')?' · carretera':'')+
+  const mouth=code.endsWith('D')?' · delta':code.endsWith('E')?' · estuari':'';
+  return name+mouth+(code.includes('=')?' · carretera':'')+
     (code.includes('↑')?' · entra el riu':code.includes('↓')?' · surt el riu':'')+
     (z?' · '+z.toLocaleString('ca')+' mm':'');
 }

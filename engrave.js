@@ -1,7 +1,7 @@
 // Les quatre bandes resten fora de les ranures de papallona.
 // Gravat de 0,4 mm. La v15 conserva la matriu original de nou caràcters.
 const font={
-  L:[4,4,4,4,7],
+  D:[14,11,9,11,14],E:[7,4,6,4,7],L:[4,4,4,4,7],
   0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],3:[7,1,7,1,7],
   4:[5,5,7,1,1],5:[7,4,7,1,7],6:[7,4,7,5,7],7:[7,1,1,1,1],
   8:[7,5,7,5,7],9:[7,5,7,1,7],'+':[0,2,7,2,0],'-':[0,0,7,0,0],' ':[0,0,0,0,0],
@@ -16,7 +16,7 @@ export function engrave(codes,turns,tri,old=false){
     const code=codes[(6-d)%4].padEnd(old?9:0);
     const columns=[0];
     for(const ch of [...code].reverse()){
-      const width=ch==='↑'||ch==='↓'?5:3;
+      const width=ch==='↑'||ch==='↓'?5:ch==='D'?4:3;
       for(let x=0;x<width;x++)columns.push(font[ch].reduce((mask,row,y)=>mask|((row>>x)&1)<<y,0));
       columns.push(0);
     }

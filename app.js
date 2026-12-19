@@ -440,7 +440,14 @@ function choose(i){
       for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
       for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
-      if(t.hydro.forms.includes('delta'))$('note').textContent+=' · Tria un delta per dividir el curs o un estuari per eixamplar-lo.';
+      if(t.hydro.mouth){
+        const m=t.hydro.mouth;
+        const neighbor=data.tiles[i+[-data.nx,1,data.nx,-1][m.edge]];
+        $('note').textContent+=' · '+(m.kind==='delta'?'Delta de dues peces amb tres braços (D).':'Estuari de dues peces amb una llera ampla (E).')+
+          (m.upper?' Canvia la forma a '+id(neighbor)+'.':' S’uneix a '+id(neighbor)+'. Les fletxes varien les ribes i els aiguamolls.');
+      }else if(t.revision>=29&&t.rim&&['delta','estuari'].includes(t.kind)){
+        $('note').textContent+=' · Desembocadura compacta. Per ocupar dues peces cal un tram final de plana lliure i una sortida oberta al mar.';
+      }else if(t.hydro.forms.includes('delta'))$('note').textContent+=' · Tria un delta per dividir el curs o un estuari per eixamplar-lo.';
       if(t.zone){
         $('name').textContent=zoneTypes[t.zone.kind];
         $('note').textContent='Regió de '+t.zone.w+' × '+t.zone.h+' peces. Per modificar-la, obre «Converteix una regió».';
@@ -649,7 +656,7 @@ function syncTools(){
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
   $('engraveRow').hidden=!data.modular||data.version<15;
-  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=28;
+  $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=29;
   for(const opt of $('brush').options)if(Object.hasOwn(alpineNames,opt.value)){
     const required=['peak','ridge'].includes(opt.value)?17:18;
     opt.hidden=opt.disabled=!(data.version>=required);
@@ -657,7 +664,7 @@ function syncTools(){
   }
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
-  $('joinText').textContent=data.modular?(data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
+  $('joinText').textContent=data.modular?(data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta i E un estuari.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land||editing;
   $('zoneBar').hidden=!zoning;
@@ -702,15 +709,15 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=28;
+      b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=29;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
-  b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
-  for(const t of b.tiles)t.revision=28;
+  b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
+  for(const t of b.tiles)t.revision=29;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
 inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
@@ -802,8 +809,8 @@ $('matchSheet').onclick=()=>save(fitSheet(data,rims()),title()+'-encaixos.html')
 $('scale').onchange=()=>editPlaces(b=>{
   if(!b.scale){
     if(b.version===5)finishBoard(b,false,palette);
-    b.version=28;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
-    for(const tile of b.tiles)tile.revision=28;
+    b.version=29;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=true;b.engrave=true;b.bridges=true;b.towns={};b.roads=[];b.details={streams:true,farms:true,paths:true};b.zones=[];
+    for(const tile of b.tiles)tile.revision=29;
   }
   b.scale=$('scale').value;
 });
@@ -1211,7 +1218,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,28,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,29,$('newScale').value,side,$('newNetwork').checked,densityValues());
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];

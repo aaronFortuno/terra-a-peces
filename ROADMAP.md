@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.28
+## Què es pot combinar a la beta 0.29
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,10 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Desembocadures de dues peces · v29
+
+El delta comença a bifurcar-se a la plana i l’estuari s’eixampla abans de la junta. Els aiguamolls combinen basses i clapes baixes de vegetació. Les peces compatibles duen D o E a la base. Es manté la forma compacta quan cal preservar vies o altres formes del tram anterior. Pendent validar en una impressora els braços més estrets.
 
 ## Platges, cales i badies · v28
 
@@ -178,7 +182,7 @@ El 3MF reparteix cada bloc entre un nucli i una cobertura de 0,56 mm. Cada volum
 
 Cada riu principal acaba en una peça d’aigua que té un camí de mar fins al perímetre, sense passos en diagonal. Els afluents acaben en un curs existent. La xarxa es resol des de cada desembocadura per separat. Els canvis de desnivell en una conca mantenen les cotes de les altres. El terreny de les peces veïnes sí que pot canviar per mantenir la continuïtat.
 
-La desembocadura simple té un sol canal. L’estuari eixampla l’últim tram i el delta estén una plana de sediments amb tres braços. La bifurcació del delta ocupa la peça de desembocadura. Les formes són didàctiques, sense simulació de marees ni transport físic de sediments.
+La desembocadura simple té un sol canal. L’estuari eixampla l’últim tram i el delta estén una plana de sediments amb tres braços. Fins a la v28 la bifurcació es limita a la peça de desembocadura. Les formes són didàctiques, sense simulació de marees ni transport físic de sediments.
 
 L’exemple d’illa té 64 peces. Una conca amb afluent baixa cap a A4 i tres cursos més arriben a E1, H5 i D8. Les proves remunten la malla des de la mar exterior, comparen vèrtexs i materials a les unions i comproven els tres canals dels deltes en les quatre orientacions.
 
@@ -211,7 +215,7 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 
 ## Properes famílies i proves
 
-1. **Aigua i costa.** Explorar aiguamolls, istmes, fiords, cordons litorals i deltes que ocupin més d’una peça.
+1. **Aigua i costa.** Explorar fiords, cordons litorals i planes deltaiques amb més de dues peces.
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua i volcà. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Comptabilitzar impressions parcials i diverses còpies d’una mateixa peça. Combinar lots en un sol muntatge, validar buits amb diverses veïnes i conservar disposicions lliures.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.

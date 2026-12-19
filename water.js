@@ -207,9 +207,16 @@ export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null)
           }
         }
       }
+      // Alineem la sortida amb el ventall o l'estuari abans de la junta.
+      const approach=t.hydro.mouth?.upper&&i===t.hydro.segments.length-1;
+      if(approach){
+        const dx=2*(b[0]-.5),dy=2*(b[1]-.5);
+        via=[.41,.28,.13].map(q=>[b[0]-dx*q,b[1]-dy*q]);
+      }
       const lake=pond(t);
       const flat=t.revision>=18&&lake?min(.74,(1.28*lake[3]+.012)/hypot(a[0]-b[0],a[1]-b[1])):undefined;
       const path=pathBetween(a,b,via,t.kind,lake?.[2],true,flat);
+      if(approach)path.grade=q=>mix(a[2],b[2],smooth(q/Math.max(.15,1-.42/path.length)));
       if(profile)path.phase=t.seed%173+31*t.c+71*t.r+t.variant;
       // L'estuari comença al tram anterior. En un meandre en llaç,
       // espera a superar el coll abans d'eixamplar la llera.

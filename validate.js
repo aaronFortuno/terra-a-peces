@@ -208,6 +208,16 @@ function drainage(board,solidsToo){
       z[k]=h;wet[k]=g.water[local];
       if(t.lake&&wet[k])ports.add(k);
     }
+    const mouth=t.hydro?.mouth;
+    if(mouth&&!mouth.upper){
+      // La comprovació de desguàs també arrenca als canals laterals.
+      for(const q of mouth.kind==='delta'?[-.151,0,.151]:[0]){
+        const [u,v]=edges[mouth.edge](.5+q);
+        const k=index(t.c+u,t.r+v);
+        assert(wet[k]&&z[k]===Math.fround(mouth.h));
+        ports.add(k);
+      }
+    }
     for(const path of reaches(t)){
       assert.equal(path.grade(0),path.a[2]);
       assert(Math.abs(path.grade(1)-path.b[2])<1e-10);
@@ -1311,7 +1321,7 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,28);
+assert.equal(roadIsland.version,29);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
@@ -1503,6 +1513,50 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   }
   b.tiles[107].shore='invalid';
   assert.throws(()=>deserialize(serialize(b)),/costa/);
+}
+// v29. La desembocadura travessa la junta amb tres braços o una llera ampla.
+{
+  const make=v=>landscape('random',8,24,43,'mixed',v,'continental',70);
+  const old=make(28),b=make(29);
+  for(const key of ['land','towns','roads','routes'])assert.deepEqual(b[key],old[key]);
+  for(const board of [old,b])assert.deepEqual(deserialize(serialize(board)),board);
+  assert(!old.tiles.some(t=>t.hydro.mouth));
+  const mouths=b.tiles.flatMap((t,i)=>t.hydro.mouth&&!t.hydro.mouth.upper?[i]:[]);
+  assert.deepEqual(mouths,[46,65,119,156]);
+  assert.deepEqual(mouths.map(i=>b.tiles[i].kind),['delta','estuari','estuari','delta']);
+  drainage(b,false);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(rims[j])
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
+    if(!t.hydro.mouth)continue;
+    const d=t.hydro.mouth.edge,j=i+[-b.nx,1,b.nx,-1][d];
+    const code=edgeCode(rims[i][d]);
+    assert(code.endsWith(t.hydro.mouth.kind==='delta'?'D':'E'));
+    assert.equal(mate(code),edgeCode(rims[j][(d+2)%4]));
+    assert(!fits(rims[i],geometry(old.tiles[j]).rim,0,d));
+    check(t);
+    for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  assert(fits(rims[57],rims[119],1,2)||fits(rims[57],rims[119],3,2));
+  check(region(b,46,1,2,false));
+  check(region(b,118,2,1,false));
+  for(const kind of ['delta','estuari','desembocadura']){
+    for(const i of mouths)b.tiles[i].kind=kind;
+    solve(b);
+    for(const i of mouths){
+      const t=b.tiles[i],m=t.hydro.mouth;
+      if(kind==='desembocadura'){assert(!m);continue}
+      const sample=landscapeSampler(t);
+      const group=[];
+      for(let x=0;x<=100;x++){
+        const [h,water]=sample(...edges[m.edge](x/100));
+        group.push(water&&h===m.h?'1':'0');
+      }
+      assert.equal(group.join('').match(/1+/g)?.length,kind==='delta'?3:1);
+    }
+    drainage(b,false);
+  }
 }
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

@@ -41,6 +41,7 @@ h2{font-size:1.12em;break-after:avoid}
 <h1>Guia d’encaixos</h1>
 <p>Anota la referència de cada peça i una fletxa cap al nord del mapa. Llegeix el codi de la base amb la vora corresponent a baix. A1 és la cantonada superior esquerra. Imprimeix les peces per separat.</p>
 <p>El 2 té mar a l’esquerra i el 3 a la dreta. Combina una vora amb la seva parella. El signe = indica una carretera. Al riu, ↓ surt i ↑ entra.</p>
+${board.version>=29?'<p>La D identifica tres braços de delta i la E una llera d’estuari. Mantén la mateixa lletra a les dues vores i inverteix la fletxa.</p>':''}
 <div class="key">${legend}</div>
 <p>${standard?'Rius modulars 0.17 · Busca la parella de relleu i inverteix la fletxa. Si hi ha una xifra al final, ha de ser la mateixa als dos costats. Per exemple, 4↓ amb 4↑ i 4↓1 amb 4↑1. Amb peces anteriors, comprova l’encaix a l’inventari.':'Els números identifiquen famílies de relleu. Per combinar lots diferents, comprova les cotes i amplades a l’inventari.'}</p>
 ${precise?'<h2>Vores que necessiten una parella concreta</h2><p>En aquests casos només encaixen les opcions indicades. Les lletres N, E, S i O indiquen el costat abans de girar la peça.</p><div class="key">'+precise+'</div>':''}
