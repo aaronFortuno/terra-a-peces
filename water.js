@@ -52,10 +52,12 @@ const key=t=>String.fromCharCode(65+t.c)+(t.r+1);
 Object.assign(waterNames,{delta:'Delta',estuari:'Estuari',sortida:'Sortida del mapa'});
 export function feature(tile){return tile.hydro?tile.hydro.forms[0]:tile.basin?network[key(tile)]?.[0]:undefined}
 export function courses(tile){
+  if(tile.lake)return tile.lake.segments;
   if(tile.hydro)return tile.hydro.segments;
   return tile.basin?(network[key(tile)]?.slice(1)??[]).map(([a,b])=>[nodes[a],nodes[b]]):[];
 }
 export function pond(tile){
+  if(tile.lake)return;
   if(tile.zone&&tile.summit==='tarn')return;
   if(tile.hydro)return tile.hydro.pool;
   switch(tile.kind){
@@ -169,6 +171,14 @@ export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null)
   if(t.basin)return courses(t).map(([from,to],i)=>{
     const local=([x,y,z,w])=>[x-t.c,y-t.r,z,w];
     const a=local(from),b=local(to);
+    if(t.lake){
+      const input=a[0]===0||a[1]===0||a[0]===1||a[1]===1;
+      const [x,y]=input?a:b;
+      const middle=[x===0?.34:x===1?.66:x,y===0?.34:y===1?.66:y];
+      const path=pathBetween(a,b,[middle],'riu');
+      path.grade=q=>mix(a[2],b[2],smooth((input?q:q-.55)/.45));
+      return path;
+    }
     if(t.hydro){
       let via=routedPoints(t,a,b);
       if(profile&&via.length&&!['llacada','meandre'].includes(t.kind)){

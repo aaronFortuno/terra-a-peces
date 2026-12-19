@@ -30,7 +30,7 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
-  if([5,6,7,8,9,10,11,12,13,14,15,16,17,18].includes(raw?.version)&&raw.format===format&&raw.side===side){
+  if([5,6,7,8,9,10,11,12,13,14,15,16,17,18,19].includes(raw?.version)&&raw.format===format&&raw.side===side){
     const b=restoreLandscape(raw);
     if(raw.print!==undefined)b.print=readPrint(raw.print);
     return b;

@@ -261,7 +261,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div><div class="row between"><label id="editLabel"><input id="edit" type="checkbox"> Edita els vèrtexs</label></div><div id="editor" hidden><label>Cota del vèrtex<select id="level"></select></label></div>
 <div id="alpineExample" hidden>
   <button id="openMassif">Prova la serralada modular · 8 × 8</button>
-  <p>Segueix els estanys dels circs fins a la vall en U. A «Edita la costa i el relleu» pots pintar-ne de nous.</p>
+  <p>Segueix l’aigua dels circs fins al llac de quatre peces (D6–E7). Prova d’intercanviar les ribes E6 i E7 amb un quart de volta.</p>
 </div>
 <div id="basinTools" hidden>
   <div id="matchBar" hidden>
@@ -294,6 +294,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <div id="zoneBar" hidden>
     <p id="zoneHint" role="status"></p>
     <select id="zoneType" aria-label="Converteix la regió a"></select>
+    <p id="lakeHint" hidden>Amb les peces modulars actives, tria 2 × 2 peces de muntanya sense vies ni poblacions. El riu hi ha d’entrar i sortir una sola vegada, per peces diferents.</p>
     <div class="row between"><button id="zoneApply" class="primary">Converteix</button><button id="zoneCancel" class="quiet">Cancel·la</button></div>
   </div>
   <div id="roadBar" hidden><select id="roadMode" aria-label="Edita la xarxa viària"><option value="add">Traça carreteres</option><option value="erase">Esborra trams</option></select><button id="roadEnd" class="primary">Fet</button></div>
@@ -323,7 +324,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Impressió i descàrrega</summary><div class="panel-content">
 <div class="download">
 <label>Imprimeix en una sola peça<select id="block"></select></label>
-<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.18</button>
+<button id="upgradeCodes" hidden>Actualitza el relleu a la 0.19</button>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis a la base · només 1 × 1</label>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
 <button id="isolate" class="quiet">Previsualitza la peça</button>

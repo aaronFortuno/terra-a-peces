@@ -1,8 +1,9 @@
 import {sea} from './land.js';
 import {connections} from './modular.js';
+import {joinLakes} from './lake.js';
 import {noise,rock} from './water.js';
 
-export const zoneTypes={pair:'Arxipèlag de 2 illes',trio:'Arxipèlag de 3 illes',plain:'Plana',range:'Serralada'};
+export const zoneTypes={pair:'Arxipèlag de 2 illes',trio:'Arxipèlag de 3 illes',plain:'Plana',range:'Serralada',lake:'Llac de muntanya · 2 × 2'};
 export function bounds(b,a,c){
   const x=a%b.nx,y=Math.floor(a/b.nx),u=c%b.nx,v=Math.floor(c/b.nx);
   return {x:Math.min(x,u),y:Math.min(y,v),w:Math.abs(x-u)+1,h:Math.abs(y-v)+1};
@@ -14,16 +15,22 @@ const same=(a,b)=>a.x===b.x&&a.y===b.y&&a.w===b.w&&a.h===b.h;
 // reproduir el perímetre, recuperar la zona i reimprimir les peces veïnes.
 export function syncZones(b){
   if(!Array.isArray(b.zones)||b.zones.length>b.tiles.length)throw Error('Regions invàlides.');
-  const network=new Set([...b.roads.flat(),...b.routes.flat(),...Object.keys(b.towns).map(Number)]);
-  for(const t of b.tiles)delete t.zone;
+  const network=new Set([...b.roads.flat(),...Object.keys(b.towns).map(Number)]);
+  const rivers=new Set(b.routes.flat());
+  for(const t of b.tiles){delete t.zone;delete t.lake}
   for(const region of b.zones){
     const {x,y,w,h,kind}=region;
     if(![x,y,w,h].every(Number.isInteger)||x<0||y<0||w<1||h<1||x+w>b.nx||y+h>b.ny||
        typeof kind!=='string'||!Object.hasOwn(zoneTypes,kind))throw Error('Regió fora del tauler.');
     if((kind==='pair'||kind==='trio')&&Math.max(w,h)<2)throw Error('Per a un arxipèlag tria almenys dues peces contigües.');
     if(b.modular&&kind==='trio'&&w*h<3)throw Error('Tres illes modulars necessiten almenys tres peces.');
+    if(kind==='lake'){
+      if(b.version<19||!b.modular)throw Error('Activa les peces modulars de la 0.19 per fer un llac.');
+      if(w!==2||h!==2)throw Error('Tria dues cantonades oposades d’un rectangle de 2 × 2.');
+    }
     for(const [i,t] of b.tiles.entries())if(contains(region,t)){
-      if(network.has(i))throw Error('La selecció inclou un riu, una via o una població. Tria una zona lliure.');
+      if(kind==='lake'&&(b.land[i]<2||network.has(i)))throw Error('Tria quatre peces de muntanya sense vies ni poblacions.');
+      if(network.has(i)||kind!=='lake'&&rivers.has(i))throw Error('La selecció inclou un riu, una via o una població. Tria una zona lliure.');
       if(t.zone)throw Error('Hi ha una altra regió. Tria-la sencera per canviar-la.');
       t.zone={x,y,w,h,kind};
     }
@@ -37,6 +44,7 @@ export function convertZone(board,rect,kind){
     if(next.zones.length===board.zones.length)throw Error('Tria una regió sencera per recuperar el terreny.');
   }else next.zones.push({...rect,kind});
   syncZones(next);
+  joinLakes(next);
   if(next.modular)for(const t of next.tiles)t.rim=connections(t);
   return next;
 }

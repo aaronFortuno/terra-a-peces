@@ -4,6 +4,8 @@ import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
 import {landscape,paint,sceneType,glacialExample} from './landscape.js';
 import {lakeShore} from './glacial.js';
+import {lakeSurface} from './lake.js';
+import {noise} from './water.js';
 import {bounds,convertZone} from './zones.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
@@ -197,12 +199,13 @@ function drainage(board,solidsToo){
         comparisons++;
       }
       z[k]=h;wet[k]=g.water[local];
+      if(t.lake&&wet[k])ports.add(k);
     }
     for(const path of reaches(t)){
       assert.equal(path.grade(0),path.a[2]);
       assert(Math.abs(path.grade(1)-path.b[2])<1e-10);
       for(let i=1;i<=200;i++)assert(path.grade(i/200)<=path.grade((i-1)/200));
-      if(t.kind==='cascada')assert(path.grade(.43)-path.grade(.535)>.85*(path.a[2]-path.b[2]));
+      if(t.kind==='cascada'&&!t.lake)assert(path.grade(.43)-path.grade(.535)>.85*(path.a[2]-path.b[2]));
     }
     const pool=pond(t);
     if(pool){
@@ -937,7 +940,7 @@ for(const scale of Object.keys(scales))for(const style of ['island','basin','roa
   riverLots.push(...entries);
 }
 assert.deepEqual(riverPairs(riverLots),[669,0]);
-const alps=landscape('random',8,8,42,'mountains');
+const alps=landscape('random',8,8,42,'mountains',18);
 alps.modular=true;solve(alps);
 assert.deepEqual(new Set(Object.values(alps.summits)),new Set(['peak','ridge']));
 assert.deepEqual(deserialize(serialize(alps)),alps);
@@ -958,7 +961,7 @@ for(const t of beforeIce.tiles)digest17.update(stl(t));
 assert.equal(digest17.digest('hex'),'26abd276edaeae2937b266140261301c61f285b7e70706f8fad18724c32d89db');
 const lengths=[];
 for(const scale of ['local','regional','continental']){
-  const b=glacialExample();b.scale=scale;solve(b);
+  const b=glacialExample(18);b.scale=scale;solve(b);
   assert.deepEqual(b.land,alps.land);
   assert.deepEqual(deserialize(serialize(b)),b);
   assert.deepEqual(b.tiles.filter(pond).map(t=>pond(t)[2]),[21,21,15]);
@@ -991,6 +994,42 @@ assert(pond(drained.tiles[27])&&courses(drained.tiles[27]).length);
 drainage(drained,false);
 assert.deepEqual(setRoutes(drained,[],false,{}),closed);
 assert.throws(()=>paint(beforeIce,27,3,'tarn'));
+const digest18=createHash('sha256');
+for(const t of glacialExample(18).tiles)digest18.update(stl(t));
+assert.equal(digest18.digest('hex'),'6c5402afc4bb84ae60852138ce581b59032beb92aea55bfe06e037f0ce9b5a98');
+for(const scale of Object.keys(scales)){
+  const b=glacialExample();b.scale=scale;solve(b);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const box=bounds(b,43,52),base=convertZone(b,box,'original');
+  assert.deepEqual(convertZone(base,box,'lake'),b);
+  assert.throws(()=>convertZone(base,bounds(b,43,44),'lake'));
+  assert.throws(()=>convertZone(base,bounds(b,0,9),'lake'));
+  assert.throws(()=>setRoutes(b,[],false,{}));
+  drainage(b,false);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    if(t.c<7)assert(fits(rims[i],rims[i+1],0,1));
+    if(t.r<7)assert(fits(rims[i],rims[i+8],0,2));
+    if(!t.lake)continue;
+    const {cx,cy,inlet,level,outlet}=t.lake,at=lakeSurface(t,noise);
+    assert.deepEqual([inlet,level,outlet],[16,14,11.25]);
+    const original=geometry(base.tiles[i]).rim,g=geometry(t);
+    for(const d of [cy?0:2,cx?3:1])assert.deepEqual(rims[i][d],original[d]);
+    for(let j=0;j<=80;j++)for(let k=0;k<=80;k++){
+      if(!at(k/80,j/80,0)[1])continue;
+      const q=j*81+k;assert(g.water[q]);assert.equal(g.positions[3*q+2],level);
+    }
+    for(let variant=1;variant<=15;variant++)
+      assert(fits(rims[i],geometry({...t,variant}).rim,0));
+    check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  assert.deepEqual(optionsFor(rims,44)[52],[3]);
+  assert.deepEqual(optionsFor(rims,52)[44],[1]);
+  assert.deepEqual(edgeCodes(rims)[44],['7','7','6L','L6']);
+  assert.equal(mate('L6'),'6L');
+  assert.equal(mate('6L'),'L6');
+  check(region(b,43,2,2));
+}
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);

@@ -3,6 +3,7 @@ import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {sea,family} from './land.js';
 import {lakeSize} from './glacial.js';
+import {joinLakes} from './lake.js';
 import {stageHeight,halfWidth} from './river-levels.js';
 
 // La versió 4 conserva el tauler de 6 × 4. Cada traçat va aigües avall.
@@ -27,7 +28,8 @@ function ocean(board){
 }
 export function canAdd(routes,path,i,b,branch,open){
   if(b?.land){
-    if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i)||b.tiles[i].zone)return false;
+    if(!Number.isInteger(i)||i<0||i>=b.land.length||path.includes(i))return false;
+    if(b.tiles[i].zone&&!(open&&b.tiles[i].zone.kind==='lake'))return false;
     const taken=routes.some(r=>r.includes(i));
     if(!path.length)return !taken&&!coast(i,b);
     if(!adjacent(path.at(-1),i,b.nx)||finished(routes,path,b))return false;
@@ -205,6 +207,7 @@ export function solve(board){
     else h.segments=[...starts.map(a=>[a,center]),[center,end]];
     if(n.next||n.exit)anchors.push([x,y,mid]);
   }
+  if(board.version>=19)joinLakes(board);
   // El terreny acompanya la llera fins i tot quan el curs torna cap a l'oest.
   for(const t of board.tiles){
     t.hydro.anchors=anchors.filter(([x,y])=>Math.abs(t.c+.5-x)<=2&&Math.abs(t.r+.5-y)<=2);

@@ -59,7 +59,11 @@ export function glacier(t,noise){
     const crags=noise(9*u+p,9*v)+.45*noise(22*u,22*v+p);
     // Els contraforts s'esvaeixen a distàncies diferents segons la roca.
     // Una franja quadrada de transició faria visible el perímetre de la peça.
-    const weight=smooth((edge-.035)/.085)*(1-smooth((hypot(x,y)+.036*crags-.24)/.236));
+    const organic=t.revision>=19;
+    const shift=organic?.085*sin(p):0;
+    const reach=organic?hypot(x+shift,y+.074*cos(p))+.065*crags:hypot(x,y)+.036*crags;
+    const taper=organic?smooth(16*u*v*(1-u)*(1-v)*1.25):smooth((edge-.035)/.085);
+    const weight=taper*(1-smooth((reach-.24)/.236));
     if(!weight)return base;
     let bed,wall;
     if(valley){
@@ -67,13 +71,15 @@ export function glacier(t,noise){
       bed=segments.length?h:z0-2*a;
       wall=smooth((cross-.053)/(.19+.04*noise(a*5,p)));
     }else{
-      const radius=hypot((a+.035)*.94,b*1.08)+.035*crags;
+      const radius=organic?hypot((a+.035)*.84,(b+shift*.6)*1.14)+.058*crags:
+        hypot((a+.035)*.94,b*1.08)+.035*crags;
       const gap=smooth((a-.035)/.15)*(1-smooth((abs(b)-.08)/.14));
       bed=z0;
       wall=smooth((radius-.128)/.152)*(1-gap);
     }
     const floor=bed+.45+.15*crags;
-    const rock=Math.max(base+1.6,bed+(valley?8:11)+3.6*crags);
+    const rock=organic?Math.max(base+1,bed+(valley?6.5:9)+4.8*crags+2.7*sin(9*a+4*b+p)):
+      Math.max(base+1.6,bed+(valley?8:11)+3.6*crags);
     return mix(base,mix(floor,rock,wall),weight);
   };
 }

@@ -5,7 +5,8 @@ import {solve,example} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
 import {landform} from './biomes.js';
-import {zoneHeight} from './zones.js';
+import {zoneHeight,convertZone} from './zones.js';
+import {lakeSurface} from './lake.js';
 import {modularGround} from './modular.js';
 import {landscapesByScale} from './scales.js';
 
@@ -48,7 +49,7 @@ function validateSize(nx,ny,seed){
   if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=18,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=19,scale='regional'){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed);
@@ -102,15 +103,15 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(){
-  const b=landscape('random',8,8,42,'mountains');
+export function glacialExample(version=19){
+  const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
   Object.assign(b.summits,{19:'cirque',27:'tarn',34:'tarn',35:'valley',43:'tarn',51:'valley',59:'valley'});
   b.tiles[51].kind='cascada';
   solve(b);
-  return b;
+  return version>=19?convertZone(b,{x:3,y:5,w:2,h:2},'lake'):b;
 }
 
 export function restoreLandscape(raw){
@@ -180,10 +181,11 @@ export function paint(board,i,level,summit=null){
 // El relleu alpí es fon amb la muntanya abans de la franja d’encaix.
 // La carena serpenteja amb el gra de la roca i concentra els cims a l’interior.
 function alpine(t,u,v,z){
-  const weight=smooth((Math.min(u,v,1-u,1-v)-.07)/.19);
+  const weight=t.revision>=19?smooth(16*u*v*(1-u)*(1-v)*1.5):smooth((Math.min(u,v,1-u,1-v)-.07)/.19);
   if(!weight)return z;
   const seed=t.variant+17*t.c+3*t.r+t.seed%37,angle=seed*2.4;
-  const x=u-.5+.075*Math.sin(seed),y=v-.5+.095*Math.cos(seed);
+  const shift=t.revision>=19?1.9:1;
+  const x=u-.5+.075*shift*Math.sin(seed),y=v-.5+.095*shift*Math.cos(seed);
   const a=x*Math.cos(angle)+y*Math.sin(angle),b=y*Math.cos(angle)-x*Math.sin(angle);
   const lateral=b+.055*noise(7*a,seed)+.03*Math.sin(13*a+seed);
   const ribs=noise(14*a+seed,9*b)+.45*noise(29*a,19*b+seed);
@@ -200,7 +202,8 @@ export function landscapeSampler(t){
   const detailFactor=t.scale?scales[t.scale].relief:1;
   const profile=t.revision>=9?landscapesByScale[t.scale]:null;
   const glacial=!t.zone&&['valley','cirque','tarn'].includes(t.summit);
-  const flow=segments.length||glacial?channel(t,profile):null;
+  const pool=t.lake?lakeSurface(t,noise):null;
+  const flow=(t.lake?.segments??segments).length||glacial?channel(t,profile):null;
   const ox=t.seed%173,oy=(t.seed>>>8)%127;
   return (u,v)=>{
     const x=t.c+u,y=t.r+v,k=(u<.5?0:1)+(v<.5?0:3);
@@ -248,8 +251,13 @@ export function landscapeSampler(t){
       const silt=smooth((reach-s)/.1)*smooth((spread-Math.abs(offset))/.08)*smooth((s+.38)/.3);
       z=Math.max(z,sea+silt*(.83+.24*noise(l*13,s*12)));
     }
-    if(t.zone&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
+    if(t.zone&&!pool&&t.rim?.isle==null)z=zoneHeight(t,x,y,z);
     if(t.rim)z=modularGround(t,u,v,z);
+    if(pool){
+      const [bed,wet]=pool(u,v,z);
+      if(wet)return [bed,true];
+      z=bed;
+    }
     if(t.summit&&!t.zone&&!glacial)z=alpine(t,u,v,z);
     return flow?flow(u,v,z):[z,z===sea];
   };

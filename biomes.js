@@ -60,20 +60,23 @@ function localCrowns(x,y,z,patch){
 }
 export function woodland(t,u,v,z){
   const margin=t.rim?Math.min(u,v,1-u,1-v):1;
-  if(!margin)return 0;
+  const continuous=t.revision>=19&&t.rim&&t.hydro.near[4]>=2;
+  if(!margin&&!continuous)return 0;
   const x=t.c+u+t.seed%157,y=t.r+v+(t.seed>>>8)%127;
   const {frequency,spacing,height}=landscapesByScale[t.scale];
   const a=x*frequency,b=y*frequency;
   const patch=noise(a*.57,b*.57)+.56*noise(b*1.43,a*1.43)+.28*noise(a*3,b*3);
-  const density=smooth((z-5.45)/1.2)*smooth((16+1.65*patch-z)/4)*smooth((patch+.29)/.58)*smooth(margin/.038);
+  // El color del bosc pot travessar la junta, el volum de les capçades no.
+  const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-z)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038));
   if(density<.13)return 0;
-  if(!t.forest)return -1;
+  if(!t.forest||!margin)return -1;
+  const growth=continuous?smooth(margin/.038):1;
   const X=50*x/spacing,Y=50*y/spacing;
   if(t.revision>=10&&t.scale==='local'){
     const crown=localCrowns(X,Y,z,patch);
-    return height*density*(.045+crown);
+    return height*density*growth*(.045+crown);
   }
   const texture=t.scale==='continental'?.54+.29*noise(X,Y)+.17*noise(Y*1.6,X*1.6):
     .13+crowns(X,Y,z>10.5+.8*patch);
-  return height*density*texture;
+  return height*density*growth*texture;
 }

@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.18
+# Terra a peces · Beta 0.19
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -35,7 +35,11 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 
 A **Alta muntanya → Prova la serralada modular · 8 × 8** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Edita la costa i el relleu**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
 
-**Segueix el desguàs.** Compara el circ sec de D3 amb els dos circs amb estany de D4 i C5. Tots dos estan a 21 mm de la base. Els cursos conflueixen a D5, travessen un estany a 15 mm a D6, baixen per la cascada de D7 i surten del tauler a 9 mm a D8. Són les úniques sis peces amb noves connexions de riu. La llavor 42 d’**Aleatori** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
+**Segueix el desguàs.** Els estanys de D4 i C5 estan a 21 mm de la base. Els cursos conflueixen a D5, entren a D6 a 16 mm i alimenten el llac de quatre peces a 14 mm. L’aigua en surt per D7, travessa la unió amb D8 a 11,25 mm i arriba al límit del tauler a 9 mm. La llavor 42 d’**Aleatori** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
+
+**Canvia les ribes.** A **Comprova encaixos**, posa E7 al lloc d’E6 amb un gir de 270° en sentit horari i E6 al lloc d’E7 amb un gir de 90°. També pots fer una altra riba amb les fletxes de variant. A la base, la L marca l’extrem d’aigua, el dígit indica la cota del llac segons l’escala dels rius i el signe opcional indica un cim (+) o una plana (−) a l’altre extrem. Ajunta cada codi amb el seu invers, per exemple **L6** amb **6L**.
+
+**Crea un llac.** Activa **Peces modulars** i traça un riu. A **Converteix una regió → Llac de muntanya**, tria dues cantonades oposades de 2 × 2 peces de muntanya o alta muntanya sense vies ni nuclis. Cal una entrada i una sortida per peces diferents. El llac conserva les vuit vores exteriors. Per recuperar el curs anterior, selecciona el llac i tria **Recupera el terreny original**. Per intercanviar les peces, exporta-les en blocs d’1 × 1.
 
 **Crea una vall.** A **Edita la costa i el relleu**, pinta una **Vall glacial**, un **Circ glacial** o un **Estany alpí**. Aquestes formes respecten el nivell de muntanya o alta muntanya existent. En altres terrenys la peça passa a muntanya. El fons de la vall segueix el riu i un circ s’obre cap a la sortida. Sense curs, un estany queda tancat. Traça un **Nou riu** des de l’estany fins al mar o a una vora, o un **Afluent** fins a un curs existent. La cota es recalcula amb la de la conca. També pots convertir un tram de muntanya en estany des de **Forma de la peça**.
 
@@ -50,7 +54,7 @@ La vista **Paisatge** diferencia roca i neu. A **Impressió 3MF** comparteixen f
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v17, tria **Actualitza el relleu a la 0.18** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v18, tria **Actualitza el relleu a la 0.19** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
 
 ## Escull l’escala
 
@@ -153,7 +157,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v18. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v18. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v19. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v19. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs de quatre peces i els seus codis de connexió.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.

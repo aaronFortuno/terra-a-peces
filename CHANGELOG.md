@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.19.0-beta.1 · Un llac de quatre peces
+
+- La serralada de 8 × 8 incorpora un llac de muntanya de D6 a E7 amb una entrada, una sortida i una sola cota d’aigua.
+- A «Converteix una regió», tria quatre peces modulars de muntanya travessades per un riu. La L dels codis de la base marca el costat de l’aigua. Ajunta L6 amb 6L.
+- Les carenes obliqües, els vessants asimètrics i els colls més baixos trenquen la quadrícula alpina. Els taulers desats mantenen la forma anterior fins que els actualitzis.
+
 ## 0.18.0-beta.1 · Dels circs a la vall
 
 - A Alta muntanya, obre la serralada modular de 8 × 8. Dos estanys de capçalera alimenten una vall glacial amb un tercer estany i una cascada.

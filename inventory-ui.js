@@ -46,7 +46,7 @@ export function inventory(getBoard,save){
   function display(board){
     preview=board;
     const t=board.tiles[selected],sample=draw(t);
-    $('stockTitle').textContent=label(selected)+' · '+(t.summit&&!t.zone?alpineNames[t.summit]:names[t.kind])+' · Variant '+t.variant;
+    $('stockTitle').textContent=label(selected)+' · '+(t.lake?'Llac de muntanya':t.summit&&!t.zone?alpineNames[t.summit]:names[t.kind])+' · Variant '+t.variant;
     codes($('sampleCodes'),label(selected),sample,source===board?{source,i:selected}:null);
     $('variantNote').textContent=board===source?'Vista sense gir.':'Mateixes quatre vores. La peça del lot es conserva.';
     $('sampleBoard').hidden=board===source;

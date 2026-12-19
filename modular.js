@@ -32,8 +32,8 @@ function islandSide(t){
 }
 
 export function connections(t){
-  const near=t.hydro.near,zone=t.zone,ports=Array(4).fill(null);
-  for(const seg of t.hydro.segments)for(const p of seg){
+  const near=t.hydro.near,zone=t.lake?null:t.zone,ports=Array(4).fill(null);
+  for(const seg of t.lake?.segments??t.hydro.segments)for(const p of seg){
     const u=p[0]-t.c,v=p[1]-t.r;
     const d=[v,1-u,1-v,u].indexOf(0);
     if(d>=0)ports[d]=p[2];
@@ -71,6 +71,32 @@ export function modularGround(t,u,v,base){
   const distances=[v,1-u,1-v,u],along=[u,v,1-u,1-v];
   const d=distances.indexOf(Math.min(...distances)),m=distances[d];
   let height=base<=sea?levels[0]:base;
+  if(!m)return Math.max(sea,profile(edges[d],along[d]));
+  const alpine=t.revision>=19&&t.hydro.near[4]>=2&&(!t.zone||t.lake);
+  if(alpine){
+    // Plecs oblics en coordenades del massís. El fons d'una coma pot
+    // travessar el centre i els punts culminants queden als contraforts.
+    const x=t.c+u,y=t.r+v,s=t.seed%241;
+    const a=.81*x+.59*y,b=.81*y-.59*x;
+    const warp=noise(a*2+s,b*1.6)+.28*noise(6*x,6*y+s);
+    const offset=b+.22*warp+.12*Math.sin(3*a+s);
+    const fold=Math.abs(Math.sin(3.4*offset+s));
+    const rib=1-Math.abs(noise(a*4.5+s,offset*8));
+    const gain=t.hydro.near[4]===3?1:.64;
+    // Partim de les quatre seccions reals. El pes del plec és continu
+    // fins als vèrtexs, sense cap replà paral·lel a la vora.
+    let sum=0,total=0;
+    for(let i=0;i<4;i++){
+      const w=1/(distances[i]**2);
+      sum+=w*profile(edges[i],along[i]);total+=w;
+    }
+    const ground=sum/total;
+    const spur=fold**5*(.42+.58*rib);
+    const rise=(11*spur-4.1*(1-fold)+1.8*warp+1.6*noise(a*7,offset*11+s))*gain;
+    const residual=Math.tanh((height-ground)/7)*(1.8+3.7*spur);
+    const weight=16*u*v*(1-u)*(1-v);
+    return Math.max(sea,ground+weight*(residual+rise));
+  }
   if(isle!==null){
     height=levels[0];
     if(isle!==-2){
@@ -83,7 +109,6 @@ export function modularGround(t,u,v,base){
     }
   }
   if(m>=.4)return Math.max(sea,height);
-  if(!m)return Math.max(sea,profile(edges[d],along[d]));
   // Mescla dels dos costats més propers, sense una aresta diagonal
   // artificial a la cantonada. A l'interior es recupera el terreny lliure.
   const h=u<.5?3:1,k=v<.5?0:2;

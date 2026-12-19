@@ -2,10 +2,11 @@
 // final, inclosos els punts addicionals de ribes i calçades. La quantització
 // a 0,0001 mm només absorbeix diferències d'arrodoniment de Float32.
 import {stageMark,readStage} from './river-levels.js';
+import {lakeCode,lakeLabel,reverseLake} from './lake.js';
 const round=x=>Math.round(x*10000);
 export function rimOf(g,tile){
   const points=[[],[],[],[]],flow=['','','',''];
-  for(const [a,b] of tile.hydro?.segments??[])for(const p of [a,b]){
+  for(const [a,b] of tile.lake?.segments??tile.hydro?.segments??[])for(const p of [a,b]){
     const x=p[0]-tile.c,y=p[1]-tile.r;
     const d=[y,1-x,1-y,x].indexOf(0);
     if(d>=0)flow[d]=p===a?'in':'out';
@@ -31,7 +32,8 @@ export function rimOf(g,tile){
       return m!==m0||m!==m1||x0===x1||Math.abs(h-h0-(h1-h0)*(x-x0)/(x1-x0))>1;
     });
     const level=tile.revision>=17&&tile.rim&&flow[d]?tile.rim.edges[d].river:null;
-    return {shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level};
+    const lake=tile.lake&&(shape[2]===1||shape.at(-1)===1)?tile.lake.level:null;
+    return {shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
   });
 }
 function equal(a,b,reverse=false){
@@ -81,7 +83,8 @@ const ends=[null,[0,0],[0,1],[1,0],[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3],
   [0,2],[2,0],[0,3],[3,0],[1,3],[3,1]];
 const special=['Illa entre dos trams de mar','Entrada de mar','Coll de muntanya'];
 const level=z=>z<53500?0:z<138000?1:z<210000?2:3;
-export function edgeCode({shape,flow,level:waterLevel}){
+export function edgeCode({shape,flow,level:waterLevel,lake}){
+  if(lake!=null)return lakeCode({shape,lake});
   const left=level(shape[1]),right=level(shape.at(-2));
   let number=ends.findIndex(pair=>pair&&pair[0]===left&&pair[1]===right);
   let road=false,high=0,low=3;
@@ -98,11 +101,13 @@ export function edgeCode({shape,flow,level:waterLevel}){
   return String(number)+(road?'=':'')+(flow==='in'?'↑':flow==='out'?'↓':'')+mark;
 }
 export function mate(code){
+  if(code.includes('L'))return reverseLake(code);
   const n=parseInt(code),pair=ends[n];
   const opposite=pair?ends.findIndex(p=>p&&p[0]===pair[1]&&p[1]===pair[0]):n;
   return opposite+code.slice(String(n).length).replace(/[↑↓]/,s=>s==='↑'?'↓':'↑');
 }
 export function describe(code,standard=false){
+  if(code.includes('L'))return lakeLabel(code);
   const n=parseInt(code),pair=ends[n];
   const name=n===2?'Mar a l’esquerra':n===3?'Mar a la dreta':!pair?special[n-17]:
     pair[0]===pair[1]?terrain[pair[0]]:terrain[pair[0]]+' → '+terrain[pair[1]].toLowerCase();
