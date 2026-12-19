@@ -7,7 +7,7 @@ import {scales,canLink} from './places.js';
 import {landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
 import {terraces} from './terraces.js';
 import {resizeLandscape} from './resize.js';
-import {sideOf} from './sizes.js';
+import {sideOf,intervals} from './sizes.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
@@ -190,14 +190,14 @@ assert(countWater(15)-countWater(1)>1800);
 // Recorre la malla real, des del mar en sentit invers. No permet salts,
 // diagonals ni passos per terra i no tolera cap contrapendent.
 function drainage(board,solidsToo){
-  const width=board.nx*80+1,total=width*(board.ny*80+1);
+  const resolution=intervals(board),width=board.nx*resolution+1,total=width*(board.ny*resolution+1);
   const z=new Float32Array(total),wet=new Uint8Array(total),ports=new Set();
-  const index=(x,y)=>Math.round(y*80)*width+Math.round(x*80);
+  const index=(x,y)=>Math.round(y*resolution)*width+Math.round(x*resolution);
   for(const t of board.tiles){
     const g=geometry(t);
     if(solidsToo)check(t);
-    for(let j=0;j<=80;j++)for(let i=0;i<=80;i++){
-      const local=j*81+i,k=(t.r*80+j)*width+t.c*80+i;
+    for(let j=0;j<=resolution;j++)for(let i=0;i<=resolution;i++){
+      const local=j*(resolution+1)+i,k=(t.r*resolution+j)*width+t.c*resolution+i;
       const h=g.positions[3*local+2];
       if(z[k]){
         assert.equal(h,z[k],'salt a la vora '+[t.kind,t.c,t.r,i,j]);
@@ -217,11 +217,11 @@ function drainage(board,solidsToo){
     if(pool){
       const [x,y,h,rx,ry]=pool;
       const shore=t.revision>=18?lakeShore(t):null;
-      for(let j=0;j<=80;j++)for(let i=0;i<=80;i++){
-        if(shore?shore(i/80,j/80)>0:Math.hypot((i/80-x)/rx,(j/80-y)/ry)>.65)continue;
-        const k=j*81+i;
+      for(let j=0;j<=resolution;j++)for(let i=0;i<=resolution;i++){
+        if(shore?shore(i/resolution,j/resolution)>0:Math.hypot((i/resolution-x)/rx,(j/resolution-y)/ry)>.65)continue;
+        const k=j*(resolution+1)+i;
         assert.equal(g.water[k],1);assert.equal(g.positions[3*k+2],Math.fround(h));
-        if(shore&&courses(t).length)ports.add(index(t.c+i/80,t.r+j/80));
+        if(shore&&courses(t).length)ports.add(index(t.c+i/resolution,t.r+j/resolution));
       }
     }
     for(const [x,y,h] of courses(t).flat()){
@@ -256,7 +256,7 @@ function drainage(board,solidsToo){
   }
   if(board.routes)assert(ports.size>=new Set(board.routes.flat()).size);
   else assert.equal(ports.size,14);
-  for(const k of ports)assert(seen[k],'connexió tallada a '+[k%width/80,Math.floor(k/width)/80]);
+  for(const k of ports)assert(seen[k],'connexió tallada a '+[k%width/resolution,Math.floor(k/width)/resolution]);
 }
 const basin=newBoard('basin',1,3);
 assert.deepEqual(deserialize(serialize(basin)),basin);
@@ -1310,7 +1310,7 @@ function verifyPassage(g,tunnel,positions,indices){
   }
 }
 const roadIsland=landscape('island');
-assert.equal(roadIsland.version,25);
+assert.equal(roadIsland.version,26);
 const v24Island=landscape('island',8,8,1,'mixed',24);
 assert.deepEqual(deserialize(serialize(v24Island)),v24Island);
 assert(!geometry(v24Island.tiles[29]).vault.core);
@@ -1357,5 +1357,55 @@ for(const [w,h] of [[8,24],[24,8]]){
   }
 }
 assert(landscape('random',8,24,43,'mixed',24,'continental',70).land.every(h=>h>=2));
+// Sorpresa v26. Mateixes cotes de control, xarxes deterministes i editables.
+for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99]){
+  const world=landscape('random',w,h,seed,'mixed',26,'continental',70);
+  const empty=landscape('random',w,h,seed,'mixed',26,'continental',70,false);
+  assert.deepEqual(empty.land,world.land);
+  assert.deepEqual(landscape('random',w,h,seed,'mixed',25,'continental',70).land,world.land);
+  assert(!empty.routes.length&&!empty.roads.length&&!Object.keys(empty.towns).length);
+  assert.deepEqual(deserialize(serialize(world)),world);
+  assert.equal(serialize(world),serialize(landscape('random',w,h,seed,'mixed',26,'continental',70)));
+  if(w*h>=64)assert(world.routes.length&&world.roads.length&&Object.keys(world.towns).length);
+  for(const path of world.routes)for(const [k,i] of path.entries()){
+    const river=world.tiles[i].hydro;
+    assert(river.top>=river.bottom);
+    if(k){
+      assert(world.land[path[k-1]]>=world.land[i]);
+      assert.equal(world.tiles[path[k-1]].hydro.bottom,river.top);
+    }
+    if(world.land[i]===1)assert(river.top<=6.8);
+  }
+  for(const t of world.tiles){
+    if(t.town)assert(!t.hydro.segments.length&&world.land[t.c+w*t.r]===1);
+    if(t.links.length)assert(!t.summit&&t.links.every(d=>t.rim.edges[d].river===null));
+  }
+}
+{
+  const world=landscape('random',8,24,43,'mixed',26,'continental',70);
+  assert(world.routes.some(p=>world.tiles[p.at(-1)].kind==='confluencia'));
+  drainage(world,false);
+  let bridges=0;
+  const rims=world.tiles.map(t=>{
+    const g=geometry(t);
+    if(t.town)assert(g.counts[0]>0);
+    if(t.links.length&&t.hydro.segments.length){
+      assert(g.bridges.length);bridges++;
+      check(t);
+      for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+    return g.rim;
+  });
+  assert(bridges>0);
+  for(const [i,t] of world.tiles.entries()){
+    for(const [d,j] of [[1,t.c===world.nx-1?-1:i+1],[2,i+world.nx]])if(rims[j]){
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4),'unió '+i+' / '+j);
+    }
+  }
+  const erased=setRoutes(world,[],true,{});
+  erased.roads=[];erased.towns={};solve(erased);
+  assert.deepEqual(deserialize(serialize(erased)),erased);
+  assert(!resizeLandscape(erased,8,24,60).routes.length);
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

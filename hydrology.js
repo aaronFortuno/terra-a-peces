@@ -19,7 +19,7 @@ export function exitSides(board,i){
   });
 }
 export const adjacent=(a,b,nx=6)=>Math.abs(a%nx-b%nx)+Math.abs(Math.floor(a/nx)-Math.floor(b/nx))===1;
-function ocean(board){
+export function ocean(board){
   const {nx,ny,land}=board,open=new Set();
   for(let i=0;i<land.length;i++)if(!land[i]&&(i<nx||i>=nx*(ny-1)||i%nx===0||i%nx===nx-1))open.add(i);
   for(const i of open)for(const j of [i-1,i+1,i-nx,i+nx])
@@ -162,6 +162,14 @@ export function solve(board){
       n.weight=board.tiles[n.i].kind==='cascada'?3.4:low ? .08 : [0,.32,1.3,2.1][land[n.i]];
     }
     n.rank=base+n.weight;
+    // En una plana llarga no aixequem la llera uns quants mil·límetres
+    // per peça. Resolem des de la sortida amb un sostre per pis de relleu.
+    if(board.autoNetwork){
+      const h=land[n.i],below=root.floor+base;
+      const rise=board.tiles[n.i].kind==='cascada'?3.4:[0,.42,3,4][h];
+      const target=Math.min([sea+.55,6.8,16,21.5][h],Math.max([sea,5,9,16][h],below+rise));
+      n.rank=Math.max(base,target-root.floor);
+    }
     root.high=Math.max(root.high,n.rank);
     n.count=0;n.steps=0;
     for(const p of n.inputs){
@@ -175,6 +183,7 @@ export function solve(board){
   }
   const level=n=>{
     const {exit,floor,high}=n.root;
+    if(board.autoNetwork)return Math.round((floor+n.rank)*100)/100;
     return Math.round((floor+n.rank*Math.min(exit?1:3,(21.5-floor)/high))*100)/100;
   };
   const standard=board.modular&&board.version>=17;

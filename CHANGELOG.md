@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.26.0-beta.1 · Rius i poblacions a Sorpresa
+
+- Sorpresa genera rius, afluents, pobles, ciutats i carreteres a partir del relleu i de la llavor.
+- A Nou tauler pots consultar l’esquema i el recompte de rius, afluents i nuclis. Desmarca la generació de xarxes per començar amb el mateix terreny buit.
+- Les xarxes es poden editar i queden desades al JSON. Els taulers anteriors mantenen els seus traçats.
+
 ## 0.25.0-beta.1 · Túnels, paisatges i colors protegits
 
 - Les boques tenen la volta més arrodonida. Els prats, el bosc i la roca continuen per damunt del túnel.

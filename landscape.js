@@ -1,4 +1,5 @@
 import {surprise} from './surprise.js';
+import {populate} from './networks.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
@@ -52,7 +53,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=25,scale='regional',side=50){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=26,scale='regional',side=50,autoNetwork=true){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -102,13 +103,17 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   }
   board.tiles=board.land.map((_,i)=>({c:i%nx,r:Math.floor(i/nx),seed,basin:true,revision:version,edges:[],
     variant:1+((i*7+seed)%15),kind:kinds[i]}));
+  if(version>=26&&style==='mixed'&&autoNetwork){
+    board.autoNetwork=true;
+    populate(board);
+  }
   solve(board);
   return board;
 }
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=25){
+export function glacialExample(version=26){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -122,7 +127,7 @@ export function glacialExample(version=25){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=25){
+export function terraceExample(version=26){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -133,7 +138,11 @@ export function terraceExample(version=25){
 
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
-  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side);
+  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false);
+  if(raw.version>=26&&style==='mixed'){
+    if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');
+    if(raw.autoNetwork)b.autoNetwork=true;
+  }
   if(raw.version>=6){
     const {forest,colors,exits}=raw;
     if(typeof forest!=='boolean'||!Array.isArray(colors)||colors.length!==4||
