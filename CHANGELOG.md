@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.23.0-beta.1 · Mides i filaments per peça
+
+- A Nou tauler pots triar entre 4 i 24 files i columnes, fins a 240 peces, i veure l’espai que ocuparà la maqueta. També pots redimensionar un tauler existent.
+- Les peces de 5, 6 i 7 cm mantenen la precisió de la malla. Amb més espai hi caben més torrents, vegetació i construccions.
+- El mode automàtic tria fins a quatre colors per peça o bloc i agrupa les plaques compatibles. Per a diverses combinacions rebràs un ZIP amb els 3MF i la guia de filaments. La neu és blanca.
+
 ## 0.22.0-beta.1 · Boscos entre peces
 
 - Les clapes de bosc s’endinsen als vessants amb contorns més irregulars i les capçades s’acosten més a la vora.

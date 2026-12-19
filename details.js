@@ -37,7 +37,8 @@ function trace(points){
   };
 }
 export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
-  const pitch=50/n,stride=n+1,settings=t.details;
+  const side=t.side??50,pitch=side/n,stride=n+1,settings=t.details;
+  const extra=(side/50)**2-1;
   const key=(x,y)=>Math.round(y)*stride+Math.round(x);
   const inside=(x,y,r)=>Math.min(x,y,n-x,n-y)>r;
   const occupied=(x,y,r,water=true)=>{
@@ -50,13 +51,14 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   const features={sample:source};
   // Busca una línia de drenatge remuntant des del marge. Descartem
   // contraforts massa abruptes, travessies de camins i terrenys plans.
-  function tributary(){
-    const roll=randomFor(t,23501);
-    if(!t.hydro.segments.length||roll()>.72)return;
+  function tributary(second=false){
+    const roll=randomFor(t,second?23857:23501);
+    if(!t.hydro.segments.length||roll()>(second?extra:.72))return;
     const mouths=[];
     for(let y=7;y<n-6;y++)for(let x=7;x<n-6;x++){
       const k=key(x,y);
       if(!wet[k]||z[k]<4.7||occupied(x,y,3,false))continue;
+      if(second&&features.stream?.some(([u,v])=>Math.hypot(u-x,v-y)<14))continue;
       for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])
         if(!wet[key(x+dx,y+dy)])mouths.push([x,y,Math.atan2(dy,dx)]);
     }
@@ -114,20 +116,23 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
     }
     if(pending.size)return;
     for(const [k,h] of cells){wet[k]=1;z[k]=h}
-    features.stream=channel;
+    if(features.stream)features.secondStream=channel;
+    else features.stream=channel;
+    const previous=features.sample;
     features.sample=(u,v)=>{
-      const original=source(u,v);
+      const original=previous(u,v);
       if(original[1])return original;
       const [d,h]=offset(u*n,v*n);
       return d<=0?[h,true]:original;
     };
   }
-  function farm(){
-    const roll=randomFor(t,94187);
-    if(t.town||roll()>.45)return;
+  function farm(second=false){
+    const roll=randomFor(t,second?94217:94187);
+    if(t.town||roll()>(second?extra*.62:.45))return;
     let site,score=Infinity;
     for(let j=0;j<90;j++){
       const x=Math.round(n*(.14+.72*roll())),y=Math.round(n*(.14+.72*roll()));
+      if(second&&features.farm&&Math.hypot(features.farm[0]-x,features.farm[1]-y)<20)continue;
       if(occupied(x,y,5)||z[key(x,y)]<5.55||z[key(x,y)]>13.5)continue;
       let lo=Infinity,hi=-Infinity;
       for(let b=y-2;b<=y+2;b++)for(let a=x-3;a<=x+3;a++){
@@ -142,7 +147,8 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       const k=key(x+i,y+j);
       z[k]=base+1.15+(j===0 ? .62 : 0);mask[k]=2;
     }
-    features.farm=[x,y];
+    if(features.farm)features.secondFarm=[x,y];
+    else features.farm=[x,y];
   }
   // Cerca en amplada des de la façana. Deixem lliures la franja exterior,
   // les ribes i les cases. Cap veí ha de continuar aquest sender.
@@ -212,8 +218,8 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       features.path=path;return;
     }
   }
-  if(settings.streams)tributary();
-  if(settings.farms)farm();
+  if(settings.streams){tributary();if(extra)tributary(true)}
+  if(settings.farms){farm();if(extra)farm(true)}
   if(settings.paths)trail();
   return features;
 }

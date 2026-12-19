@@ -5,6 +5,7 @@ import {stageMark,readStage} from './river-levels.js';
 import {lakeCode,lakeLabel,reverseLake} from './lake.js';
 const round=x=>Math.round(x*10000);
 export function rimOf(g,tile){
+  const side=tile.side??50;
   const points=[[],[],[],[]],flow=['','','',''];
   for(const [a,b] of tile.lake?.segments??tile.hydro?.segments??[])for(const p of [a,b]){
     const x=p[0]-tile.c,y=p[1]-tile.r;
@@ -14,11 +15,11 @@ export function rimOf(g,tile){
   const p=g.positions;
   for(let k=0;k<g.labels.length;k++){
     const x=p[3*k],y=p[3*k+1];
-    if(x!==0&&x!==50&&y!==0&&y!==50)continue;
+    if(x!==0&&x!==side&&y!==0&&y!==side)continue;
     const h=round(p[3*k+2]),m=g.water[k]?1:g.built[k]===1?2:0;
-    if(y===50)points[0].push([round(x),h,m]);
-    if(x===50)points[1].push([round(50-y),h,m]);
-    if(y===0)points[2].push([round(50-x),h,m]);
+    if(y===side)points[0].push([round(x),h,m]);
+    if(x===side)points[1].push([round(side-y),h,m]);
+    if(y===0)points[2].push([round(side-x),h,m]);
     if(x===0)points[3].push([round(y),h,m]);
   }
   return points.map((list,d)=>{
@@ -37,10 +38,11 @@ export function rimOf(g,tile){
   });
 }
 function equal(a,b,reverse=false){
-  if(a.length!==b.length)return false;
+  const length=a.at(-3);
+  if(a.length!==b.length||length!==b.at(-3))return false;
   for(let i=0;i<a.length;i+=3){
     const j=reverse?b.length-i-3:i;
-    if(Math.abs(a[i]-(reverse?500000-b[j]:b[j]))>1||
+    if(Math.abs(a[i]-(reverse?length-b[j]:b[j]))>1||
        Math.abs(a[i+1]-b[j+1])>1||a[i+2]!==b[j+2])return false;
   }
   return true;

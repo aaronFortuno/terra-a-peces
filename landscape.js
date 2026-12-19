@@ -12,7 +12,7 @@ import {terraces} from './terraces.js';
 import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
-export const limits=[4,12];
+import {sizeError,sides} from './sizes.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -46,16 +46,17 @@ function generate(b){
     return elevation>.95?3:elevation>.54?2:1;
   });
 }
-function validateSize(nx,ny,seed){
-  if(![nx,ny].every(n=>Number.isInteger(n)&&n>=limits[0]&&n<=limits[1])||
+function validateSize(nx,ny,seed,version,side){
+  if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=22,scale='regional'){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=23,scale='regional',side=50){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
-  validateSize(nx,ny,seed);
+  validateSize(nx,ny,seed,version,side);
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
+  if(version>=23)board.side=side;
   if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
@@ -104,7 +105,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=22){
+export function glacialExample(version=23){
   const b=landscape('random',8,8,42,'mountains',version);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
@@ -118,7 +119,7 @@ export function glacialExample(version=22){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=22){
+export function terraceExample(version=23){
   const b=landscape('random',8,8,42,'mountains',version);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -129,7 +130,7 @@ export function terraceExample(version=22){
 
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
-  const b=landscape(preset,nx,ny,seed,style,raw.version);
+  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side);
   if(raw.version>=6){
     const {forest,colors,exits}=raw;
     if(typeof forest!=='boolean'||!Array.isArray(colors)||colors.length!==4||
@@ -213,7 +214,8 @@ function alpine(t,u,v,z){
 export function landscapeSampler(t){
   const {near,anchors,segments,fan}=t.hydro;
   const detailFactor=t.scale?scales[t.scale].relief:1;
-  const profile=t.revision>=9?landscapesByScale[t.scale]:null;
+  const base=t.revision>=9?landscapesByScale[t.scale]:null;
+  const profile=t.side>50?{...base,frequency:base.frequency*t.side/50}:base;
   const glacial=!t.zone&&['valley','cirque','tarn'].includes(t.summit);
   const pool=t.lake?lakeSurface(t,noise):null;
   const flow=(t.lake?.segments??segments).length||glacial?channel(t,profile):null;

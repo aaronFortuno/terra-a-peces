@@ -9,7 +9,7 @@ import {fits} from './fits.js';
 
 const $=id=>document.getElementById(id);
 const key='terra-a-peces.lots.1';
-const title=b=>({island:'Illa',basin:'Conca',random:'Aleatori'}[b.preset]+' · '+b.nx+' × '+b.ny+' · '+scales[b.scale].name+' · Llavor '+b.seed);
+const title=b=>({island:'Illa',basin:'Conca',random:'Aleatori'}[b.preset]+' · '+b.nx+' × '+b.ny+' · '+((b.side??50)/10)+' cm · '+scales[b.scale].name+' · Llavor '+b.seed);
 const button=(text,handler)=>{
   const el=document.createElement('button');el.textContent=text;el.onclick=handler;return el;
 };
@@ -17,12 +17,14 @@ const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
 
 function draw(tile){
   const g=geometry({...tile,engrave:false}),ctx=$('sample').getContext('2d');
-  for(let k=0;k<81*81;k++){
-    const z=g.positions[3*k+2],x=k%81,y=Math.floor(k/81);
+  const stride=g.nx+1;
+  ctx.canvas.width=ctx.canvas.height=2*stride;
+  for(let k=0;k<stride*stride;k++){
+    const z=g.positions[3*k+2],x=k%stride,y=Math.floor(k/stride);
     ctx.fillStyle=g.water[k]?'#4297ac':g.built[k]?'#dca257':g.canopy[k]?'#38734a':
       z<5.24?'#debe85':z<13.8?'#84a66b':z<20?'#928c80':'#efeade';
     ctx.fillRect(x*2,y*2,2,2);
-    const slope=z-g.positions[3*Math.max(0,k-82)+2];
+    const slope=z-g.positions[3*Math.max(0,k-stride-1)+2];
     ctx.fillStyle=slope<0?'#142e24':'white';ctx.globalAlpha=Math.min(.33,Math.abs(slope)*.3);
     ctx.fillRect(x*2,y*2,2,2);ctx.globalAlpha=1;
   }
@@ -123,7 +125,8 @@ export function inventory(getBoard,save){
     input.replaceChildren(new Option('Tria el tipus de vora',''),...sorted.map(c=>new Option(c+' · '+describe(c,current.version>=17&&source.version>=17),c)));
     if(families.has(previous))input.value=previous;
     else anchor=null;
-    if(board.scale!==current.scale)notice('Les escales són diferents. Comprovem l’encaix físic, però els símbols i les distàncies poden variar.');
+    if((board.side??50)!==(current.side??50))notice('Les mides de peça són diferents. Pots consultar el lot, però les peces no són intercanviables.');
+    else if(board.scale!==current.scale)notice('Les escales són diferents. Comprovem l’encaix físic, però els símbols i les distàncies poden variar.');
     filter();
   }
   function populate(index){

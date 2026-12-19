@@ -1,7 +1,7 @@
 import {palette,materials} from './cover.js';
 
 export const categories=['Terra i base','Aigua','Prats','Roca','Bosc','Vies i ponts','Edificis','Neu'];
-const extra=['#245b42','#faf0cb','#c05d3e','#fafafa'];
+const extra=['#245b42','#faf0cb','#c05d3e','#FFFFFF'];
 // En quatre filaments, els camins i les cases continuen amb el color de la terra.
 export function defaults(count=4,base=palette){
   const colors=[...base,...extra].slice(0,count);
@@ -10,7 +10,12 @@ export function defaults(count=4,base=palette){
   return {colors,assignments};
 }
 export function settings(board){
-  return board.print??defaults(4,board.colors);
+  if(board.print)return board.print;
+  if(board.version>=23)return automatic(board.colors);
+  return defaults(4,board.colors);
+}
+export function automatic(base){
+  return {...defaults(8,base),auto:true};
 }
 export function readPrint(value){
   const {colors,assignments}=value??{};
@@ -19,7 +24,8 @@ export function readPrint(value){
      !Array.isArray(assignments)||assignments.length!==categories.length||
      !assignments.every(i=>Number.isInteger(i)&&i>=0&&i<colors.length))
     throw Error('Assignació de filaments invàlida');
-  return {colors,assignments};
+  if(value.auto!==undefined&&(value.auto!==true||colors.length!==8))throw Error('Paleta automàtica invàlida');
+  return value.auto?{colors,assignments,auto:true}:{colors,assignments};
 }
 export function namesFor({colors,assignments}){
   return colors.map((_,i)=>categories.filter((name,j)=>assignments[j]===i).join(', ')||'Filament '+(i+1));

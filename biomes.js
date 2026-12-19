@@ -114,7 +114,7 @@ export function woodland(t,u,v,z){
   if(density<.13)return 0;
   if(!t.forest||!margin)return -1;
   const growth=organic?smooth(margin/.019):continuous?smooth(margin/.038):1;
-  const X=50*x/spacing,Y=50*y/spacing;
+  const side=t.side??50,X=side*x/spacing,Y=side*y/spacing;
   if(t.revision>=10&&t.scale==='local'){
     const crown=localCrowns(X,Y,z,patch);
     return height*density*growth*(.045+crown);

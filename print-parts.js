@@ -13,9 +13,9 @@ export function* printParts(area,profile=defaults()){
     yield core({...g,...surface(g)},0);
     return;
   }
-  const g=geometry(area,80,skin);
+  const g=geometry(area,undefined,skin);
   const {assignments,names=namesFor(profile)}=profile;
-  yield core(g,assignments[0]);
+  yield core(g,profile.base??assignments[0]);
   // En v11 conservem els volums per tipus, encara que comparteixin filament.
   const separate=(area.tiles?.[0]??area).revision>=11;
   const count=g.labels.length,types=typesFor(g).subarray(0,count);

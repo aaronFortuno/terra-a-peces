@@ -109,7 +109,7 @@ function junction(n,z,wet,ports,t){
             // del gir hi cabran els estreps, amb la mateixa cerca del pont.
             const steps=Math.max(16,Math.ceil(Math.hypot(port[0]-x,port[1]-y)*2));
             const samples=Array.from({length:steps+1},(_,j)=>curve(j/steps));
-            if(crossings(samples,n,wet,z,scales[t.scale].road/2,plans).length)cost+=20;
+            if(crossings(samples,n,wet,z,scales[t.scale].road/2,plans,t.side).length)cost+=20;
           }
         }
       }
@@ -134,7 +134,7 @@ function arm(t,n,p,port,hub){
 // Corredor de rasant suau, amb cota compartida al nus i als extrems.
 // La v7 manté els guals originals per reimprimir taulers desats.
 function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
-  const pitch=50/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
+  const pitch=(t.side??50)/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
   const [u,v,h]=hub,plans=[];
   for(const [p,[x,y,start]] of ports.entries()){
@@ -144,7 +144,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
     const anchors=[[0,start]];
     // Conservem l'espai de seguretat de la detecció encara que estrenyem el tauler.
-    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,scales[t.scale].road/2,plans));
+    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,scales[t.scale].road/2,plans,t.side));
     else for(let i=1;i<steps;i++){
       const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
       if(wet[k])anchors.push([i,z[k]]);
@@ -196,7 +196,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
       distance[k]+=(radius-.8)*(1-smooth(Math.min(x,y,n-x,n-y)/6));
     }
   }
-  if(t.revision>=12)alignMouths(plans,n,distance,radius);
+  if(t.revision>=12)alignMouths(plans,n,distance,radius,t.side);
   for(let k=0;k<distance.length;k++){
     if(wet[k]||distance[k]>radius+2.6)continue;
     const road=distance[k]<=radius;
@@ -211,7 +211,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     z[k]=mix(z[k],grade[k]+lift,bank*(1-smooth((distance[k]-radius)/2.6)));
     if(road)mask[k]=1;
   }
-  approach(plans,n,z,wet,mask,distance,grade,radius);
+  approach(plans,n,z,wet,mask,distance,grade,radius,t.side);
   if(verge)for(let k=0;k<distance.length;k++){
     if(!Number.isFinite(distance[k]))continue;
     const p=at(k),offset=distance[k]-radius;
@@ -225,7 +225,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
 // A 1:1.000.000 cada volum resumeix un barri. Les vies existents i dos
 // corredors interiors separen les illes, sense teulades individuals.
 function districts(t,n,z,wet,mask,[cx,cy]){
-  const city=t.town==='city',pitch=50/n,radius=city?3.7:1.65;
+  const city=t.town==='city',pitch=(t.side??50)/n,radius=city?3.7:1.65;
   const index=(x,y)=>y*(n+1)+x,free=new Set();
   const phase=t.variant+t.seed%37;
   const reach=Math.ceil(radius*1.3/pitch);
@@ -258,7 +258,7 @@ function districts(t,n,z,wet,mask,[cx,cy]){
 
 function houses(t,n,z,wet,mask,hub,profile){
   if(t.revision>=12&&t.scale==='continental')return districts(t,n,z,wet,mask,hub);
-  const [cx,cy]=hub,step=50/n;
+  const [cx,cy]=hub,step=(t.side??50)/n;
   let seed=(t.seed+97*t.variant+541*t.c+239*t.r)>>>0;
   const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const city=t.town==='city',count=profile.houses[+city];

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.22
+## Què es pot combinar a la beta 0.23
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -24,9 +24,16 @@ Un costat es llegeix d’un vèrtex a l’altre. Les dues peces que el compartei
 
 El selector de formes permet canviar l’interior amb les mateixes vores. Inclou mar obert, illa, arxipèlag, cap, badia, cala, platja, costa, estret, penya-segat, plana, serralada, cim, coll, vall glacial, estany, riu i meandre. Algunes combinacions només admeten una forma. Les variants canvien el detall interior. Un riu pot entrar per un costat, fer una corba, travessar una plana o trobar-se amb altres braços. Els cursos són esquemàtics i encara no simulen una xarxa de drenatge.
 
-Les peces individuals fan 50 × 50 mm. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada tram exterior de 50 mm, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
+Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Mida del tauler i paleta per peça · v23
+
+- Els exemples de la capçalera generen taulers modulars actuals. Els documents anteriors es poden obrir des d’**Obre tauler**.
+- De 4 a 24 peces per costat i 240 en total. El visor prepara els taulers grans en lots. La malla té 80, 96 o 112 intervals per costat i conserva el pas de 0,625 mm. La ranura es manté centrada i conserva les dimensions físiques.
+- Els taulers nous parteixen de vuit colors i utilitzen fins a quatre filaments per bloc i projecte 3MF. Les combinacions incompatibles viatgen en projectes separats. L’opció manual conserva una sola paleta global.
+- Queda pendent la prova física dels nous formats i dels canvis de bobines entre lots.
 
 ## Continuïtat dels boscos · v22
 

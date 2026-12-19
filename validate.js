@@ -4,6 +4,8 @@ import {geometry,mesh,region,regions,stl} from './mesh.js';
 import {scales,canLink} from './places.js';
 import {landscape,paint,sceneType,glacialExample,terraceExample} from './landscape.js';
 import {terraces} from './terraces.js';
+import {resizeLandscape} from './resize.js';
+import {sideOf} from './sizes.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
@@ -14,6 +16,7 @@ import {printParts} from './print-parts.js';
 import {outerLayers} from './layers.js';
 import {skin} from './cover.js';
 import {defaults,printProfile,typesFor} from './filaments.js';
+import {planAMS,choosePalette} from './ams.js';
 import {bambuProject,plateLayout} from './bambu.js';
 import {unzipSync,strFromU8} from 'fflate';
 import {finishBoard,serialize,deserialize} from './composition.js';
@@ -51,7 +54,7 @@ function check(tile){
     edge(a,b);edge(b,c);edge(c,a);
   }
   for(const [id,[n,d]] of edges)assert(n===2&&d===0,'edge '+id);
-  assert.deepEqual(min,[0,0,0]);assert.equal(max[0],50*(tile.cols??1));assert.equal(max[1],50*(tile.rows??1));
+  assert.deepEqual(min,[0,0,0]);assert.equal(max[0],sideOf(tile)*(tile.cols??1));assert.equal(max[1],sideOf(tile)*(tile.rows??1));
   assert(volume>10000&&Number.isFinite(volume));solids++;
   return file;
 }
@@ -344,7 +347,7 @@ drainage(extra,false);
 assert.throws(()=>paint(island,24,1));assert.throws(()=>paint(island,27,0));
 assert.throws(()=>setRoutes(island,[...island.routes,[17,24]]));
 assert.throws(()=>setRoutes(island,[...island.routes,[17,25,24]]));
-for(const size of [0,3,13,4.5])assert.throws(()=>landscape('random',size,5));
+for(const size of [0,3,25,4.5])assert.throws(()=>landscape('random',size,5));
 const alpine=landscape('random',6,9,119,'mountains');
 assert(!alpine.land.includes(0));
 const bayTile=paint(alpine,20,0);
@@ -1149,6 +1152,54 @@ for(const scale of Object.keys(scales)){
   assert.equal(base.zones.length,0);
   assert.equal(base.tiles[20].kind,'riu');
 }
+// Taulers allargats, ampliació de xarxes i mida real de les peces.
+for(const [x,y] of [[10,20],[8,24],[24,8],[24,10]]){
+  const b=landscape('random',x,y,42,'mountains',23,'regional',70);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.equal(plateLayout(b,1,1).flat().length,x*y);
+  assert.throws(()=>plateLayout(b,4,1));
+}
+assert.throws(()=>landscape('random',11,22));
+assert.throws(()=>landscape('random',5,24,1,'mixed',22));
+const sizedSource=terraceExample(22);
+const grown=resizeLandscape(sizedSource,10,20,60);
+assert.deepEqual(deserialize(serialize(grown)),grown);
+assert.deepEqual(grown.routes[0],sizedSource.routes[0].map(i=>120+10*Math.floor(i/8)+i%8));
+assert.deepEqual(grown.zones.map(z=>grown.tiles[z.cells[0]].lake.level),[19,16,11.25]);
+assert.throws(()=>resizeLandscape(sizedSource,4,4,60));
+assert.throws(()=>deserialize(serialize({...grown,side:80})));
+assert.equal(sizedSource.version,22);
+const sizesTest=[];
+for(const side of [50,60,70]){
+  const b=landscape('island',8,8,1,'mixed',23,'local',side);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const rims=[];let streams=0,farms=0;
+  for(const [i,t] of b.tiles.entries()){
+    const g=geometry(t),f=g.features[0];
+    assert.equal(g.nx,side*1.6);
+    rims.push(g.rim);
+    if(t.c)assert(fits(rims[i-1],g.rim,0,1));
+    if(t.r)assert(fits(rims[i-8],g.rim,0,2));
+    streams+=Number(!!f?.stream)+Number(!!f?.secondStream);
+    farms+=Number(!!f?.farm)+Number(!!f?.secondFarm);
+  }
+  for(const prev of sizesTest)assert(!fits(rims[0],prev.rim,0));
+  sizesTest.push({streams,farms,rim:rims[0]});
+  const groups=plateLayout(b,1,1);
+  assert.equal(groups.length,side===70?9:4);
+  for(const [i,group] of groups.entries()){
+    const cols=Math.ceil(Math.sqrt(groups.length));
+    for(const block of group){
+      const x=block.x-i%cols*307.2,y=block.y+Math.floor(i/cols)*307.2;
+      assert(x>=0&&y>=0&&x+side<=256&&y+side<=256);
+    }
+  }
+  for(const t of [b.tiles[27],b.tiles[43],region(b,17,2,1,true)]){
+    check(t);
+    for(const p of printParts(t,defaults(4)))checkPart(p);
+  }
+}
+assert(sizesTest[2].streams>sizesTest[0].streams&&sizesTest[2].farms>sizesTest[0].farms);
 const noCrowns=geometry({...current.tiles[25],forest:false});
 assert(!noCrowns.canopy.some(Boolean)&&noCrowns.labels.includes(4));
 assert(!geometry({...current.tiles[25],bridges:false}).bridges.length);
@@ -1195,7 +1246,36 @@ for(const i of flowing.routes[0]){
   assert(span>last);last=span;
 }
 assert(flowing.tiles[7].hydro.sources===2);
-const small=landscape('random',4,4,91,'continent');
+const school=landscape('random',4,4,42,'mountains',23,'local',70);
+school.land=[0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3];school.summits={};school.towns={5:'village'};school.roads=[[5,6]];solve(school);
+const paletteSchool=printProfile(school);
+assert(paletteSchool.auto);
+assert.equal(paletteSchool.colors[7],'#FFFFFF');
+const sample=choosePalette([50,1,40,120,500,40,30,1],paletteSchool);
+assert.deepEqual(new Set(sample.selected),new Set([1,7,3,4]));
+assert.equal(sample.base,4);
+const plan=planAMS(school,1,1,false,paletteSchool);
+assert.equal(plan.tileColors.filter(Boolean).length,16);
+assert(plan.lots.length>1);
+assert(plan.tileColors.every(item=>item.selected.length<=4&&item.local.every(s=>s>=0&&s<4)&&item.localBase>=0));
+assert.throws(()=>planAMS(school,4,4,false,paletteSchool));
+const packed=unzipSync(new Uint8Array(await (await bambuProject(school,1,1)).arrayBuffer()));
+assert.equal(Object.keys(packed).filter(k=>k.endsWith('.3mf')).length,plan.lots.length);
+assert.deepEqual(deserialize(strFromU8(packed['composicio.json'])),school);
+assert(packed['filaments.csv']);
+let instances=0;
+for(const [i,lot] of plan.lots.entries()){
+  const project=unzipSync(packed['lot-'+String(i+1).padStart(2,'0')+'.3mf']);
+  const colors=JSON.parse(strFromU8(project['Metadata/project_settings.config'])).filament_colour;
+  assert(colors.length<=4);
+  assert.deepEqual(colors,lot.colors.map(c=>c.toUpperCase()));
+  const config=strFromU8(project['Metadata/model_settings.config']);
+  for(const [,n] of config.matchAll(/key="extruder" value="(\d+)"/g))assert(+n>0&&+n<=colors.length);
+  assert(!config.includes('NaN'));
+  instances+=config.match(/<model_instance>/g).length;
+}
+assert.equal(instances,16);
+const small=landscape('random',4,4,91,'continent',22);
 const zip=unzipSync(new Uint8Array(await (await bambuProject(small,2,2)).arrayBuffer()));
 assert.deepEqual(deserialize(strFromU8(zip['Metadata/composicio.json'])),small);
 const config=strFromU8(zip['Metadata/model_settings.config']);

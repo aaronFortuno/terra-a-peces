@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.22
+# Terra a peces · Beta 0.23
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -33,40 +33,44 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 
 ## Construeix una serralada
 
-A **Alta muntanya → Prova la serralada modular · 8 × 8** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Edita la costa i el relleu**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
+A **Llac alpí** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Edita la costa i el relleu**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
 
-**Estanys en terrasses.** A **Alta muntanya → Estanys en terrasses · 8 × 8** trobaràs la mateixa serralada amb tres llacs de 2, 3 i 5 peces. El primer és a 19 mm, la cascada d’E3 baixa fins al de 16 mm i el riu recull dos afluents abans de l’últim llac, a 11,25 mm. El desguàs surt per D8 a 9 mm.
+**Estanys en terrasses.** A **Terrasses** trobaràs la mateixa serralada amb tres llacs de 2, 3 i 5 peces. El primer és a 19 mm, la cascada d’E3 baixa fins al de 16 mm i el riu recull dos afluents abans de l’últim llac, a 11,25 mm. El desguàs surt per D8 a 9 mm.
 
 Per fer-ne de nous, traça un riu i obre **Converteix una regió → Estanys en terrasses**. Marca dos grups o més al llarg del curs, amb almenys dues peces de muntanya unides per un costat a cada grup i una peça de riu lliure entre grups. Pots marcar-los en qualsevol ordre. L’editor comprova que cada llac desguassi cap al següent, conserva els salts existents i busca un tram de riu amb prou pendent per fer-hi una cascada. Pots editar cada llac per separat.
 
-**Boscos.** Les peces modulars de la 0.22 mantenen els punts de contacte del bosc de la 0.21, també quan les gires. Cap a l’interior, els límits de les clapes es corben i les capçades s’acosten més al tall. Per comparar les dues versions, obre una còpia del tauler de la 0.21 i tria **Impressió i descàrrega → Actualitza el relleu a la 0.22**. Si vols reimprimir una peça idèntica, conserva el JSON original. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
+**Boscos.** Les peces modulars de la 0.22 mantenen els punts de contacte del bosc de la 0.21, també quan les gires. Cap a l’interior, els límits de les clapes es corben i les capçades s’acosten més al tall. Per comparar les dues versions, obre una còpia del tauler de la 0.21 i tria **Impressió i descàrrega → Actualitza el relleu a la 0.23**. Si vols reimprimir una peça idèntica, conserva el JSON original. La continuïtat del color amb lots anteriors a la 0.21 pot variar.
 
-**Segueix el desguàs de l’exemple de llac únic.** Els estanys de D4 i C5 són a 21 mm de la base. Els dos afluents entren per costats diferents de D5 a 19 mm i alimenten un llac de set peces a 16 mm. La sortida de D7 a D8 és a 11,25 mm i el riu arriba al límit del tauler a 9 mm. La llavor 42 d’**Aleatori** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
+**Segueix el desguàs de l’exemple de llac únic.** Els estanys de D4 i C5 són a 21 mm de la base. Els dos afluents entren per costats diferents de D5 a 19 mm i alimenten un llac de set peces a 16 mm. La sortida de D7 a D8 és a 11,25 mm i el riu arriba al límit del tauler a 9 mm. La llavor 42 d’**Nou tauler** reprodueix el massís inicial. Per obtenir també la conca, obre l’exemple o desa el seu JSON.
 
 **Canvia les ribes.** A **Comprova encaixos**, intercanvia F5 i C7 amb un gir de 180° de cada peça. També pots canviar la riba amb les fletxes de variant. A la base, la L marca l’aigua, el dígit indica la cota del llac segons l’escala dels rius i el signe opcional indica un cim (+) o una plana (−) a l’extrem de terra. Ajunta cada codi amb el seu invers. **L7** encaixa amb **7L**, **7L7** marca un pas central i **L7L** una junta tota d’aigua.
 
 **Crea un llac.** Activa **Peces modulars** i traça un riu. A **Converteix una regió → Llac de muntanya**, marca una a una les peces de muntanya o alta muntanya sense vies ni nuclis. Calen dues peces o més unides per un costat, almenys una entrada i una única sortida. Pots fer braços, entrants i fins i tot deixar una illa seca al centre. Toca de nou una peça per retirar-la. La selecció taronja mostra el contorn abans d’aplicar el canvi. Per modificar-lo després, selecciona una peça del llac i obre de nou **Converteix una regió**. Per recuperar el curs anterior, tria **Recupera el terreny original**. Per intercanviar peces impreses, exporta-les en blocs d’1 × 1.
 
-**Afegeix un afluent.** Amb **Afluent**, comença en una peça lliure i acaba en qualsevol riba d’un llac de forma lliure. Es calcula un recorregut intern fins a la xarxa perquè el curs segueixi connectat en retirar el llac. El nivell de l’aigua es recalcula amb la conca. A l’exemple, prova F3 → F4 → F5. Els JSON antics mantenen els llacs de quatre peces. Per editar-ne el contorn, actualitza el relleu a la 0.22 i obre la regió.
+**Afegeix un afluent.** Amb **Afluent**, comença en una peça lliure i acaba en qualsevol riba d’un llac de forma lliure. Es calcula un recorregut intern fins a la xarxa perquè el curs segueixi connectat en retirar el llac. El nivell de l’aigua es recalcula amb la conca. A l’exemple, prova F3 → F4 → F5. Els JSON antics mantenen els llacs de quatre peces. Per editar-ne el contorn, actualitza el relleu a la 0.23 i obre la regió.
 
 **Crea una vall.** A **Edita la costa i el relleu**, pinta una **Vall glacial**, un **Circ glacial** o un **Estany alpí**. Aquestes formes respecten el nivell de muntanya o alta muntanya existent. En altres terrenys la peça passa a muntanya. El fons de la vall segueix el riu i un circ s’obre cap a la sortida. Sense curs, un estany queda tancat. Traça un **Nou riu** des de l’estany fins al mar o a una vora, o un **Afluent** fins a un curs existent. La cota es recalcula amb la de la conca. També pots convertir un tram de muntanya en estany des de **Forma de la peça**.
 
 **Compara les escales.** La forma varia segons la sortida i la variant. A **Forma de la peça** pots consultar la longitud orientativa. A E4 de l’illa, la llargada de referència és de 13,9 mm en escala local, 6,7 mm en regional i 4 mm en continental. En aquesta última, els estanys petits es representen ampliats per conservar el traç d’aigua a la impressió.
 
-La vista **Paisatge** diferencia roca i neu. A **Impressió 3MF** comparteixen filament per defecte amb quatre colors. Pots separar-los a **Assigna els filaments**.
+A **Impressió 3MF**, el mode automàtic reserva el blanc per a la neu quan la peça en té. Pots canviar-lo a **Materials i vegetació**.
 
 ## Reutilitza peces d’altres taulers
 
 1. A l’illa modular, ves a **Tauler i territori → Inventari de peces → Desa el tauler com a lot**. Cada lot representa un exemplar de cada peça. Només se’n desa la configuració en aquest navegador. Guarda també el JSON del tauler si canvies de dispositiu.
-2. Genera un tauler **Aleatori** de 8 × 8, paisatge **Sorpresa**, escala regional, llavor **42**, amb **Peces modulars**. A l’inventari, selecciona el lot de l’illa i **Reutilitza al tauler actual**. La guia CSV indica les 12 peces que hi encaixen alhora, on van i quant cal girar-les en sentit horari. La compatibilitat correspon a les vores. L’interior pot canviar.
+2. Genera un tauler **Nou tauler** de 8 × 8, paisatge **Sorpresa**, escala regional, llavor **42**, amb **Peces modulars**. A l’inventari, selecciona el lot de l’illa i **Reutilitza al tauler actual**. La guia CSV indica les 12 peces que hi encaixen alhora, on van i quant cal girar-les en sentit horari. La compatibilitat correspon a les vores. L’interior pot canviar.
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v21, tria **Actualitza el relleu a la 0.22** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Impressió i descàrrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v21, tria **Actualitza el relleu a la 0.23** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
 
 ## Escull l’escala
 
-El taller s’obre a **Illa**. Desplega **Tauler i territori**, **Forma de la peça**, **Materials i vegetació** o **Impressió i descàrrega** per accedir als controls sense perdre de vista el visor. A **Tauler i territori** pots canviar l’escala horitzontal d’Illa, Conca i Aleatori. En crear un paisatge aleatori també la pots triar abans de generar-lo. La peça impresa continua fent 50 × 50 mm.
+El taller s’obre a **Illa**. També pots explorar **Conca**, **Llac alpí** i **Terrasses**, obrir un JSON o prémer **Nou tauler**. Els taulers que crees o obres queden a **El meu tauler**. Desa’l abans de substituir-lo.
+
+A **Tauler i territori → Canvia la mida** pots ajustar les files i les columnes. L’ampliació conserva les edicions i afegeix terreny. Si el retall talla una via, una conca o un nucli, cal ajustar-los primer. Els desguassos s’han de mantenir a la vora.
+
+**Costat de la tessel·la** permet triar 5, 6 o 7 cm. L’escala es manté i augmenten el territori i el nombre de mostres per peça. Per exemple, a escala local una peça de 7 cm representa 2,8 km de costat. La taula següent correspon a les peces de 5 cm.
 
 | Escala | Per peça | Tauler de 8 × 8 | Representació |
 | --- | --- | --- | --- |
@@ -76,7 +80,7 @@ El taller s’obre a **Illa**. Desplega **Tauler i territori**, **Forma de la pe
 
 Prova de seleccionar C4 a l’illa i canvia l’escala sense moure la càmera. Observa com entra l’afluent, com canvia la vall i on es distingeixen les capçades. Es conserven les peces, els rius i les connexions que has dibuixat. Les formes interiors es tornen a generar. Si ja n’has imprès una part, mantén l’escala del tauler original per conservar l’encaix.
 
-L’escala permet treballar les distàncies al mapa. Les alçades, les amplades de rius i carreteres i la mida dels edificis són convencions visuals per facilitar la lectura i la impressió. Per exemple, una via d’1,6 mm a escala regional representa un símbol. Mesura les distàncies entre pobles, evita deduir l’amplada real de la calçada. Els tres taulers clàssics Costa, Riu i Alta muntanya conserven l’editor de vèrtexs.
+L’escala permet treballar les distàncies al mapa. Les alçades, les amplades de rius i carreteres i la mida dels edificis són convencions visuals per facilitar la lectura i la impressió. Per exemple, una via d’1,6 mm a escala regional representa un símbol. Mesura les distàncies entre pobles, evita deduir l’amplada real de la calçada. En obrir JSON antics de Costa, Riu i Alta muntanya es conserva l’editor de vèrtexs.
 
 Per comparar les ribes, obre una **Illa** nova de 8 × 8 a escala **Local** i mira la confluència de C4 i el bosc al costat del pont de B4. A partir de la v10, el visor, l’STL i el 3MF afegeixen detall als marges de l’aigua. A escala local també es refinen les capçades i s’abaixa la vegetació a tocar de les vies. Si obres un JSON antic es conserva la malla de la seva versió.
 
@@ -108,18 +112,15 @@ La vista didàctica distingeix teulades de terracota i vies clares. Al 3MF tots 
 
 ## Primer repte
 
-Obre **Costa** i selecciona B1. Canvia la badia amb les fletxes. Quina variant triaries per protegir un port del vent de mar? Gira el tauler i explica en què t’has fixat. Després prova de canviar un vèrtex i observa quines peces es modifiquen alhora.
-
 A **Illa**, identifica les quatre conques del tauler de 8 × 8. Busca els deltes a l’oest i al sud i els estuaris al nord i a l’est. Quina desembocadura té tres braços? Canvia-la per un estuari i compara el resultat. Pots separar les peces per inspeccionar les unions. Durant la sessió pots alternar els taulers sense perdre els canvis.
 
-- **Alta muntanya** té un estany entre A1, B1, A2 i B2. El fons de la vall glacial continua de C1 a C2. Compara el perfil en U amb el d’un coll canviant el costat sud de C1.
-- **Riu** travessa quatre peces de plana. Prova el meandre en llaç de C1 i compara’l amb un revolt més obert.
+- **Llac alpí** i **Terrasses** permeten comparar un llac de set peces amb una successió de llacs a cotes diferents.
 - **Conca** té 24 peces. Segueix el curs principal des de l’estany d’A1, per la cascada de B1, l’estany petit de B2 i l’embassament de C2. De quin altre estany ve l’afluent que hi arriba a C3? Com canvia l’amplada del riu fins a la desembocadura de F3?
-- **Aleatori** permet triar entre illa, península, continent, alta muntanya i sorpresa. Tria de 4 a 12 files i columnes de manera independent. La mateixa combinació de paisatge, mida i llavor reprodueix el punt de partida. Per canviar-los prem **Nou tauler**.
+- **Nou tauler** permet triar entre illa, península, continent, alta muntanya i sorpresa. Tria de 4 a 24 files i columnes de manera independent amb un màxim de 240 peces. La mateixa combinació de paisatge, mida i llavor reprodueix el punt de partida. Per canviar-los prem **Nou tauler**.
 
 A **Illa**, **Conca** i els taulers aleatoris nous, prem **Edita la costa i el relleu**. Tria mar, plana, muntanya o alta muntanya i toca les peces al mapa o al visor. Acaba amb **Fet**. Per canviar la costa sota un riu o tancar l’accés d’una desembocadura al mar, retira primer el curs afectat. En un tauler de muntanya pots obrir una badia pintant el mar des de la vora cap a l’interior.
 
-A **Costa**, **Riu** i **Alta muntanya**, amb **Edita els vèrtexs**, tria una cota i aplica-la als punts del mapa. **Perfils dels costats** canvia el relleu entre els dos extrems d’una vora i actualitza la peça adjacent. Si canvies un vèrtex, els perfils que deixen de ser compatibles tornen a la forma natural. Consulta la [llista de cotes i connexions](ROADMAP.md).
+Als JSON antics de **Costa**, **Riu** i **Alta muntanya**, amb **Edita els vèrtexs**, tria una cota i aplica-la als punts del mapa. **Perfils dels costats** canvia el relleu entre els dos extrems d’una vora i actualitza la peça adjacent. Si canvies un vèrtex, els perfils que deixen de ser compatibles tornen a la forma natural. Consulta la [llista de cotes i connexions](ROADMAP.md).
 
 ## Dibuixa una conca
 
@@ -129,7 +130,7 @@ A **Costa**, **Riu** i **Alta muntanya**, amb **Edita els vèrtexs**, tria una c
 4. Tria la peça de desembocadura i canvia entre **Desembocadura**, **Delta** i **Estuari**. A cada conca el motor calcula el descens i l’amplada dels cursos per separat.
 5. Prem **Retira aquesta conca** o **Retira aquest afluent** per eliminar el traçat seleccionat i els afluents que en depenen. **Desfés** recupera fins a 20 canvis per tauler durant la sessió.
 
-**Rius sense mar.** A **Aleatori**, crea una zona d’alta muntanya i pinta una franja de plana que arribi al límit. Dibuixa-hi un riu i tria **Cota de la vall** per continuar el curs fora del tauler. A les cantonades pots escollir per quin dels dos costats surt. **Curs baix** situa la sortida a 4,6 mm, just per sobre del mar, amb un descens suau de 0,08 mm per peça en trams ordinaris. Les cascades conserven el salt.
+**Rius sense mar.** A **Nou tauler**, crea una zona d’alta muntanya i pinta una franja de plana que arribi al límit. Dibuixa-hi un riu i tria **Cota de la vall** per continuar el curs fora del tauler. A les cantonades pots escollir per quin dels dos costats surt. **Curs baix** situa la sortida a 4,6 mm, just per sobre del mar, amb un descens suau de 0,08 mm per peça en trams ordinaris. Les cascades conserven el salt.
 
 Els nous cursos comencen en una **Font**. A la primera peça també pots escollir **Estany de capçalera** o **Estany petit**. Segueix el curs i comprova com augmenta l’amplada de sortida segons la longitud recorreguda, el descens i els afluents. A l’illa, compara la surgència de D4 amb l’estany d’E4. El gruix imprès pot variar segons el pas de la malla i el broquet.
 
@@ -141,7 +142,9 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 
 ## Materials i vegetació
 
-Tria d’un a vuit filaments a **Materials i vegetació** i prem cada mostra per canviar-ne el color. A **Assigna els filaments** pots combinar terra i base, aigua, prats, roca, bosc, vies i ponts, edificis i neu. Per exemple, amb quatre filaments pots dedicar el quart a les vies i fer que la roca i la neu comparteixin el de la terra. **Restableix** recupera els quatre filaments inicials. Les assignacions i els colors es desen amb el tauler.
+**Auto · fins a 4** és l’opció inicial dels taulers nous. A **Materials i vegetació** pots editar vuit colors per al conjunt. Per a cada peça o bloc es prioritzen l’aigua, la neu i les cobertes més representatives. La base reutilitza un dels colors disponibles. Selecciona una peça per consultar-ne els colors. Si canvies l’agrupació dels blocs, el visor recalcula la paleta.
+
+Si vols mantenir sempre les mateixes bobines, tria manualment d’un a vuit filaments. A **Assigna els filaments** pots combinar les categories. Els colors i les assignacions es desen al JSON. Els projectes antics conserven la configuració anterior fins que la canviïs.
 
 **Impressió 3MF** és la vista inicial. Mostra els filaments assignats amb colors sòlids i ombres. **Paisatge** recupera els degradats del relleu. En els taulers nous, les dues vistes i el 3MF multicolor comparteixen els contorns de cada capa. L’exportació tanca els volums per tipus, fins i tot si comparteixen filament, amb un recobriment de 0,56 mm en vertical. Amb un sol filament s’exporta el bloc sencer sense divisions internes. Les opcions de color no afecten els STL. Revisa al laminador si la impressora pot gestionar tots els filaments seleccionats.
 
@@ -149,15 +152,15 @@ Tria d’un a vuit filaments a **Materials i vegetació** i prem cada mostra per
 
 ## Peces
 
-La beta genera peces de 50 × 50 mm. **STL** ensenya la mateixa geometria que s’exporta, en monocrom i amb les cares dels triangles visibles. La vista en color és orientativa.
+Les peces fan 50, 60 o 70 mm de costat. Per intercanviar-les cal que coincideixin les mides. **STL** ensenya la mateixa geometria que s’exporta, en monocrom i amb les cares dels triangles visibles. La vista en color és orientativa.
 
 Tria una peça i la mida del bloc. S’estén cap a la dreta i avall i es desplaça cap endins si arriba al límit del tauler. El mapa ressalta la selecció. Pots imprimir una fila o columna de fins a quatre peces o un quadrat de 2 × 2 com a sòlid únic. La previsualització permet girar el bloc per sota. El solc opcional de 0,3 mm marca les divisions a la cara superior, també a l’aigua. Deixa’l desactivat per conservar l’estany completament pla.
 
 **Descarrega** exporta la selecció. A **Imprimeix tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
 
-**3MF Bambu Studio** crea un projecte amb totes les plaques. Per provar-ho, obre **Illa**. Amb blocs de 4 × 4 tindràs quatre plaques amb un bloc a cadascuna. Amb 1 × 1 tindràs les mateixes quatre plaques amb 16 peces soltes a cadascuna. Les peces soltes tenen 4 mm de separació. Obre el fitxer com a projecte i comprova la impressora, els perfils de filament, l’espai de la torre de purga i el laminat. La distribució pressuposa una placa de 256 × 256 mm. El projecte inclou `Metadata/composicio.json` per recuperar el tauler.
+**3MF Bambu Studio** agrupa les peces compatibles en plaques de 256 × 256 mm. Amb Auto, si calen diverses combinacions de bobines rebràs un ZIP amb un projecte 3MF per lot i un fitxer `filaments.csv` que indica els colors en ordre i les peces de cada lot. Si només cal una combinació rebràs directament el 3MF. Caben fins a 16 peces soltes de 5 o 6 cm, o 9 de 7 cm, amb 4 mm de separació. Abans d’imprimir comprova al laminador els perfils, l’espai de purga i el marge de la teva impressora. Cada projecte inclou `Metadata/composicio.json` per recuperar el tauler.
 
-El ZIP conté un STL per bloc, la composició en JSON i, quan agrupes peces, un fitxer `blocs.json` amb la distribució. La composició recupera el paisatge. La mida d’exportació, el solc i la càmera són opcions temporals. Importa cada STL com a objecte independent al 100 % i distribueix els objectes a la placa. Tots comparteixen l’origen local.
+El ZIP d’STL conté un STL per bloc, la composició en JSON i, quan agrupes peces, un fitxer `blocs.json` amb la distribució. La composició recupera el paisatge. La mida d’exportació, el solc i la càmera són opcions temporals. Importa cada STL com a objecte independent al 100 % i distribueix els objectes a la placa. Tots comparteixen l’origen local.
 
 La compatibilitat de les vores i el tancament de les malles tenen proves digitals. L’encaix físic, els jocs i la resistència encara s’han de validar. [Properes línies de treball](ROADMAP.md).
 
@@ -165,8 +168,8 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v22. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v22. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
-- `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `filaments.js` comparteix les assignacions entre el visor i el 3MF.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v23. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v23. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
+- `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `sizes.js` i `resize.js` gestionen el format i el canvi de dimensions. `filaments.js` i `ams.js` comparteixen les assignacions entre el visor i el 3MF.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.
 - `bridges.js` calcula els passos sobre els cursos d’aigua i uneix els taulers als estreps.
 - `places.js` defineix les escales de treball i calcula les connexions, les rasants i els nuclis urbans.

@@ -1,6 +1,6 @@
 import {bridgeSurface} from './bridges.js';
 import earcut from 'earcut';
-import {side} from './land.js';
+import {sideOf,intervals} from './sizes.js';
 import {sampleFor} from './terrain.js';
 import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
@@ -9,7 +9,6 @@ import {rimOf,edgeCode,legacyCode} from './fits.js';
 import {opening,engrave} from './engrave.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
-const notch=[[0,0],[21.7,0],[19,6],[31,6],[28.3,0],[50,0]];
 export function region(data,index,cols,rows,groove=false){
   if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>data.nx||rows>data.ny||cols>4||rows>4)
     throw Error('Mida de bloc invàlida');
@@ -27,8 +26,10 @@ export function regions(data,cols,rows,groove=false){
 }
 
 // Mateixes posicions, diagonals i parets per a la impressió i el visor.
-export function geometry(input,n=80,lower=0){
+export function geometry(input,n=intervals(input),lower=0){
   const {tiles=[input],cols=1,rows=1,groove=false}=input;
+  const side=sideOf(input),half=side/2;
+  const notch=[[0,0],[half-3.3,0],[half-6,6],[half+6,6],[half+3.3,0],[side,0]];
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
   const samples=tiles.map(sampleFor);
   const cuts=[];
@@ -114,7 +115,7 @@ export function geometry(input,n=80,lower=0){
       let a=0,b=0;
       const end=chain.length-1,axis=d%2;
       while(a<3||b<end){
-        if(b===end||a<3&&[21.7,28.3,50][a]<=(end===n?(b+1)*side/n:Math.abs(chain[b+1][axis]-chain[0][axis]))){
+        if(b===end||a<3&&[half-3.3,half+3.3,side][a]<=(end===n?(b+1)*side/n:Math.abs(chain[b+1][axis]-chain[0][axis]))){
           tri(lower[a],lower[a+1],chain[b]);a++;
         }else{
           tri(lower[a],chain[b+1],chain[b]);b++;
@@ -125,9 +126,10 @@ export function geometry(input,n=80,lower=0){
   const marked=tiles.length===1&&tiles[0].engrave;
   const holes=marked?[base.length]:null;
   if(marked){
-    base.push(...opening);
+    const pad=half-25;
+    base.push(...opening.map(([x,y,z])=>[x+pad,y+pad,z]));
     const old=tiles[0].revision===15;
-    engrave(rim.map(old?legacyCode:edgeCode),turns,tri,old);
+    engrave(rim.map(old?legacyCode:edgeCode),turns.map(turn=>(x,y)=>turn(x+pad,y+pad)),tri,old);
   }
   const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
@@ -147,7 +149,7 @@ export function surface({positions,indices,deck}){
   faces.set(deck.faces,k);
   return {positions:xyz,indices:faces};
 }
-export function mesh(tile,n=80){
+export function mesh(tile,n=intervals(tile)){
   const g=geometry(tile,n),{walls}=g;
   const {positions,indices}=surface(g);
   const out=new Float32Array(indices.length*3+walls.length);

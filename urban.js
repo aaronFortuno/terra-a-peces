@@ -10,7 +10,8 @@ const plans={
 export function urban(t,n,z,wet,mask,[cx,cy],verge,at){
   const rank=['village','city','metro'].indexOf(t.town);
   const local=t.scale==='local',continental=t.scale==='continental';
-  const [radius,size,height,limit]=plans[t.scale][rank],pitch=50/n;
+  const [range,size,height,count]=plans[t.scale][rank],side=t.side??50,pitch=side/n;
+  const radius=range*side/50,limit=Math.round(count*(side/50)**2);
   let seed=(t.seed+97*t.variant+541*t.c+239*t.r)>>>0;
   const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
   const idx=(x,y)=>y*(n+1)+x,base=z.slice(),existing=mask.slice();

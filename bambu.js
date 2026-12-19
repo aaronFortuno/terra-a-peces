@@ -21,7 +21,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-import {Zip,ZipDeflate,strToU8} from 'fflate';
+import {Zip,ZipDeflate,strToU8,ZipPassThrough} from 'fflate';
+import {planAMS} from './ams.js';
 import {regions} from './mesh.js';
 import {printParts} from './print-parts.js';
 import {serialize} from './composition.js';
@@ -40,35 +41,57 @@ const bambuPart=(part,id,extruder)=>`<part id="${id}" subtype="normal_part"><met
 
 
 const headers={'[Content_Types].xml':strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/octet-stream"/><Default Extension="json" ContentType="application/json"/></Types>'),'_rels/.rels':strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')};
+import {perPlate,sideOf} from './sizes.js';
 const bed=256,pitch=bed*1.2;
 const code=t=>String.fromCharCode(65+t.c)+(t.r+1);
 
 // Fins a 4 × 4 cel·les per placa. Un bloc és un objecte amb diverses parts.
 // Els blocs independents comparteixen placa amb 4 mm de separació.
 export function plateLayout(board,cols,rows,groove=false){
-  const groups=new Map(),across=Math.floor(4/cols)*cols,down=Math.floor(4/rows)*rows;
+  const side=sideOf(board),limit=perPlate(board);
+  if(cols>limit||rows>limit)throw Error('El bloc no cap en una placa de 256 mm.');
+  const groups=new Map(),across=Math.floor(limit/cols)*cols,down=Math.floor(limit/rows)*rows;
   for(const area of regions(board,cols,rows,groove)){
     const col=Math.floor(area.c/across),row=Math.floor(area.r/down);
     const key=col+','+row;
     if(!groups.has(key))groups.set(key,[]);
-    const x=(area.c%across)*50+4*((area.c%across)/cols);
-    const y=(area.r%down)*50+4*((area.r%down)/rows);
+    const x=(area.c%across)*side+4*((area.c%across)/cols);
+    const y=(area.r%down)*side+4*((area.r%down)/rows);
     groups.get(key).push({area,x,y,name:code(area.tiles[0])+(area.tiles.length>1?'-'+code(area.tiles.at(-1)):'')});
   }
   const plates=Array.from(groups.values()),columns=Math.ceil(Math.sqrt(plates.length));
   plates.forEach((blocks,i)=>{
-    const width=Math.max(...blocks.map(b=>b.x+b.area.cols*50)),height=Math.max(...blocks.map(b=>b.y+b.area.rows*50));
+    const width=Math.max(...blocks.map(b=>b.x+b.area.cols*side)),height=Math.max(...blocks.map(b=>b.y+b.area.rows*side));
     for(const block of blocks){
       block.x+=i%columns*pitch+(bed-width)/2;
-      block.y=-Math.floor(i/columns)*pitch+(bed+height)/2-block.y-block.area.rows*50;
+      block.y=-Math.floor(i/columns)*pitch+(bed+height)/2-block.y-block.area.rows*side;
     }
   });
   return plates;
 }
 
 // Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
-export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{}){
-  const plates=plateLayout(board,cols,rows,groove),profile=printProfile(board);
+export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts){
+  const profile=printProfile(board);
+  if(!profile.auto)return project(board,plateLayout(board,cols,rows,groove),profile,onProgress);
+  const plan=planAMS(board,cols,rows,groove,profile,counts);
+  const chunks=[],archive=new Zip((err,chunk)=>{if(err)throw err;chunks.push(chunk)});
+  const put=(name,bytes)=>{const entry=new ZipPassThrough(name);archive.add(entry);entry.push(bytes,true)};
+  const guide=['Lot;Filaments en ordre;Plaques;Peces'];
+  let offset=0;
+  for(const [i,lot] of plan.lots.entries()){
+    const blob=await project(board,lot.plates,lot,(p,n,j,k)=>onProgress(offset+p,plan.plates,j,k));
+    if(plan.lots.length===1)return blob;
+    offset+=lot.plates.length;
+    const name='lot-'+String(i+1).padStart(2,'0');
+    put(name+'.3mf',new Uint8Array(await blob.arrayBuffer()));
+    guide.push([name,lot.colors.join(' '),lot.plates.length,lot.items.map(t=>t.name).join(' ')].join(';'));
+  }
+  put('filaments.csv',strToU8(guide.join('\r\n')));
+  put('composicio.json',strToU8(serialize(board)));
+  archive.end();return new Blob(chunks,{type:'application/zip'});
+}
+async function project(board,plates,profile,onProgress){
   const {colors,names}=profile;
   const chunks=[],zip=new Zip((err,bytes)=>{if(err)throw err;chunks.push(bytes)});
   function entry(name){
@@ -92,10 +115,11 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   let next=2,instance=1;
   for(const [i,blocks] of plates.entries()){
     const instances=[];
-    for(const [j,{area,x,y,name}] of blocks.entries()){
+    for(const [j,{area,x,y,name,local,localBase}] of blocks.entries()){
       await onProgress(i+1,plates.length,j+1,blocks.length);
       const ids=[],parts=[];
-      for(const part of printParts(area,profile)){
+      const current=local?{colors,names,assignments:local,base:localBase}:profile;
+      for(const part of printParts(area,current)){
         const id=next++;
         writeMesh(xml,part,id,part.id);
         parts.push(bambuPart(part,id,part.id+1));ids.push(id);
@@ -105,7 +129,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
       for(const id of ids)xml.push('<component objectid="'+id+'"/>');
       xml.push('</components></object>');
       build.push('<item objectid="'+assembly+'" transform="1 0 0 0 1 0 0 0 1 '+x.toFixed(6)+' '+y.toFixed(6)+' 0" printable="1"/>');
-      objects.push('<object id="'+assembly+'"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="'+(profile.assignments[0]+1)+'"/>'+parts.join('')+'</object>');
+      objects.push('<object id="'+assembly+'"><metadata key="name" value="'+name+'"/><metadata key="extruder" value="'+((current.base??current.assignments[0])+1)+'"/>'+parts.join('')+'</object>');
       instances.push('<model_instance><metadata key="object_id" value="'+assembly+'"/><metadata key="instance_id" value="0"/><metadata key="identify_id" value="'+(instance++)+'"/></model_instance>');
     }
     settings.push('<plate><metadata key="plater_id" value="'+(i+1)+'"/><metadata key="plater_name" value="'+blocks[0].name+'"/><metadata key="locked" value="false"/>'+instances.join('')+'</plate>');

@@ -125,6 +125,7 @@ export function solve(board){
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
+    if(board.version>=23)t.side=board.side;
     if(board.version>=17)t.summit=board.summits?.[i]??null;
     if(board.version>=6)t.forest=board.forest;
     t.hydro={forms:n?forms(n):[],segments:[]};
