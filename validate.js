@@ -2341,5 +2341,70 @@ for(const scale of ['local','regional','continental']){
   strip.roads.splice(2,1);solve(strip);
   assert(!strip.tiles[9].rim.edges[1].lateral&&!strip.tiles[10].rim.edges[3].lateral);
 }
+// Conreus i catàleg. El gravat de la base no depèn del lloc al visor.
+import {pieceCode,alphabet,decodePiece} from './piece-code.js';
+import {catalogueJSON,mergeCatalogue,portableCode,restorePiece} from './catalogue.js';
+{
+  const b=landscape('random',8,24,43,'mixed',47,'local',70);
+  const codes=b.tiles.map(pieceCode);
+  assert.equal(new Set(codes).size,192);
+  assert(codes.every(code=>code.length===5&&[...code].every(c=>alphabet.includes(c))));
+  assert.deepEqual(deserialize(serialize(b)).tiles.map(pieceCode),codes);
+  const t=b.tiles[112],g=geometry(t);
+  assert.equal(pieceCode(t),'FV2F7');
+  const recovered=restorePiece('fv2f7');
+  assert.deepEqual(stl(recovered.board.tiles[recovered.i]),stl(t));
+  assert.equal(decodePiece('0OIL1'),null);
+  assert.equal(decodePiece('99999'),null);
+  const saved=[serialize(b)];
+  assert.deepEqual(mergeCatalogue([],catalogueJSON(saved)),saved);
+  assert.deepEqual(mergeCatalogue(saved,catalogueJSON(saved)),saved);
+  assert.throws(()=>mergeCatalogue(saved,catalogueJSON([...saved,'{}'])));
+  assert(g.features[0].fields>2);
+  assert(coverage(g).count.filter(Boolean).length<=4);
+  const other=structuredClone(b);other.fields=0;solve(other);
+  const original=geometry(other.tiles[112]);
+  const options=pieceCode(other.tiles[112]);
+  assert.equal(options.length,10);
+  const adjusted=decodePiece(options);
+  assert.deepEqual(check(other.tiles[112]),stl(adjusted.board.tiles[adjusted.i]));
+  const edited=structuredClone(b);
+  edited.land[112]=3;solve(edited);
+  const full=portableCode(edited,112);
+  assert(full.startsWith('TP1:'));
+  const manual=restorePiece(full);
+  assert.deepEqual(check(edited.tiles[112]),stl(manual.board.tiles[manual.i]));
+  const large=landscape('random',11,14,4294967295,'mixed',47,'regional',60);
+  const long=pieceCode(large.tiles[25]),copy=decodePiece(long);
+  assert.equal(long.length,15);
+  assert.deepEqual(check(large.tiles[25]),stl(copy.board.tiles[copy.i]));
+  for(const part of printParts(large.tiles[25],defaults(8)))checkPart(part);
+  assert.deepEqual(g.rim,original.rim);
+  assert(coverage(g).count[0]>coverage(original).count[0]);
+  assert.notEqual(pieceCode(t),pieceCode(other.tiles[112]));
+  const grown=growLandscape(b,9,24,1,0);
+  assert.equal(pieceCode(grown.tiles[127]),pieceCode(t));
+  assert.deepEqual(stl(t),stl(grown.tiles[127]));
+  const outlet=landscape('random',8,8,1,'mixed',47);
+  const inland=deserialize(serialize(growLandscape(outlet,9,9,1,1)));
+  assert.deepEqual(stl(outlet.tiles[6]),stl(inland.tiles[16]));
+  const reduced=resizeLandscape(b,4,4,70);
+  assert.equal(pieceCode(reduced.tiles[0]),codes[0]);
+  const limited=structuredClone(b);limited.fields=3;solve(limited);
+  assert(!geometry(limited.tiles[112]).features[0]?.fields);
+  const plain=structuredClone(b);plain.fields=0;plain.engrave=false;solve(plain);
+  const previous=landscape('random',8,24,43,'mixed',46,'local',70);
+  assert.deepEqual(stl(plain.tiles[112]),stl({...previous.tiles[112],engrave:false}));
+  const example=landscape('island',8,8,1,'mixed',47,'local',50);
+  const missing=new Set(alphabet);
+  for(const tile of [t,...example.tiles,...b.tiles]){
+    if(![...pieceCode(tile)].some(c=>missing.has(c)))continue;
+    for(const c of pieceCode(tile))missing.delete(c);
+    check(tile);
+    for(const part of printParts(tile,defaults(8)))checkPart(part);
+  }
+  assert(!missing.size);
+  check(region(b,112,2,2));
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

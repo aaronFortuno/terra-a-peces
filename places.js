@@ -45,11 +45,16 @@ export function syncPlaces(b){
   const {scale,roads,towns,tiles,nx}=b;
   if(!Object.hasOwn(scales,scale)||typeof scale!=='string'||!Array.isArray(roads)||roads.length>2*tiles.length||
     !towns||typeof towns!=='object'||Array.isArray(towns))throw Error('Escala o xarxa invàlida');
-  const profile=b.rocks?settings(b):null;
+  const profile=b.rocks||b.fields?settings(b):null;
   const budget=profile&&{limit:b.rocks,auto:!!profile.auto,slots:profile.assignments.map(s=>
     profile.auto?profile.colors[s].toUpperCase():s)};
   for(const t of tiles){
-    if(budget)t.rockBudget=budget;else delete t.rockBudget;
+    if(b.version>=47){
+      const {preset,nx,ny}=b.initial??b;
+      t.series={preset,nx,ny,style:b.style,network:!!b.autoNetwork,density:b.density,follow:b.followCoast};
+    }
+    if(b.rocks)t.rockBudget=budget;else delete t.rockBudget;
+    if(b.fields)t.fieldBudget={limit:b.fields,slots:budget.slots};else delete t.fieldBudget;
     t.scale=scale;t.links=[];t.town=null;
     delete t.seaway;delete t.landings;
     if(b.version>=43)t.noHamlets=b.version===43&&b.density?.towns===0;

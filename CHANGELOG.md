@@ -1,5 +1,13 @@
 # Historial de versions de Terra a peces
 
+## 0.51.0-beta.1 · Camps de conreu i codis de peça
+
+- Parcel·les amb solcs a les planes locals i regionals quan hi cap el filament de sorra. Pots desactivar-les a Detalls automàtics.
+- Els codis generatius permeten reconstruir les peces sense inventari, amb cinc caràcters en els exemples i les configuracions més habituals. Per a les edicions lliures pots copiar un codi portàtil que inclou el tauler.
+- Els taulers nous proposen llavors del 0 al 2047 per afavorir els codis curts. Encara pots escriure llavors de 32 bits.
+- Desa el joc després de descarregar les peces individuals, exporta l’inventari o importa’l en un altre navegador. La guia de muntatge indica les peces que falten.
+- El generador v47 conserva els taulers antics amb el seu relleu i els seus gravats originals.
+
 ## 0.50.0-beta.1 · Carreteres arran de costa
 
 - En taulers modulars nous, una carretera pot seguir la riba al llarg de diverses peces de plana consecutives. Els accessos exteriors es mantenen al mateix lloc.

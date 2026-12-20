@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.50
+## Què es pot combinar a la beta 0.51
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,6 +28,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Camps i codis generatius · 0.51
+
+- Sorpresa 8 × 24, llavor 43, peces de 70 mm i quatre filaments. Es generen 45 parcel·les locals en sis peces i 113 de regionals en 21 peces. Les 352 unions de cada escala encaixen en tots dos sentits. Queda pendent la prova física dels solcs i dels gravats.
+- El diccionari de la v47 es defineix a `piece-code.js`. Cal conservar l’ordre de l’alfabet, les sèries, els intervals, les opcions i el generador d’aquesta revisió. El control de referència és **FV2F7**. Els 576 STL de la prova a tres escales s’han reproduït a partir del codi sense inventari.
+- Les edicions lliures poden superar l’espai del gravat. El codi portàtil TP1 inclou el context comprimit. La referència local de sis signes diferencia posicions d’un mateix tauler. Si coincideix en més d’un lot, el taller ofereix les alternatives.
 
 ## Carreteres arran de costa · 0.50
 

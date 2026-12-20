@@ -11,6 +11,8 @@ import {rimOf,edgeCode,legacyCode} from './fits.js';
 import {opening,engrave} from './engrave.js';
 import {worldTile} from './coordinates.js';
 import {outcrops} from './outcrops.js';
+import {farmland} from './fields.js';
+import {pieceCode} from './piece-code.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 export function region(data,index,cols,rows,groove=false){
@@ -54,6 +56,7 @@ export function geometry(input,n=intervals(input),lower=0){
   }
   let {built,counts,bridges,tunnels,verge,features}=buildPlaces(tiles,positions,water,n,cols,stride,samples);
   let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
+  const fields=tiles[0].fieldBudget&&n>=60?farmland(tiles,n,cols,stride,{positions,labels,built},features,bridges,tunnels):null;
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -70,7 +73,7 @@ export function geometry(input,n=intervals(input),lower=0){
   let between;
   if(tiles[0].revision>=10){
     ({positions,indices,labels,canopy,built,water,between}=refine(
-      {positions,indices,labels,canopy,built,water,margin,verge},tiles,samples,n,cols,nx));
+      {positions,indices,labels,canopy,built,water,margin,verge,fields},tiles,samples,n,cols,nx));
   }
   if(vault?.roof){
     const grid={positions,indices,labels,canopy,built,water,between};
@@ -143,7 +146,8 @@ export function geometry(input,n=intervals(input),lower=0){
     const pad=half-25;
     base.push(...opening.map(([x,y,z])=>[x+pad,y+pad,z]));
     const old=tiles[0].revision===15;
-    engrave(rim.map(old?legacyCode:edgeCode),turns.map(turn=>(x,y)=>turn(x+pad,y+pad)),tri,old);
+    engrave(rim.map(old?legacyCode:edgeCode),turns.map(turn=>(x,y)=>turn(x+pad,y+pad)),tri,old,
+      tiles[0].revision>=47?pieceCode(tiles[0]):'');
   }
   const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);

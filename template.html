@@ -304,6 +304,11 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #library .lookup select{flex:1 1 190px}
 #library .results{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:12px}
 #library .results>div{min-width:0}
+#library.recovered .stock>.row,#library.recovered .lookup{display:none}
+#library.recovered .results{grid-template-columns:1fr;max-width:400px;margin-inline:auto}
+#library.recovered #shelf{order:2;justify-items:center}
+#library.recovered #summaryStock{text-align:center}
+#library.recovered #sample{width:172px}
 #shelf{display:grid;align-content:start;max-height:310px;overflow:auto;gap:5px}
 #shelf button{display:flex;justify-content:space-between;text-align:left;align-items:center;gap:8px}
 #shelf span{font-size:12px;opacity:.85}
@@ -315,6 +320,16 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #pieceInfo .row{justify-content:center;gap:5px}
 #pieceInfo button{font-size:13px;padding:6px 9px}
 #stockNotice{color:#954113}
+#findPiece{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#findPiece input,#stockCode{font:bold 18px ui-monospace,Consolas,monospace;letter-spacing:.13em;text-transform:uppercase}
+#findPiece input{width:14ch;min-width:0;margin:0;padding:7px;text-transform:none;flex:1}
+#stockCode{overflow-wrap:anywhere}
+#portableText{width:100%;font:13px monospace}
+#findPiece label{margin:0;font-weight:600}
+#stockCode{display:block;color:var(--ink);margin:7px auto}
+#foundLots{display:flex;gap:6px;flex-wrap:wrap}
+#library .stock button{font-size:13px;padding:7px 10px}
+#batch #keepExport{width:100%;margin-top:5px}
 @media(max-width:620px){
  #library{padding:15px}
  #library .results{grid-template-columns:1fr;gap:10px}
@@ -926,6 +941,7 @@ body:has(#tour:not([hidden])) footer{display:none}
         <label>Camins secundaris<select id="pathsDensity"></select></label>
         <label>Petits nuclis<select id="farmsDensity"></select></label>
       </div>
+      <label><input type="checkbox" id="fields"> Camps de conreu<small id="fieldCount" role="status"></small></label>
       <label><input type="checkbox" id="rocks"> Roques si sobren filaments<small id="rockCount" role="status"></small></label>
       <p>Només a l’interior de cada peça, sense canviar els encaixos.</p>
     </details>
@@ -937,8 +953,8 @@ body:has(#tour:not([hidden])) footer{display:none}
     <label><input type="checkbox" id="modular"> Peces modulars</label>
     <details class="more"><summary>Com es llegeixen els codis?</summary><p id="joinText"></p></details>
     <button id="matches">Comprova encaixos</button>
-    <button id="inventory" hidden>Inventari de peces</button>
   </div>
+  <button id="inventory">Codi i inventari de peces</button>
 <button id="upgradeCodes" hidden>Actualitza el relleu a la 0.36</button>
 </div></details>
 </aside>
@@ -988,6 +1004,8 @@ body:has(#tour:not([hidden])) footer{display:none}
 <button id="reviewColors" hidden></button>
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <button id="all">STL · ZIP</button>
+<button id="keepExport" hidden>Desa el joc a l’inventari</button>
+<p id="exportSaved" hidden role="status"></p>
 <details class="more"><summary>Què inclou cada format?</summary><p id="printHint"></p>
 <p>El ZIP d’STL inclou una malla monocroma per peça o bloc i el tauler en JSON.</p></details></div></div>
 </div></details></aside></div></main>
@@ -1047,8 +1065,10 @@ body:has(#tour:not([hidden])) footer{display:none}
   <div class="row between"><h2 id="libraryTitle">Inventari de peces</h2><button id="closeLibrary">Tanca</button></div>
   <p id="destination"></p>
   <div class="stock">
+    <form id="findPiece"><label for="stockInput">Codi de peça</label><input id="stockInput" required maxlength="400000" minlength="5" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="FV2F7"><button class="primary">Reconstrueix</button></form>
+    <div id="foundLots" hidden></div>
     <div class="row"><select id="lot" aria-label="Lot de peces disponibles"></select><button id="removeLot" class="quiet">Retira el lot</button></div>
-    <div class="row"><button id="keepLot">Desa el tauler com a lot</button><button id="importLot">Importa un tauler JSON</button>
+    <div class="row"><button id="keepLot">Desa el tauler com a lot</button><button id="importLot">Importa tauler o inventari</button><button id="exportLots">Exporta l’inventari</button>
     <input id="lotFile" type="file" accept=".json,application/json" hidden></div>
     <p id="stockNotice" role="status"></p>
   </div>
@@ -1063,14 +1083,17 @@ body:has(#tour:not([hidden])) footer{display:none}
   <div class="results">
     <div id="shelf" aria-label="Peces del lot"></div>
     <div id="pieceInfo" hidden>
-      <strong id="stockTitle"></strong><canvas id="sample" width="162" height="162" aria-label="Vista zenital de la peça original sense gir"></canvas>
+      <strong id="stockTitle"></strong><output id="stockCode"></output><canvas id="sample" width="162" height="162" aria-label="Vista zenital de la peça original sense gir"></canvas>
+      <button id="copyPiece">Copia el codi portàtil</button>
+      <textarea id="portableText" aria-label="Codi portàtil" readonly hidden></textarea>
+      <p id="portableNote" role="status"></p>
       <div id="sampleCodes" class="codes"></div>
-      <div class="row"><button id="variant">Genera una variant</button><button class="primary" id="sampleSTL">Baixa l’STL</button></div>
+      <div class="row"><button id="variant">Genera una variant</button><button id="inWorkshop">Obre al taller</button><button class="primary" id="sampleSTL">Baixa l’STL</button></div>
       <p id="variantNote" role="status"></p><button class="quiet" id="sampleBoard">Desa el tauler d’aquesta variant · JSON</button>
     </div>
   </div>
   <p>Llegeix la base amb la vora a baix. L’1 és mar, el 2 té mar a l’esquerra i el 3 a la dreta. Ajunta 1 amb 1 i 2 amb 3. El signe = marca una carretera. Al riu, ↓ surt i ↑ entra. Des de la 0.17, conserva també la xifra de darrere la fletxa si n’hi ha.</p>
-  <p>Els lots es desen en aquest navegador.</p>
+  <p>El codi central es llegeix per files, amb la ratlla a sota. Pots reconstruir la peça en un altre navegador. Si hi ha una referència local de sis signes amb X inicial, copia el codi portàtil per conservar les edicions.</p>
 </dialog>
 <dialog class="info" id="project" aria-labelledby="projectTitle">
   <div class="info-head"><h2 id="projectTitle">Sobre Terra a peces</h2><button aria-label="Tanca" autofocus>×</button></div>

@@ -40,7 +40,7 @@ export function deserialize(text) {
   const raw = JSON.parse(text);
   const current=raw?.version===39;
   if(current){
-    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>46||[37,39].includes(raw.generator))
+    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>47||[37,39].includes(raw.generator))
       throw Error('Versió de relleu incompatible.');
     raw.version=raw.generator;
   }else if(raw?.version===37){
@@ -52,6 +52,7 @@ export function deserialize(text) {
     (raw.version>=23?Number.isInteger(raw.side):raw.side===side)){
     const b=restoreLandscape(raw,current&&!!raw.window);
     if(raw.print!==undefined)b.print=readPrint(raw.print);
+    if(b.fields&&raw.print&&!raw.rocks)solve(b);
     if(current&&raw.rocks!==undefined){
       if(!Number.isInteger(raw.rocks)||raw.rocks<1||raw.rocks>16)throw Error('Nombre de filaments invàlid.');
       b.rocks=raw.rocks;solve(b);

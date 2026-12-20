@@ -71,6 +71,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=9)board.bridges=true;
   if(version>=24)board.tunnels=true;
   if(version>=46)board.followCoast=true;
+  if(version>=47)board.fields=4;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=44){
     for(const k of ['paths','farms']){
@@ -203,6 +204,15 @@ export function restoreLandscape(raw,context=false){
   if(raw.version>=46){
     if(typeof raw.followCoast!=='boolean')throw Error('Opció de carretera costanera invàlida');
     b.followCoast=raw.followCoast;
+  }
+  if(raw.version>=47){
+    if(raw.initial){
+      const {nx,ny,preset}=raw.initial;
+      if(!raw.frame||sizeError(nx,ny)||!['island','basin','random'].includes(preset))throw Error('Origen invàlid');
+      b.initial={preset,nx,ny};
+    }
+    if(!Number.isInteger(raw.fields)||raw.fields<0||raw.fields>16)throw Error('Límit de conreus invàlid');
+    b.fields=raw.fields;
   }
   if(raw.version>=9){
     if(typeof raw.bridges!=='boolean')throw Error('Opció de ponts invàlida');

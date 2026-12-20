@@ -24,6 +24,7 @@ import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor,edgeCode,mate} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
+import {pieceCode} from './piece-code.js';
 import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,connectShore,finished,coast,setRoutes,example,solve} from './hydrology.js';
@@ -117,8 +118,10 @@ function setPrinter(n){
   if(!validCapacity(n))return;
   slotsAvailable=n;savePrinter();
   for(const field of printerFields)field.value=n;
-  if(data.rocks&&data.rocks!==n){
-    const next=structuredClone(data);next.rocks=n;
+  if(data.rocks&&data.rocks!==n||data.fields&&data.fields!==n){
+    const next=structuredClone(data);
+    if(next.rocks)next.rocks=n;
+    if(next.fields)next.fields=n;
     solve(next);applyBasin(next,active,false);
     return;
   }
@@ -660,10 +663,10 @@ function choose(i){
   }
   if(t.seaway)$('name').textContent=shorePath(t)?'Carretera costanera':'Pont marítim';
   $('name').title=$('name').textContent;
-  $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
+  $('singleTitle').textContent=id(t)+' · '+$('name').textContent+(data.modular?' · '+pieceCode(t):'');
   preview(!!solo);
 }
-const generator=46;
+const generator=47;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -716,7 +719,7 @@ function buildTiles(indices,append,finish){
   }
   if(slow)setTimeout(batch,0);else batch();
 }
-function init(key,restored){
+function init(key,restored,focusPiece){
   cancelStroke();
   if(building)return;
   actions.dismiss();
@@ -731,7 +734,7 @@ function init(key,restored){
   if(!histories.has(tab)||restored)histories.set(tab,[]);
   history=histories.get(tab);
   data=restored??boards.get(tab)??examples[tab]();
-  adaptRocks(data);
+  if(key!=='personal'||!restored)adaptRocks(data);
   preset=data.preset??(data.nx===8?'island':'demo');large=Math.max(data.nx,data.ny)>=8;
   const firstTown=data.tiles.findIndex(t=>t.town);
   active=data.land?(data.routes[0]?.at(-1)??0):preset==='alpine'||preset==='basin'?0:large?6:1;
@@ -761,6 +764,7 @@ function init(key,restored){
   $('batchX').value=$('batchY').value='1';$('batchMark').checked=false;
   buildTiles(data.tiles.map((_,i)=>i),true,()=>{
     paintColors();place();pose();choose(active);updateHelp();batchInfo();
+    if(focusPiece!==undefined)inspectPiece(focusPiece);
     tour?.('examples');
   });
 }
@@ -1034,7 +1038,9 @@ for(const {button,dx,dy,cut} of growthEdges){
   };
 }
 function adaptRocks(board){
-  if(board.rocks&&board.rocks!==slotsAvailable){board.rocks=slotsAvailable;solve(board)}
+  let changed=false;
+  for(const k of ['rocks','fields'])if(board[k]&&board[k]!==slotsAvailable){board[k]=slotsAvailable;changed=true}
+  if(changed)solve(board);
 }
 function applyBasin(next,index,record=true,note=''){
   adaptRocks(next);
@@ -1202,6 +1208,10 @@ function syncTools(){
     if(data.version>=44)for(const key of ['paths','farms'])$(key+'Density').value=data.details[key];
     $('farms').nextSibling.textContent=data.version<43?' Masies aïllades':data.scale==='local'?' Masies i veïnats':' Petits nuclis vora les vies';
     $('rocks').parentElement.hidden=data.version<23;
+    $('fields').parentElement.hidden=data.version<47||data.scale==='continental';
+    $('fields').checked=!!data.fields;
+    const fields=group.children.filter(g=>g.userData.features?.fields).length;
+    $('fieldCount').textContent=!data.fields?'':fields?' · '+fields+(fields===1?' peça':' peces'):' · Cap plana apta';
     $('rocks').checked=!!data.rocks;
     const rocks=group.children.filter(g=>g.userData.features?.rocks).length;
     $('rockCount').textContent=!data.rocks?'':rocks?' · '+rocks+(rocks===1?' peça':' peces'):' · Cap peça apta';
@@ -1245,7 +1255,22 @@ $('upgradeCodes').onclick=()=>editPlaces(b=>{
   for(const t of b.tiles)t.revision=35;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
-inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save);
+function inspectPiece(i){
+  $('block').value='1x1';
+  choose(i);sidePanel('print');$('printPanel').open=true;outputScope(true);preview(true,true);
+}
+const offerLot=inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save,(board,i)=>{
+  if(board===data){$('library').close();inspectPiece(i);return}
+  if(needsConfirmation('personal')&&!confirm('Vols substituir el tauler personal? Es perdran els canvis sense desar.'))return;
+  $('library').close();
+  // Només cal un entorn petit per inspeccionar i reimprimir la peça.
+  // La finestra conserva el context complet del generador sense carregar
+  // al visor centenars de malles que quedarien amagades.
+  if(board.version>=47&&board.tiles.length>16){
+    const {c,r}=board.tiles[i],x=Math.max(0,Math.min(c-1,board.nx-4)),y=Math.max(0,Math.min(r-1,board.ny-4));
+    init('personal',cropLandscape(board,4,4,x,y),(r-y)*4+c-x);
+  }else init('personal',board,i);
+});
 const fitSide=()=>Number($('matchSide').value);
 const turnText=n=>n?n*90+'° ↻':'sense gir';
 function candidate(){
@@ -1348,6 +1373,7 @@ $('rocks').onchange=()=>editPlaces(b=>{
 });
 $('tunnels').onchange=()=>editPlaces(b=>{b.tunnels=$('tunnels').checked});
 $('followCoast').onchange=()=>editPlaces(b=>{b.followCoast=$('followCoast').checked});
+$('fields').onchange=()=>editPlaces(b=>{b.fields=$('fields').checked?slotsAvailable:0});
 $('bridges').onchange=()=>editPlaces(b=>{
   if(b.version>=9){b.bridges=$('bridges').checked;return}
   b.version=$('bridges').checked?8:7;
@@ -1653,7 +1679,7 @@ function finish(forest,colors){
 function assignPrint(profile){
   const next=structuredClone(data);
   next.print=profile;
-  if(next.rocks)solve(next);
+  if(next.rocks||next.fields)solve(next);
   if(data.routes)applyBasin(next,active);
   else{data=next;choose(active);batchInfo()}
   showInk(true);
@@ -1926,7 +1952,7 @@ function setup(resize){
   $('randomForm').elements.millimetres.value=sideOf(data);
   $('newModular').checked=true;$('newNetwork').checked=true;
   for(const {key,buttons} of densityInputs)buttons[data.density?.[key]??normalDensity[key]??(data.version>=44?data.details[key]:2)].checked=true;
-  $('seed').value=resize?data.seed:crypto.getRandomValues(new Uint32Array(1))[0];
+  $('seed').value=resize?data.seed:crypto.getRandomValues(new Uint32Array(1))[0]%2048;
   dimensions();$('generate').showModal();
 }
 $('resizeBoard').onclick=()=>setup(true);
@@ -1968,7 +1994,7 @@ function save(bytes,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 bindTrays(save,()=>({board:data,index:active,objects:group.children}));
-const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+'.stl';
+const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+(t.revision>=47&&t.rim?'-'+pieceCode(t):'')+'.stl';
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');
 $('open').onclick=()=>$('file').click();
@@ -2016,6 +2042,7 @@ $('threeMF').onclick=async()=>{
       return new Promise(r=>setTimeout(r,20));
     },countsForView(),slotsAvailable);
     save(blob,name+'-'+x+'x'+y+(blob.type==='application/zip'?'-AMS.zip':'.3mf'));
+    offerLot(copy,x*y);
   }catch(err){
     $('message').textContent='No s’ha pogut preparar el 3MF. Prova blocs més petits.';
     console.error(err);
@@ -2039,6 +2066,7 @@ $('all').onclick=async()=>{
     if(x*y>1)files['blocs.json']=strToU8(JSON.stringify({cols:x,rows:y,groove,
       blocks:parts.map(({c,r,cols,rows})=>({c,r,cols,rows}))},null,2));
     save(zipSync(files,{level:1}),name+(x*y>1?'-blocs-'+x+'x'+y:'')+'.zip');
+    offerLot(copy,x*y);
   }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo();draw()}
 };
 setupHelp(()=>({data,active,tiles:group.children,id}));

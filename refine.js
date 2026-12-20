@@ -64,6 +64,11 @@ export function refine(grid,tiles,samples,n,cols,nx){
       // La façana segueix la petjada rectangular. La vegetació no pot
       // enfilar-se per la paret quan l'edifici limita amb el bosc.
       points=[add(a,b,.46,z(a),0,0,2),add(a,b,.54,z(b)-canopy[b],labels[b])];
+    }else if(boundary&&grid.fields?.[b]>0){
+      const da=grid.fields[a],db=grid.fields[b];
+      const f=Math.max(.04,Math.min(.96,da/(da-db))),pad=Math.min(.035,f/2,(1-f)/2);
+      const h=q=>z(a)+q*(z(b)-z(a));
+      points=[add(a,b,f-pad,h(f-pad),labels[a]),add(a,b,f+pad,h(f+pad),0)];
     }else if(boundary){
       const base=z(a)-canopy[a],slope=z(b)-base;
       const t=tiles[block],forest=labels[a]===4;

@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.50
+# Terra a peces · Beta 0.51
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -100,9 +100,23 @@ Per fer-ne de nous, traça un riu i obre **Regió → Estanys en terrasses**. Ma
 
 A **Impressió 3MF**, el mode automàtic reserva el blanc per a la neu quan la peça en té. Pots canviar-lo a **Colors i materials**.
 
+## Camps de conreu
+
+A **Mida, escala i capes → Detalls automàtics → Camps de conreu**, activa o desactiva les parcel·les de les planes. El taller reserva terreny al voltant de les vores, les vies, els edificis, els boscos i l’aigua. Els solcs tenen fins a 0,215 mm d’alçària. Els camps comparteixen el material de **Terra i base** amb la sorra. Si afegir-lo supera la capacitat configurada, la peça es queda sense camps. A escala regional són més petits i menys freqüents. A escala continental s’ometen.
+
+## Reimprimeix una peça amb el codi central
+
+1. Obre **Encaixos i inventari → Codi i inventari de peces**. Llegeix les files de la base d’esquerra a dreta, començant per dalt, amb la ratlla sota el text.
+2. Escriu **FV2F7** i prem **Reconstrueix**. Veuràs A15 del tauler Sorpresa de 8 × 24 amb llavor 43, escala local i costat de 70 mm. Funciona sense tenir el tauler ni cap lot desat.
+3. Prem **Baixa l’STL** o **Obre al taller**. Per limitar la memòria, el taller obre la peça amb una finestra de 4 × 4 i conserva les dades de l’entorn. La lletra i el número de la casella poden canviar.
+
+Els codis generatius de la revisió 47 tenen **5 o de 7 a 15 caràcters**. Els exemples i els taulers Sorpresa de 8 × 8, 8 × 24 i 24 × 8 amb ajustos inicials i llavors del 0 al 2047 caben en cinc. Aquest és el rang proposat al formulari. També pots introduir llavors fins a 4294967295. La mida, l’escala, la llavor i altres opcions poden allargar el codi. Cal un taller que implementi la mateixa revisió del generador.
+
+Les **sis posicions amb X inicial** són una referència d’inventari per a peces editades o antigues. En aquest cas, prem **Copia el codi portàtil** abans de canviar de dispositiu. Enganxa el text complet que comença per **TP1:** al mateix camp. Inclou el tauler comprimit amb les edicions, també quan vols transferir una paleta personalitzada. Es processa al navegador. No cal importar cap inventari per llegir-lo.
+
 ## Reutilitza peces d’altres taulers
 
-1. A l’illa modular, ves a **Encaixos i inventari → Inventari de peces → Desa el tauler com a lot**. Cada lot representa un exemplar de cada peça. Només se’n desa la configuració en aquest navegador. Guarda també el JSON del tauler si canvies de dispositiu.
+1. A l’illa modular, ves a **Encaixos i inventari → Codi i inventari de peces → Desa el tauler com a lot**. També pots afegir tot el joc després de descarregar les peces individuals en ZIP o 3MF. Cada lot representa un exemplar de cada peça. **Exporta l’inventari** en desa una còpia JSON. **Importa tauler o inventari** afegeix els lots sense substituir els que ja tens ni repetir-ne d’idèntics.
 2. Genera un tauler **Nou tauler** de 8 × 8, paisatge **Sorpresa**, escala regional, llavor **42**, amb **Peces modulars**. A l’inventari, selecciona el lot de l’illa i **Reutilitza al tauler actual**. La guia CSV indica quines peces hi encaixen alhora, on van i quant cal girar-les en sentit horari. La compatibilitat correspon a les vores. L’interior pot canviar.
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.

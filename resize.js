@@ -26,6 +26,7 @@ function extend(source,nx,ny,west,north){
     return windowOf(base,x-west+left,y-north+top,nx,ny);
   }
   const b=structuredClone(source),old=b.tiles;
+  if(b.version>=47)b.initial??={preset:b.preset,nx:b.nx,ny:b.ny};
   b.frame??={x:0,y:0,stride:source.nx};
   b.frame.x-=west;b.frame.y-=north;
   if(b.version===33){
