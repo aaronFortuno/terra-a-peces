@@ -60,7 +60,7 @@ export function setupTour($,sidePanel,mode,finishTool){
       'Has pintat el relleu. Continua pintant o prem «Desfés» per recuperar tota la passada.':
       'Tria un pinzell, com ara «Dunes», i arrossega sobre el tauler. Les peces vermelles es conserven.';
     else if(current==='toolbox'&&tool==='river')text='Traça el riu fins al mar, un afluent fins a un riu o acaba el curs en una vora del tauler.';
-    else if(current==='toolbox'&&tool==='road')text='Arrossega entre dues peces de terra veïnes. Afegeix més trams o prem «Fet» per tancar l’eina.';
+    else if(current==='toolbox'&&tool==='road')text='Arrossega entre peces de terra. Per fer un pont, travessa una peça de mar fins a la riba oposada. Acaba amb «Fet».';
     else if(current==='dimensionsGuide'){
       if(complete)text='Cada peça fa '+$('sideLength').selectedOptions[0].text+' de costat i el tauler representa '+$('dimensionsGuide').dataset.area+'. Pots tornar als valors inicials.';
       else if(done.has('scale'))text='Ara canvia el costat de la tessel·la. Mira com varien els centímetres del tauler sota el visor.';

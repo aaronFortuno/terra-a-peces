@@ -1,4 +1,4 @@
-import {crossings,approach,alignMouths,fitAbutments} from './bridges.js';
+import {crossings,approach,alignMouths,fitAbutments,seaDeck} from './bridges.js';
 import {localFeatures} from './details.js';
 import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
@@ -19,8 +19,25 @@ export function profileFor(t){
   return t.scale==='regional'?{...profile,road:1.6,height:1.75}:
     {...profile,road:.9};
 }
+// Un pas de mar es desa com dues arestes ordinàries i s'edita com un sol tram.
+// Cap mig pont ni bifurcació pot quedar damunt de l'aigua.
+export function strait(b,a,c){
+  if(!(b.version>=43)||!b.land[a]||!b.land[c])return false;
+  const m=(a+c)/2,step=Math.abs(c-a)/2;
+  if(!(step===b.nx||step===1&&Math.floor(a/b.nx)===Math.floor(c/b.nx))||b.land[m]!==0)return false;
+  if([a,m,c].some(i=>b.tiles[i].zone||b.routes.some(p=>p.includes(i)))||b.summits?.[m])return false;
+  return true;
+}
+export function roadPairs(b,a,c){
+  const [lo,hi]=edgeKey(a,c),m=(lo+hi)/2;
+  return strait(b,a,c)?[[lo,m],[m,hi]]:[[lo,hi]];
+}
 export function canLink(b,a,c){
   if(!Number.isInteger(a)||!Number.isInteger(c)||!b.land[a]||!b.land[c]||b.tiles[a].zone||b.tiles[c].zone)return false;
+  if(strait(b,a,c)){
+    const m=(a+c)/2,existing=b.roads.filter(p=>p.includes(m));
+    return existing.length?existing.some(p=>p.includes(a)):b.bridges&&b.modular;
+  }
   return Math.abs(a-c)===b.nx||Math.abs(a-c)===1&&Math.floor(a/b.nx)===Math.floor(c/b.nx);
 }
 export function syncPlaces(b){
@@ -33,6 +50,8 @@ export function syncPlaces(b){
   for(const t of tiles){
     if(budget)t.rockBudget=budget;else delete t.rockBudget;
     t.scale=scale;t.links=[];t.town=null;
+    delete t.seaway;delete t.landings;
+    if(b.version>=43)t.noHamlets=b.density?.towns===0;
     if(b.version>=9)t.bridges=b.bridges;
     if(b.version>=24)t.tunnels=b.tunnels;
     if(b.version>=12)t.details=b.details;
@@ -44,12 +63,28 @@ export function syncPlaces(b){
   for(const pair of roads){
     if(!Array.isArray(pair)||pair.length!==2)throw Error('Via invàlida');
     const [a,c]=pair;
-    if(!canLink(b,a,c)||a>=c)throw Error('Les carreteres han d’unir peces de terra veïnes.');
+    const adjacent=c-a===nx||c-a===1&&Math.floor(a/nx)===Math.floor(c/nx);
+    const seaLink=b.version>=43&&Boolean(b.land[a])!==Boolean(b.land[c]);
+    if(!Number.isInteger(a)||!Number.isInteger(c)||!tiles[a]||!tiles[c]||
+       !adjacent||!seaLink&&!canLink(b,a,c))
+      throw Error('Les carreteres han d’unir peces veïnes.');
     const d=c-a===nx?2:1;
     if(tiles[a].links.includes(d))throw Error('Via duplicada');
     tiles[a].links.push(d);tiles[c].links.push((d+2)%4);
   }
   for(const t of tiles)t.links.sort();
+  if(b.version>=43)for(const [m,t] of tiles.entries()){
+    if(b.land[m]||!t.links.length)continue;
+    const [d,end]=t.links,step=d===0?nx:1;
+    if(t.links.length!==2||end!==d+2||!strait(b,m-step,m+step))
+      throw Error('El pont necessita dues ribes oposades i una sola peça de mar lliure de rius i regions.');
+    t.seaway=true;
+    for(const [bank,side] of [[tiles[m-step],step===1?1:2],[tiles[m+step],step===1?3:0]]){
+      (bank.landings??=[]).push(side);
+      if(!b.bridges||!b.modular)bank.links=bank.links.filter(k=>k!==side);
+    }
+    if(!b.bridges||!b.modular)t.links=[];
+  }
 }
 const clamp=v=>Math.max(0,Math.min(1,v));
 const smooth=v=>clamp(v)**2*(3-2*clamp(v));
@@ -192,6 +227,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
   const pitch=(t.side??50)/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
   const [u,v,h]=hub,plans=[];
+  const approachToSea=t.landings&&t.bridges&&t.rim;
   for(const [p,[x,y,start]] of ports.entries()){
     const curve=arm(t,n,p,ports[p],hub);
     const steps=Math.max(16,Math.ceil(Math.hypot(x-u,y-v)*2));
@@ -199,8 +235,9 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
     const anchors=[[0,start]];
     // Conservem l'espai de seguretat de la detecció encara que estrenyem el tauler.
-    if(t.bridges??t.revision>=8)anchors.push(...crossings(samples,n,wet,z,scales[t.scale].road/2,plans,t.side));
-    else for(let i=1;i<steps;i++){
+    if(t.bridges??t.revision>=8){
+      if(!approachToSea)anchors.push(...crossings(samples,n,wet,z,scales[t.scale].road/2,plans,t.side));
+    }else for(let i=1;i<steps;i++){
       const [x,y]=samples[i],k=Math.round(y)*(n+1)+Math.round(x);
       if(wet[k])anchors.push([i,z[k]]);
     }
@@ -252,6 +289,14 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
     }
   }
   if(t.revision>=12)alignMouths(plans,n,distance,radius,t.side);
+  // Prolonguem l'estrep fins a terra ferma seguint la corba de l'accés.
+  // Les peces amb cursos d'aigua queden excloses en validar el pas marítim.
+  if(approachToSea)for(let y=1;y<n;y++)for(let x=1;x<n;x++){
+    const k=y*(n+1)+x,margin=distance[k]-radius;
+    if(!wet[k]||margin>1.1)continue;
+    wet[k]=0;
+    z[k]=grade[k]+.38;
+  }
   for(let k=0;k<distance.length;k++){
     if(wet[k]||distance[k]>radius+2.6)continue;
     const road=distance[k]<=radius;
@@ -378,9 +423,19 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
     const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=profileFor(t),ports=t.links.map(d=>port(d,n,t,z,wet));
-    const hub=ports.length||t.town?junction(n,z,wet,ports,t):null;
-    const native=t.tunnels&&ports.length&&n>=60?z.slice():null;
-    const plans=ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at):[];
+    const hub=!t.seaway&&(ports.length||t.town)?junction(n,z,wet,ports,t):null;
+    const native=t.tunnels&&ports.length&&!t.seaway&&n>=60?z.slice():null;
+    const plans=t.seaway?seaDeck(t,n,z,wet,mask,verge,at,profile.road):ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at):[];
+    if(t.landings&&t.bridges&&t.rim){
+      // Desa la màscara abans de bolcar els canvis a la graella comuna.
+      const sample=samples[index],filled=wet.map((w,k)=>!w&&water[at(k)]);
+      samples[index]=(u,v)=>{
+        const point=sample(u,v);
+        if(!point[1]||u===0||u===1||v===0||v===1)return point;
+        const k=Math.round(v*n)*(n+1)+Math.round(u*n);
+        return filled[k]?[z[k],false]:point;
+      };
+    }
     for(const plan of plans){
       bridges.push({...plan,at:(s,w)=>at(plan.key(s,w))});
     }

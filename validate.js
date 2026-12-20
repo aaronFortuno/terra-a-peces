@@ -2160,5 +2160,54 @@ for(const scale of ['local','regional','continental']){
     }
   }
 }
+// Pas marítim complet, editable des de totes dues ribes i sense mig pont.
+{
+  for(const vertical of [false,true]){
+    const b=landscape('random',4,4,43,'continent',43,'regional',50,false);
+    b.land.fill(1);b.summits={};b.land[5]=0;solve(b);
+    const step=vertical?4:1,d=vertical?2:1,op=(d+2)%4;
+    const a=5-step,c=5+step;
+    const stroke=startStroke('road');
+    extendStroke(b,stroke,a);extendStroke(b,stroke,5);
+    assert(!finishStroke(b,stroke));
+    extendStroke(b,stroke,c);
+    const next=finishStroke(b,stroke);
+    assert.deepEqual(deserialize(serialize(next)),next);
+    assert.equal(next.roads.length,2);
+    assert(!canLink(next,5-(vertical?1:4),5+(vertical?1:4)));
+    const [left,g,right]=[a,5,c].map(i=>geometry(next.tiles[i]));
+    assert(fits(left.rim,g.rim,0,d)&&fits(g.rim,left.rim,0,op));
+    assert(fits(g.rim,right.rim,0,d)&&fits(right.rim,g.rim,0,op));
+    assert(edgeCode(g.rim[d]).endsWith('=P'));
+    assert.equal(mate(edgeCode(g.rim[d])),edgeCode(right.rim[op]));
+    assert.equal(g.bridges.length,4);
+    for(const p of g.bridges){
+      assert(p.marine&&p.gap>=1&&(p.hi-p.lo-2)*.625<=12);
+      for(let s=p.lo+2;s<=p.hi-2;s++){
+        assert(g.water[p.at(s,0)]);
+        assert.equal(g.positions[3*p.at(s,0)+2],Math.fround(4.4));
+      }
+    }
+    const t=next.tiles[5];
+    check(t);for(const part of printParts(t,defaults(8)))checkPart(part);
+    const erase=startStroke('road',{erase:true});
+    extendStroke(next,erase,c);extendStroke(next,erase,a);
+    assert.deepEqual(finishStroke(next,erase),b);
+    const broken=structuredClone(next);broken.roads.pop();assert.throws(()=>solve(broken));
+    next.bridges=false;solve(next);assert.equal(geometry(next.tiles[5]).bridges.length,0);
+  }
+  const b=landscape('random',8,24,43,'mixed',43,'regional',70);
+  assert(b.tiles.some(t=>t.seaway));
+  const rural=b.tiles.find(t=>t.links.length&&!t.town&&geometry(t).features[0]?.homes);
+  assert(rural);
+  const g=geometry(rural),f=g.features[0];
+  const bare=geometry({...rural,details:{...rural.details,paths:false,farms:false}});
+  assert(fits(g.rim,bare.rim,0)&&fits(bare.rim,g.rim,0));
+  const [x,y]=f.path[0];
+  assert.equal(bare.built[y*(g.nx+1)+x],1);
+  for(const [x,y] of f.homes)assert.equal(g.built[y*(g.nx+1)+x],2);
+  check(rural);for(const part of printParts(rural,defaults(8)))checkPart(part);
+  assert.deepEqual(deserialize(serialize(b)),b);
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

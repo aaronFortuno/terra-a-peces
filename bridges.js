@@ -1,8 +1,83 @@
+import {sea} from './land.js';
 // Mostres del riu i de la calçada en coordenades locals de la peça.
 // Cada tauler té dues fileres de contacte en sec, una a cada extrem.
 const thickness=.96,clearance=1;
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
 const cell=(x,y,n)=>Math.round(y)*(n+1)+Math.round(x);
+
+// Als dos talls hi ha un estrep sòlid amb el port de carretera estàndard.
+// Cada tram obert i els pilars que el sostenen són dins de la peça de mar.
+const shore=6.35;
+function spans(n,side){
+  const margin=Math.max(3,Math.round(5*n/side));
+  const count=Math.ceil((side-10)/12);
+  const support=i=>margin+Math.round((n-2*margin)*i/count);
+  return Array.from({length:count},(_,i)=>[support(i)+1,support(i+1)-1]);
+}
+export function withLandings(t,n,sample){
+  if(!t.rim||!t.bridges||!(t.seaway||t.landings))return sample;
+  const side=t.side,open=t.seaway?spans(n,side):null;
+  return (u,v)=>{
+    const original=sample(u,v);
+    if(open){
+      const vertical=t.links[0]===0;
+      const s=(vertical?v:u)*n,w=Math.abs((vertical?u:v)-.5)*side;
+      const edge=Math.min(s,n-s)*side/n;
+      if(w>5)return original;
+      if(edge>4){
+        const water=open.some(([a,b])=>s>a+1.5&&s<b-1.5);
+        if(water||w>1.55){
+          const h=sea+(original[0]-sea)*smooth((w-2.4)/2.6);
+          return [h,h===sea];
+        }
+        return [shore,false];
+      }
+    }
+    for(const d of t.seaway?t.links:t.landings){
+      const along=[v,1-u,1-v,u][d]*side,w=Math.abs((d%2?v:u)-.5)*side;
+      if(w>4||along>8)continue;
+      const weight=(1-smooth((w-1.7)/2.3))*(1-smooth((along-4)/4));
+      const h=original[0]+(Math.max(shore,original[0])-original[0])*weight;
+      return [h,h===original[0]&&original[1]];
+    }
+    return original;
+  };
+}
+
+export function seaDeck(t,n,z,wet,mask,verge,at,width){
+  const vertical=t.links[0]===0,center=n/2,pitch=t.side/n;
+  const key=(s,w)=>vertical?cell(center+w,s,n):cell(s,center-w,n);
+  const half=Math.max(1,Math.round(width/(2*pitch)));
+  const plans=spans(n,t.side).map(([lo,hi])=>({
+    lo,hi,vertical,center,half,key,width,marine:true,
+    level:Math.fround(shore+.38),gap:shore+.38-thickness-sea,
+    box:vertical?[center-half,lo,center+half,hi]:[lo,center-half,hi,center+half]
+  }));
+  for(let s=0;s<=n;s++){
+    const ramp=smooth(Math.min(s,n-s)/6),radius=width/2;
+    for(let w=-Math.ceil(4/pitch);w<=Math.ceil(4/pitch);w++){
+      const k=key(s,w),p=at(k),across=Math.abs(w)*pitch;
+      const d=across+(radius-.8)*(1-ramp)-radius;
+      verge.distance[p]=d;verge.height[p]=shore+.38;
+      verge.dx[p]=vertical?w*pitch:0;verge.dy[p]=vertical?0:-w*pitch;
+      if(wet[k])continue;
+      const target=shore+.38*(1-smooth(d/.68));
+      z[k]+=(target-z[k])*(1-smooth(d/2.6));
+      if(d<=0||across<=1.55&&Math.min(s,n-s)*pitch>4){
+        mask[k]=1;
+        if(d>0)verge.distance[p]=0;
+      }
+    }
+  }
+  for(const {lo,hi,level} of plans){
+    for(const [s,dir] of [[lo,1],[hi,-1]])for(let w=-half;w<=half;w++){
+      const a=key(s,w),b=key(s+dir,w);
+      z[a]=level;z[b]=level-thickness;
+      mask[a]=mask[b]=1;
+    }
+  }
+  return plans;
+}
 
 export function crossings(samples,n,wet,z,radius,plans,side=50){
   const anchors=[],start=plans.length;

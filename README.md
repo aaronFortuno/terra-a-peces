@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.46
+# Terra a peces · Beta 0.47
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -66,6 +66,7 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 | 7A | 7A | Coll alpí amb extrems de muntanya |
 | 8A | 9A | Coll alpí entre muntanya i alta muntanya |
 | 4= | 4= | Carretera de plana |
+| 4=P | 4=P | Accés a un pont marítim en una vora de plana |
 | 4↓ | 4↑ | Sortida i entrada d’un riu de plana |
 | 4↓1 | 4↑1 | Riu de plana prop del mar |
 | 7↓7 | 7↑7 | Riu de muntanya a una cota més alta |
@@ -197,13 +198,19 @@ Els traçats es poden editar amb les mateixes eines que els manuals. En obrir un
 
 ## Connecta poblacions
 
+Per fer un **pont marítim**, activa **Peces modulars** i **Ponts** en un tauler nou. Amb **Vies**, toca les dues ribes o arrossega en línia recta d’una a l’altra. Cal que hi hagi una sola peça de mar al mig. Les tres peces han d’estar lliures de rius i regions especials. Amb **Esborra trams** fes el mateix gest per retirar el pont sencer. Si desactives els ponts, el traçat queda desat i reapareix quan els tornes a activar.
+
+La **P** identifica els accessos. Gira la peça i comprova les dues parelles a **Com funciona?**. Els pilars divideixen la llum en trams de fins a 12 mm amb un pas lliure d’uns 1,37 mm sobre el mar. Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. Els ponts de C13 i B14 comparteixen la riba de B13.
+
+Amb **Detalls automàtics**, els ramals curts segueixen el pendent i busquen un indret sec i prou planer per a una masia o un veïnat. En regional i continental, cada volum representa un grup de cases. Les edificacions i els senders es poden amagar per separat. Els ramals no creuen les vores.
+
 A **Illa**, compara el poble de F3, la ciutat de B6 i la metròpoli costanera de G4. Tria una peça de terra i selecciona **Poble**, **Ciutat**, **Metròpoli** o **Sense nucli**. El taller busca espai al voltant de la via, evita l’aigua i els desnivells forts i mostra quants edificis o agrupacions hi ha pogut encabir. Les fletxes de variant canvien la distribució.
 
 En local s’hi distingeixen les teulades i els edificis alts del centre. En regional i continental, cada volum representa un conjunt de cases. Les masies amb carretera a la peça busquen un accés sec fins a la via. Els senders queden dins de la peça.
 
 Prem **Vies** i arrossega per peces de terra o toca-les una a una. Toca de nou l’última peça per deixar el traçat i començar-ne un altre. Per crear una cruïlla fes coincidir dos traçats en una mateixa peça. Per retirar connexions, tria **Esborra trams** i ressegueix la via. Acaba amb **Fet**. Cada traç es pot desfer.
 
-El mapa lateral dibuixa les connexions de forma esquemàtica. Els rius i les vies poden travessar en diagonal l’interior d’una peça entre costats consecutius. Es mantenen les connexions per costat. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts sobre els rius** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
+El mapa lateral dibuixa les connexions de forma esquemàtica. Els rius i les vies poden travessar en diagonal l’interior d’una peça entre costats consecutius. Es mantenen les connexions per costat. Al visor, la carretera s’adapta al terreny amb corbes i una rasant suau. Amb **Ponts** activat, la carretera passa per damunt del curs quan hi caben dos estreps secs i un tram lliure de fins a 12 mm. Als passos massa llargs, oblics o propers a la vora pot quedar un gual. L’aigua conserva el traçat i les cotes. Desactiva la casella per comparar-ho amb la xarxa de guals.
 
 A l’**Illa** de 8 × 8, busca B4, F5 i D7. Selecciona la peça per consultar el pas lliure mínim sobre l’aigua. Prem **Previsualitza la peça** i gira-la fins a veure el pont de costat. Compara’l amb la vista del laminador abans d’imprimir. La llum que pot salvar la impressora sense suports depèn de la màquina, el filament i els ajustos.
 

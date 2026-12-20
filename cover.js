@@ -45,6 +45,12 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
         const k=(oy*n+j)*stride+ox*n+i;
         if(water[k]||built[k])continue;
         const z=positions[3*k+2],u=i/n,v=j/n;
+        if(t.rim&&t.bridges&&(t.seaway||t.landings)){
+          const sides=t.seaway?t.links:t.landings;
+          if(sides.some(d=>[v,1-u,1-v,u][d]*t.side<=8&&Math.abs((d%2?v:u)-.5)*t.side<=4)){
+            labels[k]=0;continue;
+          }
+        }
         const distance=desertDistance(t,u,v),h=woodland(t,u,v,z,distance);
         if(margin)margin[k]=clearance(k,i,j,n,stride,water,built);
         canopy[k]=Math.max(0,h)*(margin?margin[k]:1);

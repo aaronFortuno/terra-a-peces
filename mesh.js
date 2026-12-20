@@ -1,6 +1,6 @@
 import {integrateRoof} from './tunnel-cover.js';
 import {tunnelSurface} from './tunnels.js';
-import {bridgeSurface} from './bridges.js';
+import {bridgeSurface,withLandings} from './bridges.js';
 import earcut from 'earcut';
 import {sideOf,intervals} from './sizes.js';
 import {sampleFor} from './terrain.js';
@@ -36,7 +36,7 @@ export function geometry(input,n=intervals(input),lower=0){
   const side=sideOf(input),half=side/2;
   const notch=[[0,0],[half-3.3,0],[half-6,6],[half+6,6],[half+3.3,0],[side,0]];
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
-  const samples=tiles.map(sampleFor);
+  const samples=tiles.map(t=>withLandings(t,n,sampleFor(t)));
   const cuts=[];
   let positions=new Float32Array(stride*(ny+1)*3),water=new Uint8Array(stride*(ny+1));
   let indices=new Uint32Array(nx*ny*6);

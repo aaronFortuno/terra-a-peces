@@ -176,10 +176,103 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       }
     }
   }
+  // El ramal neix en una via real i serpenteja fins a una clariana. No
+  // necessita cap sortida nova a la vora, ni tan sols si es gira la peça.
+  function hamlet(second){
+    const roll=randomFor(t,second?39823:9377);
+    const continental=t.scale==='continental';
+    const chance=local?.84:continental?.34:.69;
+    if(roll()>(second?.22+extra*.4:chance+extra*.18))return;
+    const roots=[];
+    for(let y=7;y<n-6;y++)for(let x=7;x<n-6;x++){
+      const k=key(x,y);
+      if(primary[k]&&mask[k]===1&&z[k]<14.5&&
+        (!second||!features.path.some(([a,b])=>Math.hypot(a-x,b-y)<13)))roots.push([x,y]);
+    }
+    if(!roots.length)return;
+    const rx=local?2:1,ry=1;
+    function site(x,y){
+      if(!inside(x,y,7)||occupied(x,y,rx+2))return;
+      let hi=-Infinity,lo=Infinity;
+      for(let j=y-ry-1;j<=y+ry+1;j++)for(let i=x-rx-1;i<=x+rx+1;i++){
+        const h=z[key(i,j)];hi=Math.max(hi,h);lo=Math.min(lo,h);
+      }
+      if(lo>5.3&&hi<14.5&&hi-lo<.92)return [x,y,hi,hi-lo];
+    }
+    let best,cost=Infinity;
+    for(let i=0;i<64;i++){
+      const [x,y]=roots[Math.floor(roll()*roots.length)],angle=roll()*Math.PI*2;
+      const dx=Math.cos(angle),dy=Math.sin(angle),length=(.19+.23*roll())*n;
+      const plot=site(Math.round(x+dx*length),Math.round(y+dy*length));
+      if(!plot)continue;
+      const [u,v,h,slope]=plot,bend=(roll()-.5)*length*.54;
+      const points=[[x,y,0]];
+      for(const q of [.32,.66]){
+        const offset=bend*(q===.32?1:.5)+length*.17*(roll()-.5);
+        points.push([mix(x,u,q)-dy*offset,mix(y,v,q)+dx*offset,0]);
+      }
+      points.push([u,v,0]);
+      const path=curve(points);
+      let valid=true,rough=0,previous=z[key(x,y)],dry=0;
+      for(const [a,b] of path){
+        const k=key(a,b),step=Math.abs(z[k]-previous);
+        if(!inside(a,b,5)||wet[k]||mask[k]===2||step>.85||
+          dry>2&&occupied(a,b,1)){valid=false;break}
+        if(!mask[k])dry++;
+        rough+=step;previous=z[k];
+      }
+      const score=slope+rough*.25+Math.abs(h-z[key(x,y)])*.4+roll()*.65;
+      if(valid&&score<cost){best={path,plot};cost=score}
+    }
+    if(!best)return;
+    const {path,plot}=best,nearest=trace(path),cells=[];
+    const radius=local?.56:continental?.45:.49;
+    const xs=path.map(p=>p[0]),ys=path.map(p=>p[1]);
+    for(let j=Math.floor(Math.min(...ys))-3;j<=Math.ceil(Math.max(...ys))+3;j++)
+      for(let i=Math.floor(Math.min(...xs))-3;i<=Math.ceil(Math.max(...xs))+3;i++){
+        const k=key(i,j),[r,,,ax,ay]=nearest(i,j),d=r*pitch-radius;
+        if(d>1)continue;
+        if(wet[k]||mask[k]===2)return;
+        if(!mask[k])cells.push([k,d,ax,ay]);
+      }
+    if(settings.paths){
+      lay(cells);
+      if(second)features.secondPath=path;else features.path=path;
+    }
+    if(!settings.farms||t.noHamlets)return;
+    const houses=[plot],count=continental?1:roll()<.48?1:2+Math.floor(roll()*3);
+    for(let i=0;i<36&&houses.length<count;i++){
+      const [a,b]=path[Math.floor((.53+.42*roll())*path.length)];
+      const angle=roll()*Math.PI*2,dist=rx+2+roll()*3;
+      const x=Math.round(a+dist*Math.cos(angle)),y=Math.round(b+dist*Math.sin(angle));
+      if(houses.some(([u,v])=>Math.abs(x-u)<2*rx+3&&Math.abs(y-v)<2*ry+3))continue;
+      const p=site(x,y);
+      if(p)houses.push(p);
+    }
+    for(const [x,y,base] of houses){
+      const height=(local?1.12:continental?.65:.84)+roll()*.28;
+      for(let i=-rx;i<=rx;i++)for(let j=-ry;j<=ry;j++){
+        const k=key(x+i,y+j);
+        z[k]=base+height+(local&&!j?.58:0);mask[k]=2;
+      }
+      (features.homes??=[]).push([x,y]);
+    }
+  }
+  function lay(cells){
+    for(const [k,d,ax,ay] of cells){
+      const p=at(k);
+      if(d<=0){mask[k]=1;z[k]+=.1}
+      if(d<verge.distance[p]){
+        verge.distance[p]=d;verge.height[p]=z[k]+(d>0 ? .1 : 0);
+        verge.dx[p]=ax*pitch;verge.dy[p]=ay*pitch;
+      }
+    }
+  }
   function trail(second=false){
     const roll=randomFor(t,second?717251:717231);
     const link=!second&&primary&&features.farm;
-    const chance=natural&&primary?(second ? .28+extra*.4 : .86):(features.farm ? .68 : .34);
+    const chance=t.revision>=43&&primary?(second ? .63+extra*.35 : .96):
+      natural&&primary?(second ? .28+extra*.4 : .86):(features.farm ? .68 : .34);
     if(roll()>chance&&!link)return;
     // Un sender curt segueix el vessant. Pot sortir d'una masia o
     // d'una via existent i acaba dins la mateixa peça.
@@ -212,24 +305,21 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         if(!mask[k])cells.push([k,dist,ax,ay]);
       }
       if(!safe||primary&&!cells.some(([,d])=>d<=0))continue;
-      for(const [k,d,ax,ay] of cells){
-        const p=at(k);
-        if(d<=0){mask[k]=1;z[k]+=.1}
-        if(d<verge.distance[p]){
-          verge.distance[p]=d;verge.height[p]=z[k]+(d>0 ? .1 : 0);
-          verge.dx[p]=ax*pitch;verge.dy[p]=ay*pitch;
-        }
-      }
+      lay(cells);
       if(second)features.secondPath=path;else features.path=path;
       return;
     }
   }
   if(settings.streams){tributary();if(extra)tributary(true)}
   const dry=t.revision>=40&&t.hydro.sand;
-  if(local&&settings.farms&&!dry){farm();if(extra)farm(true)}
+  const rural=t.revision>=43&&primary&&t.links.length&&!t.town&&!dry&&!t.zone;
+  if(rural&&(settings.paths||settings.farms)){
+    hamlet(false);
+    if(features.path)hamlet(true);
+  }else if(local&&settings.farms&&!dry){farm();if(extra)farm(true)}
   if(settings.paths&&((local&&!dry)||primary)){
-    trail();
-    if(natural&&primary&&features.path)trail(true);
+    if(!features.path)trail();
+    if(natural&&primary&&features.path&&!features.secondPath)trail(true);
   }
   return features;
 }

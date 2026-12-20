@@ -40,7 +40,7 @@ export function deserialize(text) {
   const raw = JSON.parse(text);
   const current=raw?.version===39;
   if(current){
-    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>42||[37,39].includes(raw.generator))
+    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>43||[37,39].includes(raw.generator))
       throw Error('Versió de relleu incompatible.');
     raw.version=raw.generator;
   }else if(raw?.version===37){

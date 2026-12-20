@@ -239,6 +239,7 @@ export function checkPaint(board,i,level,summit=null){
   if(summit==='fjord'&&(!ocean(board).has(i)||fjordSide(board.tiles[i])<0))
     throw Error('Per fer un fiord, tria una peça de mar modular tocant a terra, amb sortida al mar i sense desembocadura.');
   if(board.tiles[i].zone)throw Error('Recupera primer el terreny des de «Regió».');
+  if(board.tiles[i].seaway||!level&&board.tiles[i].landings)throw Error('Retira primer el pont marítim amb «Vies».');
   if(!level&&(board.tiles[i].town||board.tiles[i].links?.length))throw Error('Retira primer la població i les carreteres d’aquesta peça.');
   if(board.routes.some(path=>path.includes(i))&&(!level||!board.land[i]))
     throw Error('Retira primer el curs que passa per aquesta peça.');

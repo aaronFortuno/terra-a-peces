@@ -9,8 +9,11 @@ const mm=z=>z.toLocaleString('ca',{maximumFractionDigits:2})+' mm';
 
 // Un byte per mostra original. No cal conservar els triangles refinats
 // ni regenerar el paisatge quan es consulta una de les quatre vores.
-export function miniMap({labels,built,nx}){
-  return labels.slice(0,(nx+1)**2).map((type,i)=>built[i]===1?5:built[i]===2?6:type);
+export function miniMap({labels,built,nx,bridges},tile){
+  const map=labels.slice(0,(nx+1)**2).map((type,i)=>built[i]===1?5:built[i]===2?6:type);
+  if(tile.seaway)for(const p of bridges)for(let s=p.lo;s<=p.hi;s++)
+    for(let w=-p.half;w<=p.half;w++)map[p.at(s,w)]=5;
+  return map;
 }
 
 function drawTile(canvas,mesh,dir){
@@ -58,7 +61,8 @@ function diagram({data,active,tiles,id},d){
   $('seamProfile').setAttribute('points','0,88 '+points.join(' ')+' 260,88');
   $('seamLeft').textContent=mm(a[1]/10000);
   $('seamRight').textContent=mm(a.at(-2)/10000);
-  $('edgeHint').textContent=edge.pass?'Les dues crestes es troben al coll de '+mm(passHeight)+'.':
+  $('edgeHint').textContent=edge.marine?'La P marca l’accés d’un pont marítim. Busca una altra vora amb P i el número complementari.':
+    edge.pass?'Les dues crestes es troben al coll de '+mm(passHeight)+'.':
     edge.flow?'La fletxa de sortida ↓ ha de trobar una entrada ↑ a la mateixa cota.':
     code.includes('=')?'La carretera ha de continuar pel mateix punt de la vora.':
     'Els dos extrems i tot el perfil del mig han de coincidir.';

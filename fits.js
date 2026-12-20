@@ -39,6 +39,7 @@ export function rimOf(g,tile){
     if(tile.rim?.edges[d].midCoast)mark.midCoast=true;
     if(tile.rim?.edges[d].canyon)mark.canyon=true;
     if(tile.rim?.edges[d].pass)mark.pass=true;
+    if(tile.links?.includes(d)&&(tile.seaway||tile.landings?.includes(d)))mark.marine=true;
     if(tile.rim?.edges[d].inlet)mark.inlet=true;
     return {...mark,shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
   });
@@ -91,7 +92,7 @@ const ends=[null,[0,0],[0,1],[1,0],[1,1],[1,2],[2,1],[2,2],[2,3],[3,2],[3,3],
   [0,2],[2,0],[0,3],[3,0],[1,3],[3,1]];
 const special=['Illa entre dos trams de mar','Entrada de mar','Coll de muntanya'];
 const level=z=>z<53500?0:z<138000?1:z<210000?2:3;
-export function edgeCode({shape,flow,level:waterLevel,lake,mouth,midCoast,canyon,inlet,pass}){
+export function edgeCode({shape,flow,level:waterLevel,lake,mouth,midCoast,canyon,inlet,pass,marine}){
   if(lake!=null)return lakeCode({shape,lake});
   const left=level(shape[1]),right=level(shape.at(-2));
   let number=ends.findIndex(pair=>pair&&pair[0]===left&&pair[1]===right);
@@ -105,7 +106,7 @@ export function edgeCode({shape,flow,level:waterLevel,lake,mouth,midCoast,canyon
     else if(left===1&&!low)number=18;
     else if(left===2&&low<2)number=19;
   }
-  const mark=pass?'A':inlet?'F':midCoast?'C':mouth??(waterLevel==null?'':stageMark(number,waterLevel));
+  const mark=marine?'P':pass?'A':inlet?'F':midCoast?'C':mouth??(waterLevel==null?'':stageMark(number,waterLevel));
   return String(number)+(road?'=':'')+(flow==='in'?'↑':flow==='out'?'↓':'')+mark+(canyon?'G':'');
 }
 export function mate(code){
@@ -121,7 +122,7 @@ export function describe(code,standard=false){
     pair[0]===pair[1]?terrain[pair[0]]:terrain[pair[0]]+' → '+terrain[pair[1]].toLowerCase();
   const z=standard&&readStage(code);
   const mouth=code.endsWith('D')?' · delta':code.endsWith('E')?' · estuari':'';
-  return name+mouth+(code.endsWith('A')?' · coll alpí':'')+(code.endsWith('F')?' · fiord':'')+(code.endsWith('G')?' · congost':'')+(code.endsWith('C')?' · costa centrada':'')+(code.includes('=')?' · carretera':'')+
+  return name+mouth+(code.endsWith('P')?' · pont marítim':'')+(code.endsWith('A')?' · coll alpí':'')+(code.endsWith('F')?' · fiord':'')+(code.endsWith('G')?' · congost':'')+(code.endsWith('C')?' · costa centrada':'')+(code.includes('=')?' · carretera':'')+
     (code.includes('↑')?' · entra el riu':code.includes('↓')?' · surt el riu':'')+
     (z?' · '+z.toLocaleString('ca')+' mm':'');
 }

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.47.0-beta.1 · D’una riba a l’altra
+
+- Amb «Vies», uneix dues ribes oposades amb una sola peça de mar al mig. El pont s’afegeix i es retira sencer. Els accessos porten una P a la base.
+- Sorpresa pot aprofitar aquests passos per connectar poblacions. El tauler de 8 × 24 amb llavor 43, escala regional i peces de 7 cm en té dos.
+- Les carreteres guanyen ramals sinuosos fins a masies i petits nuclis. Pots desactivar-los a «Mida, escala i capes → Detalls automàtics». Les peces mantenen les seves connexions exteriors.
+
 ## 0.46.0-beta.1 · De vora a vora
 
 - L’interrogant de la capçalera permet explorar les quatre vores de la peça seleccionada, comparar-les amb les veïnes i consultar les cotes i els codis de la base.

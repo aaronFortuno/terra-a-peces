@@ -26,7 +26,7 @@ import {geometry,surface,region,regions,stl} from './mesh.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,connectShore,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
-import {scales,canLink,edgeKey,profileFor} from './places.js';
+import {scales,canLink,roadPairs,profileFor} from './places.js';
 import {outerLayers} from './layers.js';
 import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
@@ -294,8 +294,8 @@ function tileObject(tile,index){
   wallGeo.setAttribute('position',new T.BufferAttribute(coreWalls,3));wallGeo.computeVertexNormals();
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
-  const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
-  if(!single&&tile.rim)part.userData.mapTypes=miniMap(g);
+  const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:tile.seaway&&g.bridges.length?[g.bridges[0].gap]:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
+  if(!single&&tile.rim)part.userData.mapTypes=miniMap(g,tile);
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -599,7 +599,7 @@ function choose(i){
         $('note').textContent=passes.length?'Carena compartida · '+passes.join(' · ')+'. Consulta les vores a «Com funciona?».':
           'Pinta «Cresta alpina» a la peça del costat per allargar la carena per una vora lliure.';
       }
-      for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
+      for(const gap of group.children[i].userData.bridges)$('note').textContent+=(t.seaway?' · Pont marítim amb ':' · Pont amb ')+mm(gap)+' mm de pas lliure sobre l’aigua';
       for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
       if(t.hydro.mouth){
@@ -632,7 +632,7 @@ function choose(i){
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const generator=42;
+const generator=43;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -838,11 +838,12 @@ function showStroke(s){
     for(const i of s.changes.keys())highlight(i,color);
     for(const i of s.blocked)highlight(i,'#df694c');
     highlight(s.last,color);
-  }else showPath(s.path,color);
+  }else showPath(s.crossing==null?s.path:[...s.path,s.crossing],color);
   const n=terrain?s.changes.size:s.path.length;
   status.hidden=false;
   status.textContent=terrain&&n+s.blocked.size<=1?id(data.tiles[s.last])+' · '+(s.blocked.size?'Peça protegida':label):
     label+' · '+n+(n===1?' peça':' peces')+(s.blocked.size?' · 🔒 '+s.blocked.size:'');
+  if(s.crossing!=null)status.textContent='Pont · continua fins a '+id(data.tiles[s.crossing]);
   if(innerWidth<=760){
     savedSize??=$('size').textContent;
     $('size').textContent=status.textContent;
@@ -916,8 +917,9 @@ function updateHelp(){
     mapDraw();return;
   }
   if(roadEdit){
-    $('help').textContent=roadStart===null?'Toca o arrossega per peces de terra. La via pot passar per sobre d’un riu.':
-      'Des de '+id(data.tiles[roadStart])+', toca una peça veïna per '+($('roadMode').value==='add'?'unir-les.':'esborrar el tram.')+' Toca l’origen per començar un altre traçat.';
+    const sea=data.version>=43&&data.modular&&data.bridges;
+    $('help').textContent=roadStart===null?(sea?'Dibuixa per terra o travessa una peça de mar en línia recta fins a l’altra riba.':'Toca o arrossega per peces de terra. La via pot passar per sobre d’un riu.'):
+      'Des de '+id(data.tiles[roadStart])+', toca un punt taronja per '+($('roadMode').value==='add'?'unir les peces.':'esborrar el tram.')+' Toca l’origen per començar un altre traçat.';
     mapDraw();return;
   }
   if(data.land){
@@ -1098,6 +1100,7 @@ function syncTools(){
   $('inventory').hidden=!data.modular;
   $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(data.modular&&data.version>=42)$('joinText').textContent+=' La A marca un coll alpí. Combina, per exemple, 8A amb 9A.';
+  if(data.modular&&data.version>=43)$('joinText').textContent+=' La P marca els accessos d’un pont marítim.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land;
   $('sizePanel').hidden=!data.land;
@@ -1137,7 +1140,8 @@ function syncTools(){
     $('tunnels').checked=!!data.tunnels;
     $('localOptions').hidden=data.version<12||data.version<23&&data.scale!=='local';
     for(const key of ['streams','paths'])$(key).parentElement.hidden=data.version<38&&data.scale!=='local';
-    $('farms').parentElement.hidden=data.scale!=='local';
+    $('farms').parentElement.hidden=data.scale!=='local'&&data.version<43;
+    $('farms').nextSibling.textContent=data.version<43?' Masies aïllades':data.scale==='local'?' Masies i veïnats':' Petits nuclis vora les vies';
     $('rocks').parentElement.hidden=data.version<23;
     $('rocks').checked=!!data.rocks;
     const rocks=group.children.filter(g=>g.userData.features?.rocks).length;
@@ -1152,7 +1156,7 @@ function syncTools(){
     const what=data.scale==='local'?' edificis':data.version>=12&&data.scale==='continental'?(count===1?' nucli':' illes urbanes'):' agrupacions';
     $('townInfo').textContent=t.town?(count?count+what+' · '+id(t):'Sense espai prou planer. Prova una altra peça.'):
       t.zone?zoneTypes[t.zone.kind]+' · '+(t.zone.cells?.length??(t.zone.w+' × '+t.zone.h))+' peces':data.land[active]?'Pots afegir un nucli a '+id(t)+'.':'Tria una peça de terra per afegir-hi un nucli.';
-    $('detailInfo').textContent=[features?.secondStream?'2 torrents':features?.stream&&'Torrent',features?.secondFarm?'2 masies':features?.farm&&'Masia',features?.secondPath?'2 senders':features?.path&&'Sender',features?.rocks&&'Roques'].filter(Boolean).join(' · ');
+    $('detailInfo').textContent=[features?.secondStream?'2 torrents':features?.stream&&'Torrent',features?.homes?.length?features.homes.length+(data.scale==='local'?(features.homes.length===1?' casa':' cases'):(features.homes.length===1?' agrupació':' agrupacions')):features?.secondFarm?'2 masies':features?.farm&&'Masia',features?.secondPath?'2 senders':features?.path&&'Sender',features?.rocks&&'Roques'].filter(Boolean).join(' · ');
   }else $('extent').textContent='Tria una escala per activar poblacions i vies amb el generador nou.';
   $('places').hidden=!modern||editing;
   $('zoneShortcut').hidden=!t.zone;
@@ -1391,16 +1395,16 @@ $('roadEnd').onclick=()=>editRoad(false);
 $('roadMode').onchange=()=>{roadStart=null;updateHelp()};
 function pickRoad(i){
   if(data.tiles[i].zone){$('help').textContent='Recupera primer el terreny de la regió.';return}
-  if(!data.land[i]){$('help').textContent='Les vies només poden unir peces de terra.';return}
+  if(!data.land[i]){$('help').textContent=data.version>=43?'Tria dues ribes oposades amb una sola peça de mar lliure al mig. Activa «Ponts» i «Peces modulars».':'Les vies només poden unir peces de terra.';return}
   if(!canLink(data,roadStart,i)){
     roadStart=roadStart===i?null:i;choose(i);updateHelp();return;
   }
-  const [a,b]=edgeKey(roadStart,i),erase=$('roadMode').value==='erase';
-  const found=data.roads.findIndex(([u,v])=>a===u&&b===v);
+  const pairs=roadPairs(data,roadStart,i),erase=$('roadMode').value==='erase';
+  const matches=([u,v])=>pairs.some(([a,b])=>a===u&&b===v);
   roadStart=i;
-  if(erase===(found>=0))editPlaces(next=>{
-    if(erase)next.roads.splice(found,1);
-    else next.roads.push([a,b]);
+  if(erase===data.roads.some(matches))editPlaces(next=>{
+    if(erase)next.roads=next.roads.filter(p=>!matches(p));
+    else next.roads.push(...pairs);
   },i);
   else{choose(i);updateHelp()}
 }

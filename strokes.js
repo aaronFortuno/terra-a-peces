@@ -1,7 +1,7 @@
 import {checkPaint,applyPaint} from './landscape.js';
 import {alpineNames} from './glacial.js';
 import {reliefNames,arid} from './landforms.js';
-import {canLink,edgeKey} from './places.js';
+import {canLink,roadPairs} from './places.js';
 import {canAdd,finished,connectShore,setRoutes,solve} from './hydrology.js';
 
 // Recorre les cel·les entre dos esdeveniments, també si el punter salta
@@ -57,6 +57,15 @@ export function extendStroke(b,s,i){
     const prev=path.at(-1);
     if(k===prev)continue;
     if(tool==='road'){
+      if(s.crossing!=null){
+        if(k!==s.crossing){s.error='Travessa el mar en línia recta fins a la riba oposada.';s.complete=true;break}
+        s.crossing=null;s.error='';
+      }
+      if(prev!=null&&b.land[k]===0&&canLink(b,prev,2*k-prev)){
+        s.crossing=2*k-prev;
+        s.error='Continua fins a l’altra riba per completar el pont.';
+        continue;
+      }
       if(!usable(k)||prev!=null&&!canLink(b,prev,k)){
         s.error='La via s’atura aquí. Cal unir peces de terra veïnes fora de les regions.';
         s.complete=true;break;
@@ -79,8 +88,9 @@ export function finishStroke(b,s){
     setRoutes(b,[...s.draft.routes,connectShore(b,s.path)],!s.draft.routes.length):null;
   const roads=new Map(b.roads.map(pair=>[pair.join(),pair]));
   for(let j=1;j<s.path.length;j++){
-    const pair=edgeKey(s.path[j-1],s.path[j]),key=pair.join();
-    if(s.erase)roads.delete(key);else roads.set(key,pair);
+    for(const pair of roadPairs(b,s.path[j-1],s.path[j])){
+      if(s.erase)roads.delete(pair.join());else roads.set(pair.join(),pair);
+    }
   }
   if(roads.size===b.roads.length)return null;
   const next=structuredClone(b);

@@ -120,7 +120,22 @@ export function populate(board){
     if(!joins.has(i)&&path[k-1]+path[k+1]===2*i)
       across.set(i,Math.abs(i-path[k-1])===nx?1:nx);
   }
+  const gaps=new Map();
+  if(board.version>=43&&board.modular&&board.bridges){
+    const occupied=new Set(board.routes.flat());
+    for(const m of sea){
+      if(occupied.has(m))continue;
+      for(const d of [1,nx]){
+        if(![m-d,m+d].every(i=>near[m].includes(i)&&land[i]===1&&!occupied.has(i)))continue;
+        gaps.set(m,d);break;
+      }
+    }
+  }
   const roadCost=(i,j)=>{
+    if(gaps.has(i)||gaps.has(j)){
+      const m=land[i]?j:i;
+      return land[i]+land[j]===1&&gaps.get(m)===Math.abs(i-j)?2.4:Infinity;
+    }
     if(!land[i]||land[i]===3)return Infinity;
     const d=Math.abs(i-j);
     for(const k of [i,j])if(water.has(k)&&across.get(k)!==d)return Infinity;
@@ -138,10 +153,10 @@ export function populate(board){
       rank%3===0&&sites.length>=14?'city':'village';
     chosen.push(i);network.add(i);
   };
-  // Fem créixer la xarxa des de la via més propera. Les illes separades
-  // poden tenir una altra xarxa, sense construir carreteres sobre el mar.
+  // Fem créixer la xarxa des de terra ferma. Un pont pot escurçar el
+  // recorregut, però la cerca no pot arrencar ni bifurcar-se a mig pont.
   while(chosen.length<count){
-    const route=paths(Array.from(network).filter(i=>!water.has(i)).map(i=>[i,0]),roadCost);
+    const route=paths(Array.from(network).filter(i=>land[i]&&!water.has(i)).map(i=>[i,0]),roadCost);
     let best=-Infinity,choice;
     for(const i of sites){
       if(spacing(i,chosen)<(compact?1.4:2.5)||network.has(i))continue;
@@ -192,7 +207,7 @@ export function populate(board){
   const key=(a,b)=>Math.min(a,b)*cells.length+Math.max(a,b);
   const used=new Set(board.roads.map(([a,b])=>key(a,b)));
   const limit=Math.ceil(board.roads.length*1.6);
-  const hubs=Array.from(network).filter(i=>!water.has(i));
+  const hubs=Array.from(network).filter(i=>land[i]&&!water.has(i));
   const degree=i=>near[i].filter(j=>used.has(key(i,j))).length;
   hubs.sort((a,b)=>degree(a)-degree(b)||variation(a)-variation(b));
   for(const start of hubs){
