@@ -31,7 +31,8 @@ import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
 import {printParts} from './print-parts.js';
 import {outerLayers} from './layers.js';
-import {skin} from './cover.js';
+import {skin,surfaceType} from './cover.js';
+import {desertDistance,woodland} from './biomes.js';
 import {defaults,printProfile,typesFor} from './filaments.js';
 import {planAMS,choosePalette,coverage} from './ams.js';
 import {bambuProject,plateLayout} from './bambu.js';
@@ -1896,6 +1897,46 @@ for(const scale of ['local','regional','continental']){
 assert(!landscape('random',4,4,43,'mixed',40).tiles.some(t=>arid(t.summit)));
 assert(!landscape('random',8,8,20,'mixed',40).tiles.some(t=>arid(t.summit)));
 assert(landscape('random',8,8,43,'mixed',40).tiles.some(t=>arid(t.summit)));
+
+// Enllaç de la plana amb les dunes, incloses les peces diagonals.
+for(const scale of ['local','regional','continental']){
+  const make=v=>landscape('random',8,8,43,'continent',v,scale,50,false);
+  const b=make(41);
+  b.land.fill(1);b.summits={27:'dunes',28:'desert',35:'desert',36:'dunes'};solve(b);
+  const old=make(40);
+  old.land.fill(1);old.summits={...b.summits};solve(old);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(deserialize(serialize(old)),old);
+  assert(!old.tiles.some(t=>t.hydro.desertEdge));
+  assert.equal(b.tiles.filter(t=>t.hydro.desertEdge).length,12);
+  assert.deepEqual(stl(b.tiles[0]),stl(old.tiles[0]));
+  const a=b.tiles[26],corner=b.tiles[18],core=b.tiles[27];
+  assert(desertDistance(corner,1,1)<.31);
+  assert(desertDistance(core,.5,.5)<0);
+  for(const [t,east,south] of [[corner,b.tiles[19],a],[a,core,b.tiles[34]],[core,b.tiles[28],b.tiles[35]]]){
+    for(let i=0;i<=80;i++){
+      const f=i/80;
+      for(const [u,v,next,U,V] of [[1,f,east,0,f],[f,1,south,f,0]]){
+        assert(Math.abs(desertDistance(t,u,v)-desertDistance(next,U,V))<1e-10);
+        assert.equal(woodland(t,u,v,7),woodland(next,U,V,7));
+        assert.equal(surfaceType(t,u,v,7),surfaceType(next,U,V,7));
+      }
+    }
+  }
+  let before=0,after=0;
+  for(let j=0;j<40;j++)for(let i=0;i<40;i++){
+    const u=i/40,v=j/40;
+    const h=woodland(a,u,v,7),prior=woodland(old.tiles[26],u,v,7);
+    if(u<.18)assert.equal(h,prior);
+    if(u>.7){before+=Math.max(0,prior);after+=Math.max(0,h)}
+    assert.equal(surfaceType(a,u,v,7),2);
+  }
+  assert(after>0&&after<before);
+  for(const t of [a,corner,core]){
+    check(t);
+    for(const part of printParts(t,defaults(8)))checkPart(part);
+  }
+}
 
 // Les dues formes àrides comparteixen el mateix encaix que la plana.
 for(const scale of ['local','regional','continental']){

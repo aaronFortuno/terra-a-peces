@@ -19,10 +19,10 @@ const identical=(a,b)=>{
 };
 // El camp de dunes ha de conservar la fase del vent en moure l'origen.
 {
-  const b=landscape('random',8,8,43,'mixed',40);
+  const b=landscape('random',8,8,43,'mixed',41);
   const cut=reopen(cropLandscape(b,7,7,1,1));
   const grown=reopen(growLandscape(b,9,9,1,1));
-  for(const t of b.tiles.filter(t=>t.hydro.sand)){
+  for(const t of b.tiles.filter(t=>t.hydro.sand||t.hydro.desertEdge)){
     identical(t,cut.tiles[(t.r-1)*7+t.c-1]);
     identical(t,grown.tiles[(t.r+1)*9+t.c+1]);
   }

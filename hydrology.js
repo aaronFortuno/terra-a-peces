@@ -259,13 +259,16 @@ export function solve(board){
     t.hydro.anchors=anchors.filter(([x,y])=>Math.abs(t.c+.5-x)<=2&&Math.abs(t.r+.5-y)<=2);
     if(land){
       t.hydro.near=[];
-      if(arid(t.summit)&&!t.zone){
+      const desert=arid(t.summit)&&!t.zone;
+      if(desert||board.version>=41){
         // Distància a la vora de la regió àrida, fins i tot a les cantonades.
-        t.hydro.sand=[];
+        const mask=[];
         for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++){
           const other=x>=0&&x<nx&&board.tiles[y*nx+x];
-          t.hydro.sand.push(!!other&&!other.zone&&arid(other.summit));
+          mask.push(!!other&&!other.zone&&arid(other.summit));
         }
+        if(desert)t.hydro.sand=mask;
+        else if(mask.some(Boolean))t.hydro.desertEdge=mask;
       }
       for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++)
         t.hydro.near.push(land[Math.min(board.ny-1,Math.max(0,y))*nx+Math.min(nx-1,Math.max(0,x))]);

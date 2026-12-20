@@ -1,6 +1,6 @@
 import {noise} from './water.js';
 import {profile as edgeElevation} from './modular.js';
-import {sand} from './landforms.js';
+import {sand as legacySand} from './landforms.js';
 
 import {landscapesByScale} from './scales.js';
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
@@ -89,8 +89,30 @@ function fringe(t,u,v,x,y,z,patch){
   return [border+(patch-border)*f+(.19+1.25*lobe+.45*grain)*f*(1-f),z+dz*(1-f*f)];
 }
 
-export function woodland(t,u,v,z){
-  if(sand(t,u,v))return 0;
+// Distància signada en fraccions de peça. A les dues bandes d'una junta
+// es veuen els mateixos rectangles fins a una peça de distància.
+export function desertDistance(t,u,v){
+  if((t.revision??0)<41)return legacySand(t,u,v)?-1:1;
+  const mask=t.hydro?.sand??t.hydro?.desertEdge;
+  if(!mask)return 1;
+  let d2=1;
+  for(let i=0;i<9;i++){
+    if(mask[i]===mask[4])continue;
+    const dx=Math.max(0,Math.abs(u+1-i%3-.5)-.5);
+    const dy=Math.max(0,Math.abs(v+1-Math.floor(i/3)-.5)-.5);
+    d2=Math.min(d2,dx*dx+dy*dy);
+  }
+  const d=(mask[4]?-1:1)*Math.sqrt(d2);
+  if(d>.82||d<-.31)return d;
+  const x=t.c+u+t.seed%157,y=t.r+v+(t.seed>>>8)%127;
+  // La sorra queda dins la peça àrida. Així una veïna amb quatre
+  // materials pot aclarir el bosc sense necessitar un cinquè filament.
+  const bend=.17*noise(x*3+y*2,y*3-x*2)+.078*noise(x*8-y*5,y*8+x*5)+.04*noise(17*x,17*y);
+  return d+.10+Math.max(-.09,Math.min(.20,bend));
+}
+
+export function woodland(t,u,v,z,distance=desertDistance(t,u,v)){
+  if(distance<.035)return 0;
   const margin=t.rim?Math.min(u,v,1-u,1-v):1;
   const modular=t.revision>=21&&t.rim;
   const continuous=modular||t.revision>=19&&t.rim&&t.hydro.near[4]>=2;
@@ -111,9 +133,17 @@ export function woodland(t,u,v,z){
     const reach=.20+.09*noise(6*x,6*y);
     patch=border+(patch-border)*smooth(margin/reach);
   }
-  // El color del bosc pot travessar la junta, el volum de les capçades no.
-  const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-altitude)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038));
+  const moisture=smooth((distance-.035)/.67);
+  if(moisture<1){
+    // Als prats secs només sobreviuen petites mates disperses. Més
+    // enllà es retroba la mateixa massa forestal del paisatge humit.
+    const scrub=noise(12*x+7*y,12*y-7*x)+.38*noise(25*x,25*y);
+    patch=moisture*patch+(1-moisture)*(.83*scrub-.43);
+  }
+  const growthLimit=moisture===1?1:(.26+.74*moisture)*smooth((distance-.035)/.075);
+  const density=smooth((z-5.45)/1.2)*smooth(((continuous?17.1:16)+1.65*patch-altitude)/4)*smooth((patch+.29)/.58)*(continuous?1:smooth(margin/.038))*growthLimit;
   if(density<.13)return 0;
+  // El color del bosc pot travessar la junta, el volum de les capçades no.
   if(!t.forest||!margin)return -1;
   const growth=organic?smooth(margin/.019):continuous?smooth(margin/.038):1;
   const side=t.side??50,X=side*x/spacing,Y=side*y/spacing;

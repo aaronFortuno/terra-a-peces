@@ -1,8 +1,10 @@
-# Terra a peces · Beta 0.44
+# Terra a peces · Beta 0.45
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
 A **Exemples** trobaràs els sis paisatges de partida i podràs tornar al teu tauler durant la sessió. Obre **Dunes i desert** per veure un exemple de plana àrida. A **Nou tauler → Sorpresa**, si la llavor dona un clima sec i hi ha prou espai lliure a l’interior, el croquis mostra la sorra en groc i el desert rocós en ocre. Pots retocar cada peça amb el pinzell.
+
+Als taulers nous, les peces del voltant del desert tenen prats oberts i mates baixes. Si hi afegeixes o treus dunes amb el pinzell, les clarianes es desplacen amb el límit de la sorra. La franja aprofita els materials de prat, bosc i terra. Els taulers antics conserven el seu generador per poder reimprimir les peces.
 
 ## On és cada eina?
 

@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.44
+## Què es pot combinar a la beta 0.45
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Del bosc al desert · 0.45
+
+El generador 41 estima la distància al desert amb els vuit veïns de cada peça. Una variació de la distància en coordenades del tauler dibuixa els entrants i les clarianes. La vegetació perd densitat i alçada sense alterar les cotes de connexió. La sorra es queda a les peces àrides i els JSON anteriors continuen amb el generador desat.
+
+Control digital de 8 × 24 amb la llavor 43, peces de 70 mm, roques i quatre filaments. Es conserven les 9, 7 i 4 peces àrides segons l’escala, la xarxa i les poblacions. A les tres escales s’han comprovat les 352 unions en tots dos sentits.
 
 ## Regions àrides · 0.44
 

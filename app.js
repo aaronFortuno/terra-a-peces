@@ -6,7 +6,8 @@ import {startStroke,extendStroke,finishStroke} from './strokes.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
-import {fjordSide,reliefNames,sand} from './landforms.js';
+import {fjordSide,reliefNames} from './landforms.js';
+import {desertDistance} from './biomes.js';
 import {track} from './analytics.js';
 import {setupTour} from './tour.js';
 import {worldTile} from './coordinates.js';
@@ -419,11 +420,11 @@ function mapDraw(){
   map.width=z*2;map.height=Math.round(h*2);map.style.height=h+'px';ctx.scale(2,2);
   for(const [i,t] of tiles.entries()){
     const {water,positions}=group.children[i].userData,x=gap+t.c*cell,y=gap+t.r*cell,n=large?16:32;
-    const dry=t.hydro?.sand&&worldTile(t);
+    const dry=(t.hydro?.sand||t.hydro?.desertEdge)&&worldTile(t);
     for(let v=0;v<n;v++)for(let u=0;u<n;u++){
       const step=intervals(t),k=Math.round((v+.5)*step/n)*(step+1)+Math.round((u+.5)*step/n),height=positions[3*k+2];
       ctx.fillStyle=water[k]&&(!draft||draft.routes.length||coast(i,data))?'#419ab4':height<4.96?'#eed097':height<8?'#89ae70':height<13?'#507e57':height<22?'#998773':'#dfdac8';
-      if(dry&&!water[k]&&sand(dry,(u+.5)/n,(v+.5)/n))ctx.fillStyle=t.summit==='desert'&&height>9?'#998773':'#e4b272';
+      if(dry&&!water[k]&&desertDistance(dry,(u+.5)/n,(v+.5)/n)<0)ctx.fillStyle=t.summit==='desert'&&height>9?'#998773':'#e4b272';
       ctx.fillRect(x+u*cell/n,y+v*cell/n,cell/n+.6,cell/n+.6);
     }
     ctx.lineWidth=1;ctx.strokeStyle='#ffffffa0';ctx.strokeRect(x,y,cell,cell);
@@ -624,13 +625,14 @@ function choose(i){
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
+const generator=41;
 const boards=new Map(),examples={
-  island:()=>landscape('island',8,8,1,'mixed',38),
-  basin:()=>landscape('basin',6,4,1,'mixed',38),
-  openTerraces:()=>terraceExample(38),
-  openMassif:()=>glacialExample(38),
-  openRelief:()=>regionalExample(38),
-  openDesert:()=>landscape('random',8,8,43,'mixed',40)
+  island:()=>landscape('island',8,8,1,'mixed',generator),
+  basin:()=>landscape('basin',6,4,1,'mixed',generator),
+  openTerraces:()=>terraceExample(generator),
+  openMassif:()=>glacialExample(generator),
+  openRelief:()=>regionalExample(generator),
+  openDesert:()=>landscape('random',8,8,43,'mixed',generator)
 };
 const fmt=n=>n.toLocaleString('ca',{maximumFractionDigits:2});
 const tabFor=key=>examples[key]?key:'personal';
@@ -1729,7 +1731,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,40,$('newScale').value,side,$('newNetwork').checked,densityValues(),$('newModular').checked);
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,generator,$('newScale').value,side,$('newNetwork').checked,densityValues(),$('newModular').checked);
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];

@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.45.0-beta.1 · Del bosc al desert
+
+- Al voltant de les dunes i del desert rocós, el bosc s’aclareix i deixa pas a mates baixes i prats oberts. La transició continua entre peces, també a les cantonades.
+- Prova-ho a «Exemples → Dunes i desert», a Sorpresa o pintant una zona àrida en un tauler nou. Els fitxers desats anteriorment conserven el relleu original.
+
 ## 0.44.0-beta.1 · Deserts a Sorpresa
 
 - En climes secs, Sorpresa combina dunes i desert rocós en regions d’interior de quatre peces o més. El croquis de Nou tauler les mostra abans de generar el relleu.
