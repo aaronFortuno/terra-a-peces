@@ -27,7 +27,7 @@ import {skin} from './cover.js';
 import {fittedGeometry} from './tray-block.js';
 import {geometry,region,regions} from './mesh.js';
 import {printParts} from './print-parts.js';
-import {heightBands,planBase,standardLayers,guidance,windowText} from './print-height.js';
+import {heightBands,planBase,standardLayers,guidance,windowText,inkReport,inkOptions,hasInk} from './print-height.js';
 import {serialize} from './composition.js';
 import {printProfile,protectedTypes,keepSand,namesFor} from './filaments.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -74,9 +74,18 @@ export function plateLayout(board,cols,rows,groove=false){
 }
 
 // Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
-export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts,slotsAvailable,spec){
+export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts,slotsAvailable=defaultCapacity,spec,layers=spec??standardLayers){
   const profile=printProfile(board);
-  if(!profile.auto)return project(board,plateLayout(board,cols,rows,groove),profile,onProgress);
+  if(!profile.auto){
+    const plates=plateLayout(board,cols,rows,groove);
+    if(cols*rows===1&&hasInk(board.tiles[0]))for(const blocks of plates){
+      const bands=blocks.map(t=>counts?.[t.area.r*board.nx+t.area.c]?.bands??heightBands(geometry(t.area)));
+      const {base,masks}=planBase(bands,profile,slotsAvailable,layers,false);
+      const {ink}=inkReport(masks,profile.colors,base,slotsAvailable,layers,true);
+      for(const b of blocks)b.ink=ink;
+    }
+    return project(board,plates,profile,onProgress);
+  }
   const plan=planAMS(board,cols,rows,groove,profile,counts,slotsAvailable,spec);
   const chunks=[],archive=new Zip((err,chunk)=>{if(err)throw err;chunks.push(chunk)});
   const put=(name,bytes)=>{const entry=new ZipPassThrough(name);archive.add(entry);entry.push(bytes,true)};
@@ -84,6 +93,13 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   const notes=[];
   let offset=0;
   for(const [i,lot] of plan.lots.entries()){
+    if(!lot.reports&&cols*rows===1&&hasInk(board.tiles[0])&&lot.colors.length<=slotsAvailable){
+      const slots=[...lot.slots].sort((a,b)=>a-b);
+      for(const blocks of lot.plates){
+        const used=blocks.reduce((m,b)=>b.selected.reduce((a,s)=>a|1<<slots.indexOf(s),m),0);
+        for(const b of blocks)b.ink=inkOptions(lot.colors,b.localBase,used,layers)[0];
+      }
+    }
     const blob=await project(board,lot.plates,lot,(p,n,j,k)=>onProgress(offset+p,plan.plates,j,k));
     if(plan.lots.length===1)return blob;
     offset+=lot.plates.length;
@@ -150,7 +166,8 @@ export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,sample
     beach||=sample.beach;
   }
   const {profile,merged}=commonPalette(board,source,count,beach,capacity,limit);
-  const {report,base}=planBase(bands,profile,capacity,spec,source.auto);
+  const {masks,base}=planBase(bands,profile,capacity,spec,source.auto);
+  const report=inkReport(masks,profile.colors,base,capacity,spec,hasInk(board.tiles[ids[0]]));
   profile.base=base;
   const side=sideOf(board),step=side+4,cols=Math.ceil(Math.sqrt(ids.length)),rows=Math.ceil(ids.length/cols);
   const left=(bed-cols*step+4)/2,depth=rows*step-4;
@@ -227,11 +244,11 @@ async function project(board,plates,profile,onProgress,fit,lot){
   let next=2,instance=1;
   for(const [i,blocks] of plates.entries()){
     const instances=[];
-    for(const [j,{area,x,y,name,local,localBase,prepared}] of blocks.entries()){
+    for(const [j,{area,x,y,name,local,localBase,prepared,ink}] of blocks.entries()){
       await onProgress(i+1,plates.length,j+1,blocks.length);
       const ids=[],parts=[];
       const current=local?{colors,names,assignments:local,base:localBase}:profile;
-      for(const part of printParts(area,current,prepared)){
+      for(const part of printParts(area,{...current,ink:profile.reports?.[i].ink??ink},prepared)){
         const id=next++;
         writeMesh(xml,part,id,part.id);
         parts.push(bambuPart(part,id,part.id+1));ids.push(id);

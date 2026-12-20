@@ -7,7 +7,7 @@ import {printProfile} from './filaments.js';
 import {lotPlan,bambuLot,localPlate} from './bambu.js';
 import {outerLayers} from './layers.js';
 import {skin} from './cover.js';
-import {analyse,bandCollector,incompatible,layerSpec,maskFor,heightBands,standardLayers} from './print-height.js';
+import {analyse,bandCollector,incompatible,layerSpec,maskFor,heightBands,standardLayers,inkReport} from './print-height.js';
 
 const schedule=analyse([3,5,3],2);
 assert.equal(schedule.status,'swap');
@@ -22,6 +22,9 @@ assert.deepEqual([...maskFor([artificial],{assignments:[0,1]},layerSpec(.2,.2))]
 assert.deepEqual([...maskFor([artificial],{assignments:[0,1]},layerSpec(.1,.2))],[1,2,2,1,1]);
 
 const verify=(report,masks)=>{
+  if(report.ink){
+    masks=masks.slice();masks[report.ink.layer-1]|=1<<report.ink.id;
+  }
   assert.equal(report.peak,Math.max(...masks.map(m=>m.toString(2).replaceAll('0','').length)));
   if(report.status!=='swap')return;
   const loaded=report.initial.slice();
@@ -46,7 +49,15 @@ assert.equal(lot.report.total,6);
 assert.equal(lot.report.peak,4);
 assert.equal(lot.report.changes.length,2);
 assert.equal(lot.profile.base,3); // Amb el bosc al nucli, el verd clar només ocupa les capes 20–36.
-assert.deepEqual(lot.report.windows[2],[[20,36]]);
+assert.deepEqual(lot.report.windows[2].filter(([a])=>a>3),[[20,36]]);
+assert.equal(lot.report.ink.layer,3);
+assert.equal(lot.report.ink.top,.6);
+assert.notEqual(lot.report.ink.id,lot.profile.base);
+const light=['#ffffff','#ffeeee','#102040'];
+assert.equal(inkReport([1,1,1,1,7],light,0,3,standardLayers,true).ink.id,2);
+assert.equal(inkReport([1,1,1,1,7],light,0,3,layerSpec(.1,.2),true).ink.layer,4);
+assert(!inkReport([1,1,1,1,1],light,0,4,standardLayers,true).ink);
+assert(!inkReport([1,1,1,1,7],light,0,3,standardLayers,false).ink);
 const bands=ids.map(i=>samples[i].bands);
 verify(lot.report,maskFor(bands,lot.profile));
 assert.equal(analyse(maskFor(bands,{...lot.profile,base:0}),4).peak,5);
@@ -54,6 +65,7 @@ assert.deepEqual(lotPlan(coast,ids,4,false).report,lot.report);
 const blob=await bambuLot(coast,ids,4,false,samples);
 const files=unzipSync(new Uint8Array(await blob.arrayBuffer()),{filter:x=>x.name.startsWith('Metadata/')});
 const metadata=JSON.parse(strFromU8(files['Metadata/lot.json']));
+assert.equal(strFromU8(files['Metadata/model_settings.config']).match(/Fons del gravat/g).length,9);
 assert.equal(metadata.colors.length,6);assert.equal(metadata.base,lot.profile.base);
 assert.match(strFromU8(files['Metadata/capes.txt']),/2 canvis manuals/);
 const b=landscape('island',8,8,1,'mixed',47,'regional',70);

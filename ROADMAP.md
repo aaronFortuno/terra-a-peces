@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.51
+## Què es pot combinar a la beta 0.57
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -14,6 +14,10 @@ Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les al
 Els estanys modulars ajusten el nivell a les entrades i al desguàs. El coll alpí **A** és un pas a 27 mm al centre de la vora entre crestes o entre cresta i pic. Manté la cota dels dos vèrtexs. El generador 42 permet girs i bifurcacions i conserva el pas dels rius i les carreteres.
 
 Un costat es llegeix d’un vèrtex a l’altre. Les dues peces que el comparteixen utilitzen el mateix perfil. Si girem una peça física, cal comprovar els dos extrems en el sentit correcte i el perfil sencer. El fet que dues peces tinguin el mateix nom o els mateixos encaixos mecànics no garanteix la continuïtat del paisatge.
+
+La revisió 47 manté el codi de paisatge. La propietat opcional `foot` diferencia les bases individuals planes (S1) i les que porten quatre mitges ranures (P1). Una C final demana contrast al 3MF. Els fitxers sense aquesta propietat conserven la geometria anterior, inclosos els codis de vora. Per a les peces noves, aquests símbols només apareixen al taller i a la guia.
+
+Control digital de 9 × 9 a 70 mm, Sorpresa local, llavor 43, quatre ranures i capes de 0,20 mm. El planificador passa de 21 a 10 plaques amb els colors intactes i a 9 amb reducció selectiva en 8 peces. Bambu Studio ha laminat una placa de nou peces amb el contrast a la tercera capa. Queden pendents la prova física de llegibilitat, l’opacitat dels filaments i l’ajust de les papallones flexibles sense safata.
 
 | Extrems | Perfils disponibles | Continuïtat |
 | --- | --- | --- |

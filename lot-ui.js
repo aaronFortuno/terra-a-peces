@@ -1,7 +1,7 @@
 import {bambuLot,lotPlan} from './bambu.js';
 import {settings,categories} from './filaments.js';
 import {perPlate,sideOf} from './sizes.js';
-import {guidance,layerSummary,incompatible,instructions,windowText} from './print-height.js';
+import {guidance,layerSummary,incompatible,instructions,windowText,inkLabel} from './print-height.js';
 
 const $=id=>document.getElementById(id);
 const coord=t=>String.fromCharCode(65+t.c)+(t.r+1);
@@ -129,7 +129,7 @@ export function bindLot(current,save){
       $('lotPeak').textContent=layerSummary(report);
       $('lotSteps').querySelector('summary').textContent=report.status==='swap'?'Canvis de bobina i capes':'Capes per filament';
       const guide=[instructions(report),report.status==='swap'?'R = ranura · F = filament del 3MF. Programa les pauses al laminador.':'',
-        'Base · F'+(profile.base+1)+' · Capes per filament'].filter(Boolean).join('\n');
+        inkLabel(report),'Base · F'+(profile.base+1)+' · Capes per filament'].filter(Boolean).join('\n');
       $('lotGuide').textContent=guide;
       timeline(report,colors);
       $('lotGuideSave').onclick=()=>{

@@ -157,6 +157,37 @@ export function analyse(masks,capacity,spec=standardLayers){
 
 export const incompatible=r=>r.status==='overlap'||r.status==='mapping';
 
+// Primera secció del laminador que ja cau al sostre del gravat de 0,4 mm.
+// La pell de color acaba al límit real de la capa, fins i tot si la primera
+// té un gruix diferent. El filament ha de ser present a la mateixa placa.
+export function inkOptions(colors,base,used,spec=standardLayers){
+  const {height,first}=spec;
+  const layer=2+Math.max(0,Math.ceil((.4-first)/height-.5-1e-5));
+  const top=+(first+(layer-1)*height).toFixed(5);
+  const luminance=hex=>[.2126,.7152,.0722].reduce((v,w,i)=>{
+    const c=parseInt(hex.slice(1+2*i,3+2*i),16)/255;
+    return v+w*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+  },.05);
+  const value=luminance(colors[base]);
+  return slotsOf(used).filter(id=>id!==base&&colors[id].toLowerCase()!==colors[base].toLowerCase())
+    .map(id=>({id,layer,top,contrast:Math.abs(Math.log(luminance(colors[id])/value))}))
+    .sort((a,b)=>b.contrast-a.contrast);
+}
+export const hasInk=t=>t.engrave&&t.foot?.endsWith('C');
+export function inkReport(masks,colors,base,capacity,spec,enabled){
+  const report=analyse(masks,capacity,spec);
+  if(!enabled||capacity<2||incompatible(report))return report;
+  for(const ink of inkOptions(colors,base,masks.reduce((a,b)=>a|b,0),spec)){
+    const trial=masks.slice();
+    trial[ink.layer-1]|=1<<ink.id;
+    const next=analyse(trial,capacity,spec);
+    if(!incompatible(next)&&next.changes.length<=report.changes.length)
+      return {...next,ink};
+  }
+  return report;
+}
+export const inkLabel=r=>r.ink?'Fons del gravat · F'+(r.ink.id+1)+' · capa '+r.ink.layer:'';
+
 // Fins a la seva cota màxima el nucli més alt ja necessita un filament
 // a cada capa. Usar-lo per als altres nuclis no afegeix cap canvi.
 // El bit 8 manté oberta aquesta decisió fins a conèixer tota la placa.
@@ -220,5 +251,5 @@ export function instructions(r){
   return 'Inici · '+row+'\n'+r.changes.map(c=>'Abans de la capa '+c.layer+' ('+c.z.toLocaleString('ca')+' mm) · R'+(c.slot+1)+' · F'+(c.from+1)+' → F'+(c.to+1)+(c.gap<2?' · Poc marge, revisa la pausa.':'')).join('\n');
 }
 export function guidance(r){
-  return [layerSummary(r),instructions(r),'Estimació amb capes de '+r.height.toLocaleString('ca')+' mm i primera de '+r.first.toLocaleString('ca')+' mm. Comprova el laminat. El 3MF no programa pauses.'].filter(Boolean).join('\n');
+  return [layerSummary(r),inkLabel(r),instructions(r),'Estimació amb capes de '+r.height.toLocaleString('ca')+' mm i primera de '+r.first.toLocaleString('ca')+' mm. Comprova el laminat. El 3MF no programa pauses.'].filter(Boolean).join('\n');
 }

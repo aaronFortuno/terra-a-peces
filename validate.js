@@ -2392,9 +2392,24 @@ import {catalogueJSON,mergeCatalogue,portableCode,restorePiece} from './catalogu
   assert.equal(pieceCode(reduced.tiles[0]),codes[0]);
   const limited=structuredClone(b);limited.fields=3;solve(limited);
   assert(!geometry(limited.tiles[112]).features[0]?.fields);
-  const plain=structuredClone(b);plain.fields=0;plain.engrave=false;solve(plain);
+  const plain=structuredClone(b);plain.fields=0;plain.engrave=false;delete plain.foot;solve(plain);
   const previous=landscape('random',8,24,43,'mixed',46,'local',70);
   assert.deepEqual(stl(plain.tiles[112]),stl({...previous.tiles[112],engrave:false}));
+  const classic=deserialize(serialize(plain));
+  assert.deepEqual(stl(classic.tiles[112]),stl(plain.tiles[112]));
+  assert.equal(pieceCode({...t,foot:'P1C'}),pieceCode(t));
+  for(const tile of [t,large.tiles[25],other.tiles[112]]){
+    const profile={...defaults(8),base:0};
+    const sum=(target,p)=>Array.from(printParts(target,p),checkPart).reduce((a,b)=>a+b,0);
+    const normal=sum(tile,profile);
+    for(const foot of ['P1C','S1C']){
+      const target={...tile,foot};
+      const total=sum(target,{...profile,ink:{id:1,top:.6}});
+      const removed=foot==='P1C'?4*6*(6.6+12)/2*2.6:0;
+      assert(Math.abs(normal-total-removed)<.01,'volum de l’acabat '+foot);
+      check(target);
+    }
+  }
   const example=landscape('island',8,8,1,'mixed',47,'local',50);
   const missing=new Set(alphabet);
   for(const tile of [t,...example.tiles,...b.tiles]){

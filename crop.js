@@ -82,7 +82,7 @@ export function solveCrop(b,solve){
   const {x,y}=b.crop,{nx,ny}=b,full=sourceOf(b);
   const {global,local,zone}=mapping(full,x,y,nx,ny);
   if(!b.rocks)delete full.rocks;
-  for(const key of ['side','version','scale','bridges','tunnels','followCoast','fields','engrave','modular','details','density','rocks'])
+  for(const key of ['side','version','scale','bridges','tunnels','followCoast','fields','engrave','foot','modular','details','density','rocks'])
     if(key in b)full[key]=b[key];
   for(const [i,t] of b.tiles.entries()){
     const j=global(i),old=full.tiles[j];

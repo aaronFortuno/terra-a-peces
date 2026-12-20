@@ -1,6 +1,6 @@
 import {thumbnail} from './lot-ui.js';
 import {bambuPlate,localPlate} from './bambu.js';
-import {incompatible,instructions,layerSummary} from './print-height.js';
+import {incompatible,instructions,layerSummary,inkLabel} from './print-height.js';
 import {sideOf} from './sizes.js';
 
 const $=id=>document.getElementById(id);
@@ -41,7 +41,7 @@ export function bindPlates({read,save,refresh,download,guide}){
       const s=document.createElement('span'),dot=document.createElement('i');
       dot.style.background=c;s.append(dot,'F'+(i+1));s.title=c+' · '+lot.names[i];return s;
     }));
-    $('plateGuide').textContent=[layerSummary(report),instructions(report)].filter(Boolean).join('\n');
+    $('plateGuide').textContent=[layerSummary(report),inkLabel(report),instructions(report)].filter(Boolean).join('\n');
     $('plateGuide').className=kind(report);
     const changed=blocks.filter(t=>t.merged.length).map(t=>t.name);
     $('plateBase').textContent='Lot '+file+' · Placa '+(p+1)+' del 3MF · Base F'+(blocks[0].localBase+1)+

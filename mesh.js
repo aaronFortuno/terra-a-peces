@@ -8,13 +8,13 @@ import {buildPlaces} from './places.js';
 import {cover} from './cover.js';
 import {refine} from './refine.js';
 import {rimOf,edgeCode,legacyCode} from './fits.js';
-import {opening,engrave} from './engrave.js';
+import {opening,engrave,centerStamp} from './engrave.js';
 import {worldTile} from './coordinates.js';
 import {outcrops} from './outcrops.js';
 import {farmland} from './fields.js';
 import {pieceCode} from './piece-code.js';
 const {fround}=Math;
-// One centred half-socket per side. The butterfly spans two adjacent tiles.
+// S1 i S1C encaixen a la safata. P1 i els fitxers antics porten papallones.
 export function region(data,index,cols,rows,groove=false){
   if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols>data.nx||rows>data.ny||cols>4||rows>4)
     throw Error('Mida de bloc invàlida');
@@ -32,11 +32,13 @@ export function regions(data,cols,rows,groove=false){
 }
 
 // Mateixes posicions, diagonals i parets per a la impressió i el visor.
-export function geometry(input,n=intervals(input),lower=0){
+export function geometry(input,n=intervals(input),lower=0,inkTop=0){
   const {tiles:pieces=[input],cols=1,rows=1,groove=false}=input;
   const tiles=pieces.map(worldTile);
   const side=sideOf(input),half=side/2;
-  const notch=[[0,0],[half-3.3,0],[half-6,6],[half+6,6],[half+3.3,0],[side,0]];
+  const flat=tiles.length===1&&['S1','S1C'].includes(tiles[0].foot);
+  const notch=flat?[[0,0],[side,0]]:[[0,0],[half-3.3,0],[half-6,6],[half+6,6],[half+3.3,0],[side,0]];
+  const levels=flat?[side]:[half-3.3,half+3.3,side];
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;
   const samples=tiles.map(t=>withLandings(t,n,sampleFor(t)));
   const cuts=[];
@@ -98,12 +100,12 @@ export function geometry(input,n=intervals(input),lower=0){
     const border=notch.map(([x,y])=>point(...turn(x,y),0));
     const middle=notch.map(([x,y])=>point(...turn(x,y),2.6));
     base.push(...border.slice(0,-1));
-    for(let i=0;i<5;i++){
+    for(let i=0;i<border.length-1;i++){
       tri(border[i],border[i+1],middle[i]);
       tri(middle[i],border[i+1],middle[i+1]);
     }
-    tri(middle[1],middle[2],middle[3]);tri(middle[1],middle[3],middle[4]);
-    const lower=[middle[0],middle[1],middle[4],middle[5]];
+    if(!flat){tri(middle[1],middle[2],middle[3]);tri(middle[1],middle[3],middle[4])}
+    const lower=flat?middle:[middle[0],middle[1],middle[4],middle[5]];
     const rim=[];
     const upper=Array.from({length:n+1},(_,i)=>{
       const [x,y]=turn(i*side/n,0);
@@ -131,8 +133,8 @@ export function geometry(input,n=intervals(input),lower=0){
       }
       let a=0,b=0;
       const end=chain.length-1,axis=d%2;
-      while(a<3||b<end){
-        if(b===end||a<3&&[half-3.3,half+3.3,side][a]<=(end===n?(b+1)*side/n:Math.abs(chain[b+1][axis]-chain[0][axis]))){
+      while(a<levels.length||b<end){
+        if(b===end||a<levels.length&&levels[a]<=(end===n?(b+1)*side/n:Math.abs(chain[b+1][axis]-chain[0][axis]))){
           tri(lower[a],lower[a+1],chain[b]);a++;
         }else{
           tri(lower[a],chain[b+1],chain[b]);b++;
@@ -140,9 +142,13 @@ export function geometry(input,n=intervals(input),lower=0){
       }
     }
   }
-  const marked=tiles.length===1&&tiles[0].engrave;
+  const t=tiles[0],marked=tiles.length===1&&t.engrave&&(!t.foot||t.revision>=47);
+  let ink=null;
   const holes=marked?[base.length]:null;
-  if(marked){
+  if(marked&&t.foot){
+    const mark=centerStamp(pieceCode(t),half-25,tri,t.foot.endsWith('C')?inkTop:0);
+    base.push(...mark.outline);ink=mark.ink;
+  }else if(marked){
     const pad=half-25;
     base.push(...opening.map(([x,y,z])=>[x+pad,y+pad,z]));
     const old=tiles[0].revision===15;
@@ -151,7 +157,7 @@ export function geometry(input,n=intervals(input),lower=0){
   }
   const idx=earcut(base.flat(),holes,3);
   for(let k=0;k<idx.length;k+=3)tri(base[idx[k]],base[idx[k+2]],base[idx[k+1]]);
-  return {positions,water,indices,walls:Float32Array.from(vertices),nx,ny,labels,canopy,built,counts,bridges,deck,tunnels,vault,features,rim,revision:tiles[0].revision};
+  return {positions,water,indices,walls:Float32Array.from(vertices),ink,nx,ny,labels,canopy,built,counts,bridges,deck,tunnels,vault,features,rim,revision:tiles[0].revision};
 }
 // El visor i l’STL comparteixen la mateixa pell exterior.
 export function surface({positions,indices,deck,vault}){

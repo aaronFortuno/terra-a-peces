@@ -29,7 +29,8 @@ import {optionsFor,edgeCode,mate} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
 import {pieceCode} from './piece-code.js';
-import {geometry,surface,region,regions,stl} from './mesh.js';
+import {geometry,surface,region,regions,stl,binarySTL} from './mesh.js';
+import {flexKey} from './tray.js';
 import {courses,pond} from './water.js';
 import {exitSides,canAdd,connectShore,finished,coast,setRoutes,example,solve} from './hydrology.js';
 import {zipSync,strToU8} from 'fflate';
@@ -1149,7 +1150,10 @@ function applyBasin(next,index,record=true,note=''){
     // No reconstruïm la resta del tauler quan només canvia la densitat.
     const old=previous.tiles[i];
     const skipDensity=t.revision>=44&&t.scale!=='local'&&!t.links.length&&t.details.streams===old.details?.streams;
-    if(JSON.stringify(skipDensity?{...old,details:t.details}:old)!==JSON.stringify(t))changed.push(i);
+    // El contrast només afecta la partició interna del 3MF.
+    const sameBase=old.foot&&t.foot&&old.foot.slice(0,2)===t.foot.slice(0,2);
+    const comparable=skipDensity?{...old,details:t.details}:old;
+    if(JSON.stringify(sameBase&&old.foot!==t.foot?{...comparable,foot:t.foot}:comparable)!==JSON.stringify(t))changed.push(i);
   });
   buildTiles(changed,false,()=>{
     if(!data.routes)$('seedInfo').textContent='Estany 21,5 mm → mar 4,4 mm';
@@ -1243,7 +1247,16 @@ function syncTools(){
   $('matchBar').hidden=!matching;
   $('joinTools').hidden=!(data.version>=13);
   $('modular').checked=!!data.modular;
-  $('engraveRow').hidden=!data.modular||data.version<15;
+  const supportsFoot=data.version>=47;
+  $('engraveRow').hidden=!supportsFoot&&(!data.modular||data.version<15);
+  $('engraveOption').hidden=!data.modular;
+  $('newFoot').hidden=!supportsFoot||!!data.foot;
+  $('engraveLabel').textContent=data.foot?'Grava el codi central':'Mantén els gravats originals';
+  $('clipOption').hidden=!supportsFoot;
+  $('clipFoot').checked=!data.foot||data.foot.startsWith('P1');
+  $('clipSTL').hidden=!$('clipFoot').checked;
+  $('inkOption').hidden=$('inkHint').hidden=!data.foot||!data.modular||!data.engrave;
+  $('inkCode').checked=!!data.foot?.endsWith('C');
   $('upgradeCodes').hidden=!data.land||data.version<13||data.version>=33;
   brushes.sync(data.version);
   $('engrave').checked=!!data.engrave;
@@ -1341,6 +1354,11 @@ $('modular').onchange=()=>{
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
+$('newFoot').onclick=()=>editPlaces(b=>{b.foot='S1C'});
+$('clipFoot').onchange=$('inkCode').onchange=()=>editPlaces(b=>{
+  b.foot=($('clipFoot').checked?'P1':'S1')+($('inkCode').checked||!b.foot?'C':'');
+});
+$('clipSTL').onclick=()=>save(binarySTL(flexKey(.06)),'papallona-flex-A-006.stl');
 $('upgradeCodes').onclick=()=>editPlaces(b=>{
   b.version=35;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular??=true;b.engrave??=true;
   for(const t of b.tiles)t.revision=35;
@@ -2232,7 +2250,7 @@ async function downloadBoard(btn){
     const blob=await bambuProject(copy,x,y,groove,(p,n,i,count)=>{
       btn.textContent='Placa '+p+' de '+n+(count>1?' · Peça '+i+' de '+count:'');
       return new Promise(r=>setTimeout(r,20));
-    },countsForView(),slotsAvailable,groupingSpec());
+    },countsForView(),slotsAvailable,groupingSpec(),layers);
     save(blob,name+'-'+x+'x'+y+(blob.type==='application/zip'?'-AMS.zip':'.3mf'));
     offerLot(copy,x*y);
     return true;

@@ -1,4 +1,4 @@
-// Les quatre bandes resten fora de les ranures de papallona.
+// Les quatre bandes resten dins del quadrat central, també a les bases P1.
 // Gravat de 0,4 mm. La v15 conserva la matriu original de nou caràcters.
 const font={
   '←':[4,12,31,12,4],'→':[4,6,31,6,4],
@@ -10,6 +10,49 @@ const font={
   '=':[0,7,0,7,0],'↑':[4,14,31,4,4],'↓':[4,4,31,14,4]
 };
 export const opening=[[7,7,0],[43,7,0],[43,43,0],[7,43,0]];
+
+// Una làmina contínua fa de sostre dels buits. Al nucli li traiem exactament
+// aquest volum. La pell de sota, les parets de les lletres i les dimensions
+// són comunes al 3MF i a l’STL. Les cares interiors tenen sentits oposats.
+function inkLayer(tri,outline,top){
+  const vertices=[];
+  const both=(a,b,c)=>{vertices.push(...a,...b,...c);tri(c,b,a)};
+  const corners=z=>outline.map(([x,y])=>[x,y,z]);
+  const low=corners(.4),high=corners(top);
+  both(high[0],high[1],high[2]);both(high[0],high[2],high[3]);
+  for(let i=0;i<4;i++){
+    const j=(i+1)%4;
+    both(low[i],low[j],high[j]);both(low[i],high[j],high[i]);
+  }
+  function face(a,b,c){
+    if(a[2]===0&&b[2]===0&&c[2]===0){
+      const up=p=>[p[0],p[1],.4];
+      both(up(a),up(b),up(c));
+    }
+    if(a[2]===.4&&b[2]===.4&&c[2]===.4)vertices.push(...a,...b,...c);
+    else tri(a,b,c);
+  }
+  return {face,vertices};
+}
+// Acabat nou. Només s’imprimeix la referència de la peça. El marc d’1 mm
+// continua la base fins a la matriu i dona suport a la làmina de color.
+export function centerStamp(code,pad,tri,inkTop){
+  const rows=8*Math.ceil(code.length/5)+3,half=rows===11?4:rows===19?7:10;
+  const turn=(x,y)=>[x+pad,y+pad];
+  const low=25-half,high=25+half;
+  const outline=[[14,low-1],[36,low-1],[36,high+1],[14,high+1]].map(([x,y])=>[...turn(x,y),0]);
+  const ink=inkTop>.4?inkLayer(tri,outline,inkTop):null;
+  const face=ink?.face??tri;
+  const p=(i,j)=>[...turn(15+20*i/31,high-2*half*j/rows),0];
+  const edges=[i=>p(i,rows),i=>p(31,rows-i),i=>p(31-i,0),i=>p(0,i)];
+  for(const [d,edge] of edges.entries()){
+    const n=d%2?rows:31,a=outline[d],b=outline[(d+1)%4];
+    for(let i=0;i<n;i++)face(a,edge(i),edge(i+1));
+    face(a,edge(n),b);
+  }
+  stamp(code,turn,face,rows,half);
+  return {outline,ink:ink&&Float32Array.from(ink.vertices)};
+}
 export function engrave(codes,turns,tri,old=false,piece=''){
   const m=7;
   const rows=8*Math.ceil(piece.length/5)+3,half=rows===11?4:rows===19?7:10;

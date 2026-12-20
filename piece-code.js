@@ -71,7 +71,8 @@ function pack(p,i,variant){
   return text.length===10?alphabet[0]+text:text;
 }
 const signature=t=>{
-  const {series,...item}=worldTile(t);
+  // El codi identifica el paisatge, independentment de l’acabat d’impressió.
+  const {series,foot,...item}=worldTile(t);
   if(item.zone?.cells)item.zone={...item.zone,cells:undefined};
   // Quan el tauler creix, una sortida passa a ser un tram interior.
   // La geometria la fixen els segments i les cotes, no el menú de formes.

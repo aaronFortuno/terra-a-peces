@@ -37,7 +37,7 @@ Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques e
 Obre **Relleus** per explorar 48 peces de 7 cm a escala regional. El selector **Explora els accidents…** enquadra cada forma. A F1 hi ha el volcà i a G2 l’altiplà. Des de la capçalera a H5, l’aigua passa per la vall en V de G5 i el congost de F5 a C5.
 
 - **Fiord**. A **Regió**, marca dues cantonades d’un rectangle de 2 × 3 peces o més. Inclou una peça de mar amb sortida a mar obert en un extrem i allarga el rectangle cap a terra. El taller orienta la llengua de mar cap al massís i pot obrir un segon braç quan hi ha prou amplada. A l’exemple ocupa B1–E3.
-- **Congost fluvial**. Envolta almenys dues peces consecutives d’un mateix riu. Inclou terra als costats per donar espai als vessants, com a C4–F6. Es mantenen la llera i les cotes. La G del gravat identifica els passos interiors entre parets de roca.
+- **Congost fluvial**. Envolta almenys dues peces consecutives d’un mateix riu. Inclou terra als costats per donar espai als vessants, com a C4–F6. Es mantenen la llera i les cotes. La G de la guia d’encaixos identifica els passos interiors entre parets de roca.
 
 Totes dues opcions requereixen peces modulars, sense nuclis ni vies dins la selecció. Els fiords no admeten rius i els congostos necessiten un tram terrestre sense estanys ni desembocadures. El pinzell manté la vall en V per a peces soltes. Els fiords i els congostos antics d’una sola peça es conserven en obrir fitxers desats.
 
@@ -121,7 +121,11 @@ Les **sis posicions amb X inicial** són una referència d’inventari per a pec
 3. Per construir lliurement, tria **Continua un costat**. Selecciona una família per explorar les opcions o prem una vora per comprovar el perfil complet. Per exemple, l’est de B3 té un 4 de plana. El sud de B3 i el nord de B4 tenen un 4= de carretera. També pots cercar pels quatre costats de la peça seleccionada.
 4. **Genera una variant** cerca entre les formes disponibles una geometria interior diferent amb els quatre costats originals. Pots baixar-ne l’STL o conservar el JSON del tauler modificat. El lot original es manté intacte.
 
-Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la cara inferior, sense tocar les ranures. Pots desactivar-los a **Descarrega**. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v32, tria **Actualitza el relleu a la 0.36** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+A **Descarrega → Base i gravat · 1 × 1**, les peces noves tenen la base plana per a safata (S1). Per jugar sense safata, activa **Papallones** (P1) i baixa el connector flexible A. Es col·loca per sota entre dues peces contigües. Comença provant-ne una unió amb supervisió adulta. Les ranures són les mateixes que a les safates i l’ajust físic depèn de la impressora.
+
+Les peces modulars individuals porten només el codi central, gravat a 0,4 mm. Les referències de vora es mantenen al taller i a la guia. El codi curt identifica el paisatge. Per conservar també l’acabat de la base, desa la composició o el codi portàtil. Els blocs múltiples van sense gravats. Els JSON anteriors conserven la base original en reimprimir. Per adoptar els nous relleus als taulers v13–v32, tria **Actualitza el relleu a la 0.36** i desa’n una còpia. Pot caldre reimprimir les peces afectades.
+
+**Fons de contrast · 3MF** afegeix una làmina local darrere del codi (S1C o P1C). Amb primera capa i capes ordinàries de 0,20 mm es veu a la tercera capa. El taller tria el filament que destaca més entre els disponibles a la placa sense afegir canvis manuals al pla. La guia indica la capa i el filament. Si falta un segon color compatible o la placa requereix revisió, el gravat queda del color de la base. Hi pot haver purgues addicionals. Ajusta els gruixos al taller i al laminador i comprova’n la previsualització. L’STL manté el gravat monocrom.
 
 ## Escull l’escala
 
@@ -329,7 +333,7 @@ El bloc pren la mida de les tessel·les del tauler. Els selectors de separador i
 
 A Bambu Studio, obre el 3MF com a projecte, selecciona el perfil de la teva impressora i revisa els filaments i les purgues. La placa de referència és de 256 × 256 mm, amb PLA d’1,75 mm, broquet de 0,4 mm i una purga inicial de 280 mm³ entre colors. Recalcula-la per a les bobines que faràs servir.
 
-També pots descarregar l’STL monocrom. Les ranures inferiors són independents del solc superior opcional. L’opció 2 × 2 ordinària i els lots de tot el tauler conserven la base amb encaixos de papallona.
+També pots descarregar l’STL monocrom. Les ranures inferiors són independents del solc superior opcional. L’opció 2 × 2 ordinària i els altres blocs ordinaris conserven la base amb encaixos de papallona.
 
 ### Preparar la safata
 

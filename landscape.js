@@ -71,7 +71,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=9)board.bridges=true;
   if(version>=24)board.tunnels=true;
   if(version>=46)board.followCoast=true;
-  if(version>=47)board.fields=4;
+  if(version>=47){board.fields=4;board.foot='S1C'}
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=44){
     for(const k of ['paths','farms']){
@@ -184,6 +184,11 @@ export function landformsExample(){
 export function restoreLandscape(raw,context=false){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
   const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false,normalDensity,false,context);
+  // La geometria de la cara inferior es versiona a part del paisatge.
+  if(raw.foot!==undefined){
+    if(raw.version<47||!['S1','S1C','P1','P1C'].includes(raw.foot))throw Error('Base incompatible.');
+    b.foot=raw.foot;
+  }else delete b.foot;
   if(raw.frame)b.frame=readFrame(raw.frame);
   if(raw.version>=26&&style==='mixed'){
     if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');

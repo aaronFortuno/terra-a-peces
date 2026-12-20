@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.57.0-beta.1 · Base per a safata i codi de contrast
+
+- Les peces noves d’1 × 1 tenen la base plana i només porten el codi central. Els símbols de vora es poden consultar al taller.
+- A Descarrega → Base i gravat pots activar les ranures i baixar la papallona flexible per jugar sense safata. Les composicions antigues conserven la base original.
+- El 3MF pot donar contrast al fons del gravat a la primera capa que el cobreix. El taller aprofita una bobina de la placa sense afegir canvis manuals al pla de capes.
+
 ## 0.56.0-beta.1 · Plaques optimitzades
 
 - A Descarrega, el taller proposa com repartir les peces del tauler. Pots descarregar totes les plaques o una de concreta.

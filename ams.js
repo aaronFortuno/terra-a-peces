@@ -2,7 +2,7 @@ import {sea} from './land.js';
 import {typesFor,categories,protectedTypes,keepSand} from './filaments.js';
 import {regions,geometry} from './mesh.js';
 import {perPlate,sideOf} from './sizes.js';
-import {heightBands,analyse,freeBase,bestBase,combine,incompatible} from './print-height.js';
+import {heightBands,inkReport,hasInk,freeBase,bestBase,combine,incompatible} from './print-height.js';
 import {packPlates} from './pack-plates.js';
 
 export const defaultCapacity=4,maxCapacity=16;
@@ -152,7 +152,7 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
       if(byLayer){
         const masks=blocks.map(b=>b.masks).reduce(combine);
         const local=masks.map(m=>slots.reduce((v,s,k)=>v|(((m>>s)&1)<<k),0));
-        lot.reports.push(analyse(local,slotsAvailable,spec));
+        lot.reports.push(inkReport(local,lot.colors,slots.indexOf(blocks[0].base),slotsAvailable,spec,hasInk(blocks[0].area.tiles[0])));
       }
       const w=Math.min(across,blocks.length)*(side*cols+4)-4,h=Math.ceil(blocks.length/across)*(side*rows+4)-4;
       const bottom=byLayer&&slots.length>1&&h+38<=256?Math.min((256-h)/2,256-h-33):(256-h)/2;

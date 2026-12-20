@@ -13,10 +13,15 @@ export function* printParts(area,profile=defaults(),prepared){
     yield core({...g,...surface(g)},0);
     return;
   }
-  const g=prepared??geometry(area,undefined,skin);
+  const g=prepared??geometry(area,undefined,skin,profile.ink?.top);
   const {assignments,names=namesFor(profile)}=profile;
   const coreMesh=g.vault?.core?surface({...g,deck:{vertices:[],faces:[],contacts:new Set()}}):null;
   yield core(coreMesh?{...g,...coreMesh}:g,profile.base??assignments[0]);
+  if(g.ink){
+    const insert=core({positions:[],indices:[],walls:g.ink},profile.ink.id);
+    insert.name='Fons del gravat';
+    yield insert;
+  }
   // En v11 conservem els volums per tipus, encara que comparteixin filament.
   const separate=(area.tiles?.[0]??area).revision>=11;
   const count=g.labels.length,types=typesFor(g).subarray(0,count);

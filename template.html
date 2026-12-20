@@ -419,6 +419,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #blockFit #blockFrame{font-size:13px;min-height:34px;background:transparent}
 #blockError{color:#8f3915}
 .download:has(#oneScope:not([hidden]) #markRow:not([hidden])) #engraveRow{display:none}
+#engraveRow label{display:flex;align-items:center;gap:8px;min-height:32px}
+#engraveRow button{width:100%;margin:4px 0}
 #blockViews{display:flex;gap:6px}
 #blockViews:has(#blockBase:not([hidden])) button{padding:5px;font-size:13px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
 #toolbox:has(#coastTools[hidden]):has(#riverActions[hidden]){display:none}
@@ -901,8 +903,8 @@ body:has(#tour:not([hidden])) footer{display:none}
         <p>Les peces s’han girat per posar la vora triada al mig. El gràfic en mostra el perfil de dalt a baix. Per explorar una altra peça, selecciona-la al tauler i torna a obrir l’ajuda.</p>
       </div>
       <p id="noExample">Per veure les vores de la peça seleccionada, activa <b>Peces modulars</b> a <b>Encaixos i inventari</b> en un tauler nou.</p>
-      <h3>Com llegeixo la base?</h3>
-      <p>Posa la peça de cap per avall amb la vora que vols llegir a baix. Busca la parella del codi. L’extrem esquerre d’una vora coincideix amb el dret de l’altra.</p>
+      <h3>Com comprovo una unió?</h3>
+      <p>Compara el relleu i el traçat de les dues vores. Al taller també pots consultar els seus símbols. L’extrem esquerre d’una vora coincideix amb el dret de l’altra.</p>
       <div class="how-keys"><div><b>2 ↔ 3</b>Costa</div><div><b>4= ↔ 4=</b>Carretera</div><div><b>4↓1 ↔ 4↑1</b>Riu</div><div><b>7A ↔ 7A</b>Coll alpí</div></div>
       <p>Si gires una peça, revisa totes les vores que toca. A <b>Encaixos i inventari → Comprova encaixos</b> pots comparar els perfils sencers abans d’imprimir.</p>
       <details><summary>Tots els codis de vora</summary>
@@ -910,7 +912,7 @@ body:has(#tour:not([hidden])) footer{display:none}
         <p><b>2 ↔ 3</b> mar i plana · <b>5 ↔ 6</b> plana i muntanya · <b>8 ↔ 9</b> muntanya i alta muntanya · <b>11 ↔ 12</b> mar i muntanya · <b>13 ↔ 14</b> mar i alta muntanya · <b>15 ↔ 16</b> plana i alta muntanya.</p>
         <p><b>17</b> illa · <b>18</b> entrada de mar · <b>19</b> coll. Cada forma demana la mateixa forma a l’altra peça.</p>
         <p>Conserva els signes i les lletres. <b>=</b> carretera · <b>P</b> pont marítim · <b>A</b> coll alpí · <b>C</b> costa centrada · <b>D</b> delta · <b>E</b> estuari · <b>F</b> fiord · <b>G</b> congost · <b>L</b> llac. Als rius, ajunta una sortida <b>↓</b> amb una entrada <b>↑</b> i fes coincidir la xifra de la cota, si n’hi ha.</p>
-        <p>Per tenir-los a la base, tria peces individuals i activa <b>Grava els codis · 1 × 1</b> quan les descarreguis.</p>
+        <p>Les peces noves només porten gravat el codi central. Serveix per trobar la peça al taller.</p>
       </details>
     </div>
     <div id="summitPage" hidden>
@@ -1156,7 +1158,15 @@ body:has(#tour:not([hidden])) footer{display:none}
 <div class="download">
 
 <div id="scope" role="group" aria-label="Què vols descarregar?"><button id="scopeAll" aria-pressed="true">Tot el tauler</button><button id="scopeOne" aria-pressed="false">Peça o bloc</button></div>
-<label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis · 1 × 1</label>
+<details class="more" id="engraveRow" hidden>
+  <summary>Base i gravat · 1 × 1</summary>
+  <button class="quiet" id="newFoot" hidden>Passa a la base nova sense codis de vora</button>
+  <label id="engraveOption"><input type="checkbox" id="engrave"><span id="engraveLabel">Grava el codi central</span></label>
+  <label id="inkOption"><input type="checkbox" id="inkCode"> Fons de contrast · 3MF</label>
+  <p id="inkHint">Una capa sota el codi amb un color de la placa, si hi ha una altra bobina disponible. Pot afegir purgues.</p>
+  <label id="clipOption"><input type="checkbox" id="clipFoot"> Papallones per jugar sense safata</label>
+  <button class="quiet" id="clipSTL" hidden>Descarrega la papallona · STL</button>
+</details>
 <div id="oneScope" hidden>
 <strong id="singleTitle"></strong>
 <label>Format<select id="block"></select></label>
