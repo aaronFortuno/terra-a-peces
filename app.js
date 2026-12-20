@@ -237,6 +237,7 @@ function pose(plan=false){
   controls.enableRotate=!plan&&!painting;controls.minZoom=.65;controls.maxZoom=Math.max(8,data.nx,data.ny);
   controls.maxPolarAngle=solo?Math.PI-.001:1.48;
   controls.addEventListener('change',draw);
+  controls.addEventListener('start',()=>tour?.('scene'));
   $('angle').setAttribute('aria-pressed',String(!plan));$('top').setAttribute('aria-pressed',String(plan));
   fit(true);
 }
@@ -712,6 +713,7 @@ function init(key,restored){
   $('batchX').value=$('batchY').value='1';$('batchMark').checked=false;
   buildTiles(data.tiles.map((_,i)=>i),true,()=>{
     paintColors();place();pose();choose(active);updateHelp();batchInfo();
+    tour?.('examples');
   });
 }
 const canvas=renderer.domElement,grid=$('touchGrid'),ray=new T.Raycaster();
@@ -836,7 +838,10 @@ function commitStroke(s){
   let next;
   try{next=finishStroke(data,s)}
   catch(error){$('help').textContent=error.message;return}
-  if(next)track('edita_paisatge',s.tool);
+  if(next){
+    track('edita_paisatge',s.tool);
+    if(s.tool==='paint')tour?.('paint');
+  }
   if(s.tool==='river'){
     if(next){stopDrawing();applyBasin(next,s.path[0]);return}
     draft.path=s.path;updateDraft();
@@ -1005,6 +1010,11 @@ function applyBasin(next,index,record=true,note=''){
       place();fit();
     }else if(resized){configureSize();place();fit(true)}
     choose(index);updateHelp();batchInfo();
+    if(record){
+      if(previous.side!==next.side)tour?.('sideLength');
+      if(previous.scale!==next.scale)tour?.('scale');
+      if((roadEdit&&previous.roads.length!==next.roads.length)||next.routes?.length>previous.routes?.length)tour?.('toolbox');
+    }
     if(note)$('help').textContent=note;
   });
 }
@@ -1090,7 +1100,7 @@ function syncTools(){
   $('scale').lastElementChild.hidden=$('scale').lastElementChild.disabled=modern;
   if(modern){
     const {km}=scales[data.scale],span=kmPerTile(km,sideOf(data));
-    $('boardSize').hidden=data.version<17;
+    $('tileControl').hidden=$('boardSize').hidden=data.version<17;
     $('boardSummary').textContent=data.nx+' × '+data.ny+' peces';
     $('growBoard').hidden=data.version<23;
     for(const {button,id,dx,dy,cut} of growthEdges){
@@ -1100,7 +1110,9 @@ function syncTools(){
       $(button).title=error||$(id).title;
     }
     $('sideLength').value=sideOf(data);
-    $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+fmt(span*data.nx)+' × '+fmt(span*data.ny)+' km · Altures i símbols exagerats';
+    const area=fmt(span*data.nx)+' × '+fmt(span*data.ny)+' km';
+    $('dimensionsGuide').dataset.area=area;
+    $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+area+' · Altures i símbols exagerats';
     if(data.version>=9)$('extent').textContent+=' · '+landscapesByScale[data.scale].description;
     $('bridges').checked=data.bridges??data.version>=8;
     $('tunnels').parentElement.hidden=data.version<24;
@@ -1433,7 +1445,7 @@ function pick(i){
   if(painting){
     clearHover();commitStroke(dab(i));return;
   }
-  if(!draft){actions.select();choose(i);return}
+  if(!draft){actions.select();choose(i);tour?.('scene');return}
   const {routes,path}=draft;
   if(!allowed(i)){
     $('help').textContent='Tria una peça marcada en taronja. Cal avançar per un costat, sense repetir peces.';
@@ -1956,7 +1968,7 @@ for(const panel of document.querySelectorAll('aside>.panel')){
     }
     if(!panel.open)return;
     if(panel.id==='boardPanel')mapDraw();
-    if($('tour').open)return;
+    if(!$('tour').hidden)return;
     if(matchMedia('(max-width:760px),(max-height:520px)').matches){
       const bar=panel.parentElement;
       if(bar.id==='printSide')bar.scrollTop=0;
@@ -1964,5 +1976,12 @@ for(const panel of document.querySelectorAll('aside>.panel')){
     }
   });
 }
+let tour;
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);
-setupTour($,sidePanel,()=>painting||draft||roadEdit||zoning||matching);
+tour=setupTour($,sidePanel,()=>painting?'paint':draft?'river':roadEdit?'road':null,()=>{
+  if(draft?.path.length)return false;
+  if(draft)stopDrawing();
+  if(painting)setPaint(false);
+  if(roadEdit)editRoad(false);
+  return true;
+});

@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.43.1-beta.1 · Aprèn practicant
+
+- La visita guiada et proposa vuit accions al tauler real. Pots provar-les, desfer edicions, saltar passos o sortir de la guia sense perdre la feina.
+- El pas de mida i escala ressalta els dos selectors junts i et convida a comparar-ne els efectes.
+
 ## 0.43.0-beta.1 · Dunes i pinzell continu
 
 - Arrossega el pinzell sobre el visor o el mapa. El relleu es modifica quan deixes anar el punter i pots desfer tota la passada de cop.

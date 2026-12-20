@@ -1,111 +1,167 @@
 import {track} from './analytics.js';
 
 const steps=[
-  ['random','Comença amb un paisatge','Explora els exemples de la barra superior o crea un tauler nou. Amb Sorpresa pots triar les dimensions i la densitat de rius, poblacions i vies.'],
-  ['scene','Explora el tauler','Arrossega per girar, amplia amb la roda o amb dos dits i toca una peça per provar-ne variants. Apropa’t a una vora per afegir o treure una franja.'],
-  ['paint','Pinta el relleu','Tria el pinzell i arrossega sobre la maqueta o el mapa. Prova de crear un desert amb dunes. Les peces vermelles es conserven i Desfés anul·la tot el traç.','boardPanel'],
-  ['toolbox','Connecta les peces','Amb Nou riu, traça un curs cap al mar o una vora. Uneix un afluent a un riu i fes servir Vies per dibuixar carreteres.','boardPanel'],
-  ['tileControl','Decideix què hi cap','Ajusta el costat de les peces i l’escala del paisatge. A Detalls automàtics pots afegir roques si queden filaments lliures.','sizePanel'],
-  ['filamentCount','Prepara els colors','Indica quants colors pot imprimir la màquina. Pots conservar tots els tons o reduir la paleta per adaptar cada peça als filaments disponibles.','materialsPanel'],
-  ['scope','Tria què imprimir','Descarrega una sola peça per provar-ne l’encaix o prepara tot el tauler per lots. El format 3MF conserva els materials.','printPanel'],
-  ['save','Guarda la feina','Desa el tauler en un fitxer JSON. Amb Obre el podràs reprendre o compartir amb la classe. Trobaràs aquesta guia al peu del taller.']
+  ['examples','Tria un paisatge','Obre un exemple de la barra superior o crea el teu amb «Nou tauler».'],
+  ['scene','Explora el tauler','Toca una peça per veure’n les variants. Arrossega per girar el tauler o amplia’l amb la roda o amb dos dits.'],
+  ['paint','Pinta el relleu','Obre el pinzell. Tria una forma de relleu i pinta una o més peces al visor o al mapa.','boardPanel'],
+  ['toolbox','Connecta les peces','Amb «Vies», uneix dues peces de terra. O traça un riu des de la muntanya fins al mar.','boardPanel'],
+  ['dimensionsGuide','Canvia la mida i l’escala','Canvia el costat de la peça i prova una altra escala. Compara com varia el detall del paisatge.','sizePanel'],
+  ['filamentCount','Prepara els colors','Prova de reduir els filaments del 3MF i mira quins colors canvien al visor. Pots tornar a conservar-los tots.','materialsPanel'],
+  ['scope','Tria què imprimir','Alterna entre «Peça o bloc» i «Tot el tauler» per comparar els formats disponibles.','printPanel'],
+  ['save','Guarda la feina','Prem «Desa» per descarregar el tauler en JSON. Amb «Obre» el podràs reprendre més endavant.']
 ];
 const key='terra.visita.v1';
-export function setupTour($,sidePanel,editing){
-  const dialog=$('tour'),next=$('tourNext'),back=$('tourBack'),ring=$('tourRing');
-  let index,focus,restore,route,frame;
-  const close=()=>{
-    cancelAnimationFrame(frame);
-    dialog.close();
-    restore();
-    focus?.focus({preventScroll:true});
-  };
-  function position(){
-    if(!dialog.open)return;
-    const pad=12,w=innerWidth,h=innerHeight;
-    const card=$('tourCard'),cw=card.offsetWidth,ch=card.offsetHeight;
-    let left=(w-cw)/2,top=(h-ch)/2;
-    const rect=index>=0&&$(route[index][0]).getBoundingClientRect();
-    ring.hidden=!rect||!rect.width;
-    if(!ring.hidden){
-      let {x,y,width,height}=rect;
-      if(route[index][0]==='scene'){
-        // Deixem visible la part central del visor també en vertical.
-        width=Math.min(width*.76,w*.7);height=Math.min(height*.8,h*.5);
-        x+=(rect.width-width)/2;y+=(rect.height-height)/2;
-        if(w>=900){
-          const right=Math.min(x+width,w-cw-40);
-          if(x<cw+40&&right>x+220)width=right-x;
-          else if(x<cw+40){x=cw+40;width=Math.min(width,w-x-15)}
-        }else if(y+height+ch+40>h&&y<ch+40){
-          y=Math.max(16,Math.min(y,h-ch-40-height));
-          height=Math.min(height,h-y-ch-40);
-        }
-      }
-      const gap=24;
-      if(y+height+gap+ch+pad<h)top=y+height+gap;
-      else if(y>ch+pad+gap)top=y-ch-gap;
-      else if(x>cw+gap+pad)left=x-cw-gap;
-      else if(x+width+gap+cw+pad<w)left=x+width+gap;
-      else top=y+height/2>h/2?pad:h-ch-pad;
-      Object.assign(ring.style,{left:x-6+'px',top:y-6+'px',width:width+12+'px',height:height+12+'px'});
+
+export function setupTour($,sidePanel,mode,finishTool){
+  const welcome=$('tourWelcome'),bar=$('tour'),next=$('tourNext'),back=$('tourBack'),ring=$('tourRing');
+  const done=new Set();
+  let current,frame,blocked=false;
+  const target=()=>{
+    if(blocked)return $('riverDraft');
+    if(current==='paint'&&mode()==='paint')return $('paintBar');
+    if(current==='toolbox'){
+      if(mode()==='river')return $('riverDraft');
+      if(mode()==='road')return $('roadBar');
     }
-    dialog.classList.toggle('intro',ring.hidden);
-    Object.assign(card.style,{left:left+'px',top:top+'px'});
+    return $(current);
+  };
+  // El marc no captura el punter. Limitem el ressaltat a la part visible
+  // del control quan l'usuari desplaça el contingut del panell.
+  function position(){
+    if(!current)return;
+    const el=target(),box=el.getBoundingClientRect();
+    let {left,right,top,bottom}=box;
+    for(const parent of [el.closest('.panel-content'),el.closest('aside')]){
+      if(!parent)continue;
+      const rect=parent.getBoundingClientRect();
+      top=Math.max(top,rect.top);bottom=Math.min(bottom,rect.bottom);
+    }
+    ring.hidden=bottom<=top||right<=left;
+    if(ring.hidden)return;
+    const gap=current==='scene'?-3:5;
+    left=Math.max(3,left-gap);top=Math.max(3,top-gap);
+    right=Math.min(innerWidth-3,right+gap);bottom=Math.min(bar.getBoundingClientRect().top-3,bottom+gap);
+    Object.assign(ring.style,{left:left+'px',top:top+'px',width:right-left+'px',height:bottom-top+'px'});
   }
-  function show(i){
-    index=i;
-    const [target,title,body,panel]=route[i]??[null,'Et donem la benvinguda a Terra a peces','Inventa un paisatge, modifica’n el relleu i prepara les peces per imprimir-les en 3D. Vols descobrir les eines amb una visita curta?'];
+  function queue(){
+    if(!current)return;
+    cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(position);
+  }
+  const sizing=new ResizeObserver(queue);
+  function guide(){
+    if(!current)return;
+    if(mode()!=='river')blocked=false;
+    const i=steps.findIndex(([id])=>id===current),last=i===steps.length-1;
+    const complete=done.has(current)&&!blocked,tool=mode();
+    let text=steps[i][2];
+    if(blocked)text='Acaba el riu o prem «Cancel·la» abans de canviar de pas. Pots sortir de la guia i continuar el traç.';
+    else if(current==='paint'&&tool==='paint')text=complete?
+      'Has pintat el relleu. Continua pintant o prem «Desfés» per recuperar tota la passada.':
+      'Tria un pinzell, com ara «Dunes», i arrossega sobre el tauler. Les peces vermelles es conserven.';
+    else if(current==='toolbox'&&tool==='river')text='Traça el riu fins al mar, un afluent fins a un riu o acaba el curs en una vora del tauler.';
+    else if(current==='toolbox'&&tool==='road')text='Arrossega entre dues peces de terra veïnes. Afegeix més trams o prem «Fet» per tancar l’eina.';
+    else if(current==='dimensionsGuide'){
+      if(complete)text='Cada peça fa '+$('sideLength').selectedOptions[0].text+' de costat i el tauler representa '+$('dimensionsGuide').dataset.area+'. Pots tornar als valors inicials.';
+      else if(done.has('scale'))text='Ara canvia el costat de la tessel·la. Mira com varien els centímetres del tauler sota el visor.';
+      else if(done.has('sideLength'))text='Ara tria una altra escala. Observa com canvien els rius, els boscos i els nuclis de població.';
+    }else if(current==='save'&&complete)text='Has iniciat la descàrrega. Per repetir el recorregut, prem «Guia» al peu del taller.';
+    bar.classList.toggle('done',complete);
+    $('tourStep').textContent=(complete?'✓ ':'')+'Pas '+(i+1)+' de '+steps.length;
+    $('tourTitle').textContent=steps[i][1];
+    $('tourBody').textContent=text;
+    back.hidden=!i;
+    next.textContent=blocked?'Mostra el riu':last?'Acaba':complete?'Següent':'Salta el pas';
+    sizing.disconnect();sizing.observe(target());sizing.observe(bar);
+    queue();
+  }
+  function reveal(){
+    const panel=blocked?'boardPanel':steps.find(([id])=>id===current)[3];
     if(panel){
       sidePanel($(panel).closest('aside').id==='printSide'?'print':'edit');
       $(panel).open=true;
+      target().scrollIntoView({block:'center',behavior:'instant'});
     }
-    $('tourStep').textContent=i<0?'Guia del taller':`Pas ${i+1} de ${route.length}`;
-    $('tourTitle').textContent=title;
-    $('tourBody').textContent=body;
-    back.hidden=i===0;back.textContent=i<0?'Ara no':'Enrere';
-    next.textContent=i<0?'Inicia la visita':i===route.length-1?'Acaba':'Següent';
-    if(!dialog.open)dialog.showModal();
-    if(i===0)track('visita_guiada','inici');
-    if(back.hidden||i<=0)next.focus({preventScroll:true});
-    cancelAnimationFrame(frame);
-    const place=()=>{
-      if(panel)$(target).scrollIntoView({block:'center',behavior:'instant'});
-      position();
-    };
-    place();
-    frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(place)});
+    guide();
   }
-  function open(welcome){
-    if(dialog.open)return;
-    focus=document.activeElement;
-    const side=$('dock').dataset.side;
-    const panels=[...document.querySelectorAll('aside>.panel')],active=panels.filter(p=>p.open);
-    const scroll=[...document.querySelectorAll('aside,.panel-content')].map(el=>[el,el.scrollTop]);
-    restore=()=>{
-      for(const panel of panels)panel.open=active.includes(panel);
-      sidePanel(side||'edit');
-      requestAnimationFrame(()=>{for(const [el,y] of scroll)el.scrollTop=y});
-    };
-    // No tanquem una edició que s'estigui fent en reprendre la guia.
-    route=steps.filter(([target,,,panel])=>!panel||(!editing()||!['boardPanel','sizePanel'].includes(panel))&&!$(target).closest('[hidden]'));
-    show(welcome?-1:0);
-    try{localStorage.setItem(key,'1')}catch{}
+  function close(){
+    current=null;bar.hidden=true;
+    cancelAnimationFrame(frame);sizing.disconnect();
+    $('tourOpen').focus({preventScroll:true});
   }
-  next.onclick=()=>{
-    if(index<route.length-1)show(index+1);
-    else{track('visita_guiada','final');close()}
-  };
-  back.onclick=()=>index<0?close():show(index-1);
+  function move(delta){
+    const i=steps.findIndex(([id])=>id===current);
+    if(i+delta===steps.length){track('visita_guiada','final');close();return}
+    if(i+delta<0)return;
+    if(!finishTool()){blocked=true;reveal();return}
+    let j=i+delta;
+    // Els taulers antics poden no tenir eines de terreny o d'impressió.
+    while(steps[j][3]&&$(steps[j][0]).closest('[hidden]'))j+=delta;
+    current=steps[j][0];reveal();
+    if(back.hidden)next.focus({preventScroll:true});
+  }
+  function start(){
+    done.clear();blocked=false;
+    const tool=mode();
+    current=tool==='paint'?'paint':tool==='road'||tool==='river'?'toolbox':'examples';
+    bar.hidden=false;reveal();next.focus({preventScroll:true});
+    track('visita_guiada','inici');
+  }
+  function did(id){
+    if(!current)return;
+    if(id==='examples'&&current!=='examples'){
+      done.clear();
+      current='examples';
+    }
+    if(current==='dimensionsGuide'&&(id==='scale'||id==='sideLength')){
+      done.add(id);
+      if(done.has('scale')&&(done.has('sideLength')||$('boardSize').hidden))done.add(current);
+    }else if(id===current)done.add(id);
+    else return;
+    guide();
+  }
+  for(const id of ['filamentCount','printerSetting','printerCapacity'])
+    $(id).addEventListener('change',()=>did('filamentCount'));
+  $('examples').addEventListener('click',e=>{
+    if(current==='examples'&&e.target.closest('button'))did('examples');
+  });
+  for(const id of ['scopeOne','scopeAll'])$(id).addEventListener('click',()=>did('scope'));
+  $('save').addEventListener('click',()=>did('save'));
+  for(const id of ['top','angle','spread'])$(id).addEventListener('click',()=>did('scene'));
+  // Les eines substitueixen els botons per la paleta o pels controls de traç.
+  const tools=new MutationObserver(changes=>{
+    if(!current)return;
+    if((current==='paint'||current==='toolbox'||blocked)&&changes.some(c=>c.attributeName==='hidden'))guide();
+    else queue();
+  });
+  for(const id of ['paintBar','roadBar','riverDraft'])tools.observe($(id),{attributes:true,attributeFilter:['hidden','style']});
+  $('tourOpen').onclick=start;
+  $('tourStart').onclick=()=>{welcome.close();start()};
+  $('tourLater').onclick=()=>welcome.close();
+  next.onclick=()=>move(1);back.onclick=()=>move(-1);
   $('tourClose').onclick=close;
-  dialog.oncancel=e=>{e.preventDefault();close()};
-  dialog.onkeydown=e=>{
-    if(e.key==='ArrowRight')next.click();
-    if(e.key==='ArrowLeft'&&index>0)back.click();
+  $('tourTitle').onclick=()=>{
+    reveal();
+    const el=target();
+    const control=el.matches('button,select')?el:el.querySelector('button:not(:disabled),select:not(:disabled)');
+    control?.focus({preventScroll:true});
   };
-  window.addEventListener('resize',position);
-  $('tourOpen').onclick=()=>open(false);
-  try{if(localStorage.getItem(key))return}catch{return}
-  if($('loading').open)$('loading').addEventListener('close',()=>open(true),{once:true});
-  else open(true);
+  window.addEventListener('resize',queue);
+  document.addEventListener('scroll',queue,true);
+  document.addEventListener('keydown',e=>{
+    if(!current||document.querySelector('dialog[open]'))return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}
+    else if(bar.contains(e.target)){
+      if(e.key==='ArrowRight')next.click();
+      if(e.key==='ArrowLeft'&&!back.hidden)back.click();
+    }
+  },true);
+  try{
+    if(!localStorage.getItem(key)){
+      localStorage.setItem(key,'1');
+      if($('loading').open)$('loading').addEventListener('close',()=>welcome.showModal(),{once:true});
+      else welcome.showModal();
+    }
+  }catch{/* La guia continua disponible sense emmagatzematge persistent. */}
+  return did;
 }

@@ -28,6 +28,10 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Guia interactiva · 0.43.1
+
+La guia permet practicar al tauler i reconeix les accions fetes. El pas 5 agrupa la mida física i l’escala. La guia es pot tancar sense descartar traços pendents.
+
 ## Paisatges àrids i pinzell · 0.43
 
 Les formes opcionals `dunes` i `desert` aprofiten la cota de plana dels taulers amb generador 38. Només s’apliquen quan es pinten. Es mantenen les vores i la geometria de les llavors ja desades. El gest complet es valida en deixar anar el punter.

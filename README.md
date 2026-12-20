@@ -4,7 +4,7 @@
 
 ## On és cada eina?
 
-La primera vegada pots fer una visita guiada. Per repetir-la, prem **Guia** al peu del taller.
+La primera vegada pots fer una visita guiada. Les instruccions apareixen a baix i treballes sobre el tauler real. Una marca ✓ indica que has provat l’acció. Al pas 5, canvia el costat de la peça i l’escala en l’ordre que vulguis. Toca el títol del pas per tornar a veure els controls. Pots saltar passos o tancar la guia sense perdre les edicions. Per repetir-la, prem **Guia** al peu del taller.
 
 En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra i la impressió a la dreta. En pantalles més petites, usa **Edita** i **Imprimeix** per canviar de panell sense perdre la vista.
 

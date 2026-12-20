@@ -362,7 +362,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #loadProgress{width:100%;accent-color:var(--ink);margin-top:16px}
 #boardSize{margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 #boardSize strong{font-size:14px}#resizeBoard{padding:5px 10px}
-#sideLength{margin:0;width:auto;padding:5px 9px}#tileControl{margin-top:8px}
+#tileControl #sideLength{margin:0;width:auto;min-width:84px;padding:5px 9px}#dimensionsGuide{display:grid;gap:6px}#tileControl{margin-bottom:5px}
 @media(max-width:980px){header .brand{width:auto}header .files{width:auto}header .switch{width:100%;order:3;justify-content:center}header{justify-content:space-between}}
 @media(max-width:560px){#generate{padding:16px}#generate form{gap:11px}header .brand .beta{display:none}header .switch button{flex:1;white-space:nowrap}header .files .quiet{font-size:0}header .files .quiet::after{content:'↺';font-size:19px}#generate select,#generate input[type=number]{font-size:16px}#dimensions strong{font-size:20px}}
 #generate #newSettings{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
@@ -566,22 +566,53 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #tourOpen{display:flex;align-items:center;gap:4px;font-weight:650;color:#185845;min-height:26px}
 #tourOpen svg{width:16px;height:16px}
 @media(max-width:520px){footer nav a{display:none}}
-#tour{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
-#tour::backdrop{background:transparent}
-#tour.intro{background:#10291e75}
-#tourRing{position:absolute;border:2px solid #fff9db;border-radius:13px;box-shadow:0 0 0 100vmax #10291e91,0 0 0 4px #f3bb64}
-#tourCard{position:absolute;width:min(366px,100% - 24px);max-height:calc(100% - 24px);overflow:auto;border-radius:18px;padding:21px;background:#fffef9;color:#183d32;box-shadow:0 12px 50px #10291e40;text-align:left}
+#tourWelcome{max-width:min(400px,94vw);padding:24px}
+#tourWelcome h2{font:700 25px/1.12 Georgia,serif;margin:10px 0}
+#tourWelcome p{font-size:16px;line-height:1.45;margin:10px 0 18px}
+#tourWelcome strong{color:#397254;font-size:14px}
+#tourWelcome .row{justify-content:space-between}
+#tourWelcome button{font-size:15px}
+body:has(#tour:not([hidden])) footer{display:none}
+#tour{flex:none;display:flex;align-items:center;gap:18px;padding:12px 22px;background:#f6faf1;border-top:1px solid #acc4ad;color:#183d32;box-shadow:0 -4px 16px #163a3010}
+#tourRing{position:fixed;z-index:12;pointer-events:none;border:2px solid #c26121;border-radius:11px;box-shadow:0 0 0 2px #fff9db,0 0 0 6px #f3bb643d}
+#tourHeading{display:grid;gap:3px;flex:none}
 #tourStep{font-size:13px;font-weight:700;color:#397254}
-#tourTitle{font:700 25px/1.1 Georgia,serif;margin:12px 0 8px;letter-spacing:-.4px}
-#tourBody{font-size:16px;line-height:1.45;margin:0 0 18px;color:#40554c}
-#tourCard button{font-size:15px;min-height:40px;padding-inline:16px}
-#tourCard #tourClose{position:absolute;right:9px;top:8px;font-size:23px;background:none;border:0;padding:0;width:40px}
-#tourNav{display:flex;align-items:center;justify-content:space-between;gap:6px}
-#tourNext{margin-left:auto}
-@media(prefers-reduced-motion:no-preference){#tourRing,#tourCard{transition:top .2s,left .2s,width .2s,height .2s}}
+#tourTitle{font:700 21px/1.15 Georgia,serif;letter-spacing:-.3px;background:none;border:0;min-height:0;padding:0;text-align:left}
+#tourTitle:hover{text-decoration:underline;text-underline-offset:3px}
+#tourBody{font-size:15px;line-height:1.4;margin:0;max-width:76ch;color:#344f43;text-wrap:pretty}
+#tourNav{display:flex;gap:8px;align-items:center;margin-left:auto;white-space:nowrap}
+#tourClose{font-size:23px;min-width:36px;background:none;border:0;padding:0}
+#tourClose:hover{background:#e5eee2}
+#tourNext{min-width:100px}
+#tour.done #tourNext{background:#195645;color:#fff;border-color:#195645}
+@media(prefers-reduced-motion:no-preference){#tourRing{transition:width .18s,height .18s}}
+@media(max-width:980px){
+  #tour{display:grid;grid-template-columns:1fr auto;gap:5px 10px;padding:9px 14px}
+  #tourHeading{display:flex;align-items:baseline;gap:10px}
+  #tourNav{grid-column:2;grid-row:1/3}
+  #tourTitle{font-size:18px}
+  #tourBody{font-size:14px}
+}
+@media(max-width:760px) and (orientation:portrait){
+  #tour{grid-template-columns:auto 1fr;gap:6px;padding:8px 12px max(8px,env(safe-area-inset-bottom))}
+  #tourHeading{display:contents}
+  #tourTitle{grid-column:1/3;grid-row:1}
+  #tourBody{grid-column:1/3;grid-row:2;line-height:1.3}
+  #tourNav{grid-column:2;grid-row:3;gap:4px}
+  #tourNav button{padding:5px 9px;min-height:36px}
+  #tourStep{grid-row:3;white-space:nowrap}
+  #tourNext{min-width:0}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #tour{padding:5px 10px;gap:2px 6px}
+  #tourBody{font-size:13px;line-height:1.25}
+  #tourNav{gap:4px}
+  #tourNav button{min-height:34px;padding:4px 7px}
+  #tourTitle{font-size:16px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
-<div class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="openRelief">Relleus</button><button id="personal" hidden>El meu tauler</button></div>
+<div id="examples" class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="openRelief">Relleus</button><button id="personal" hidden>El meu tauler</button></div>
 <div class="row files"><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
@@ -712,8 +743,12 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <div><button id="cutEast" aria-label="Retira la columna de l’est">−</button>Est<button id="addColumn" aria-label="Afegeix una columna a l’est">+</button></div>
   </div>
   </details><button class="quiet" id="undoGrowth" hidden>Desfés el canvi de mida</button>
-  <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>
-  <label for="scale">Escala</label><select id="scale"></select><details class="more"><summary>Distàncies i proporcions</summary><p id="extent"></p></details>
+  </div>
+  <div id="dimensionsGuide">
+    <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div>
+  <label for="scale">Escala</label><select id="scale"></select>
+  </div>
+  <details class="more"><summary>Distàncies i proporcions</summary><p id="extent"></p></details>
   <div id="landSettings">
     <label><input id="forest" type="checkbox"> Vegetació en relleu</label>
     <label><input id="bridges" type="checkbox" checked> Ponts sobre els rius</label>
@@ -792,21 +827,28 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <p><span>Un projecte d’</span><a class="umbrella" href="https://ortogra.fi/" target="_blank" rel="noreferrer">
     <svg viewBox="0 0 48 48" fill="none" stroke-linecap="round" aria-hidden="true"><circle cx="22" cy="28" r="14" stroke="currentColor" stroke-width="5.5"/><path d="m27 9 7-6" stroke="#b84f34" stroke-width="4.5"/></svg><span>ortogra<span>.</span>fi</span></a></p>
   <nav aria-label="Informació del projecte">
-    <button id="tourOpen" aria-haspopup="dialog" aria-label="Visita guiada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 2v2"/></svg>Guia</button>
+    <button id="tourOpen" aria-controls="tour" aria-label="Visita guiada"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 2v2"/></svg>Guia</button>
     <a href="https://github.com/aaronFortuno/terra-a-peces" target="_blank" rel="noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h4m6 0h4"/><circle cx="8" cy="8" r="3"/></svg>Codi obert</a>
     <a href="https://github.com/aaronFortuno/terra-a-peces/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>
     <button id="versions" aria-haspopup="dialog" aria-label="Historial de versions">v{{version}}</button>
     <button id="about" aria-haspopup="dialog" aria-label="Sobre el projecte · V4V">♡ <span>Sobre el projecte · </span>V4V</button>
   </nav>
 </footer>
-<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourBody">
-  <div id="tourRing" hidden></div>
-  <div id="tourCard">
-    <button id="tourClose" aria-label="Tanca la guia">×</button>
-    <div aria-live="polite" aria-atomic="true"><span id="tourStep"></span><h2 id="tourTitle"></h2><p id="tourBody"></p></div>
-    <div id="tourNav"><button id="tourBack">Ara no</button><button class="primary" id="tourNext">Inicia la visita</button></div>
-  </div>
+<dialog id="tourWelcome" aria-labelledby="welcomeTitle">
+  <strong>Guia del taller</strong>
+  <h2 id="welcomeTitle">Et donem la benvinguda a Terra a peces</h2>
+  <p>Aprèn a crear un paisatge i a preparar-lo per imprimir en 3D. Practicaràs al tauler real i podràs conservar els canvis o saltar qualsevol pas.</p>
+  <div class="row"><button id="tourLater">Ara no</button><button class="primary" id="tourStart" autofocus>Inicia la visita</button></div>
 </dialog>
+<div id="tour" role="region" aria-label="Visita guiada" hidden>
+  <div id="tourRing" aria-hidden="true" hidden></div>
+  <div id="tourHeading"><span id="tourStep" aria-live="polite"></span><button id="tourTitle" title="Mostra els controls d’aquest pas" aria-describedby="tourBody"></button></div>
+  <p id="tourBody" role="status"></p>
+  <div id="tourNav">
+    <button id="tourBack">Enrere</button><button id="tourNext">Salta el pas</button>
+    <button id="tourClose" aria-label="Tanca la guia" title="Tanca la guia">×</button>
+  </div>
+</div>
 <dialog id="trayDialog" aria-labelledby="trayTitle">
   <div class="row"><h2 id="trayTitle">Safates modulars</h2><button id="closeTray" aria-label="Tanca" autofocus>×</button></div>
   <div class="trayGrid">
