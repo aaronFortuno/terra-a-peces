@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.54.0-beta.1 · Lots a mida
+
+- A Descarrega, tria tessel·les de qualsevol punt del tauler i posa-les en una sola placa 3MF com a peces independents.
+- Filtra per contingut i revisa la distribució, els filaments i els colors agrupats abans de descarregar el lot.
+
 ## 0.53.1-beta.1 · Tessel·les de 7 cm
 
 - El taller, els exemples i els taulers nous comencen amb peces de 7 × 7 cm. Els taulers desats conserven la mida original.

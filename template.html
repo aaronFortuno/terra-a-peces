@@ -722,9 +722,78 @@ body:has(#tour:not([hidden])) footer{display:none}
   #tourNav button{min-height:34px;padding:4px 7px}
   #tourTitle{font-size:16px}
 }
+#openLot{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font-weight:620;background:#edf4ec;color:var(--ink);border-color:#b8d0bd}
+#openLot:hover{background:#deeddf}
+#openLot svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+#lotDialog{width:884px;max-height:94dvh}
+#lotDialog h2{font:24px Georgia,serif}
+#lotDialog .info-body{display:grid;grid-template-columns:minmax(0,1fr) 286px}
+.lotPicker,.lotSetup{min-width:0;padding:16px 20px}
+.lotPicker{background:#f4f4ed}
+.lotToolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.lotToolbar select{min-width:0;padding:5px 8px;max-width:65%;min-height:34px}
+.lotToolbar button{background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;min-height:32px;padding:4px}
+#lotViewport{overflow:auto;max-height:58dvh;scrollbar-width:thin;overscroll-behavior:contain}
+#lotGrid{display:grid;grid-template-columns:repeat(var(--nx),1fr);margin:auto;min-width:calc(var(--nx)*37px);max-width:calc(var(--ratio)*57dvh);gap:1px;background:#fffef9}
+#lotGrid button,#lotPlate button{position:relative;display:grid;place-items:center;min-height:0;min-width:0;aspect-ratio:1;border:0;padding:0;border-radius:0;isolation:isolate}
+#lotDialog canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+#lotGrid button[aria-disabled=true]{opacity:.32;cursor:default}
+#lotDialog .lotLabel{font:600 12px system-ui;color:white;background:#14372aac;border-radius:5px;padding:2px 4px;pointer-events:none}
+#lotGrid button[aria-pressed=true]:after,#lotGrid button:hover:not([aria-disabled=true]):after,#lotPlate button:hover:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px #ff983d,inset 0 0 0 4px white}
+#lotGrid button[aria-pressed=true] .lotLabel{background:#fff5da;color:#64310d}
+#lotDialog button:focus-visible{outline-offset:-3px;outline-color:#ffbf36;z-index:1}
+#lotDialog #lotTip{font-size:13px;margin:9px 0 0}
+.lotSetup{display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--line);font-size:14px}
+.lotSetup .row{justify-content:space-between}
+#lotCount{color:var(--ink);font-weight:650}
+#lotPlate{width:100%;max-width:244px;aspect-ratio:1;align-self:center;position:relative;background:linear-gradient(#cdd6ca66 1px,transparent 1px),linear-gradient(90deg,#cdd6ca66 1px,transparent 1px),#edf1e9;background-size:6.25% 6.25%;border:1px solid #becbbb;border-radius:9px}
+#lotPlate button{position:absolute;border-radius:1px;box-shadow:0 1px 3px #203b3550}
+#lotPlate:empty:after{content:"256 × 256 mm";position:absolute;inset:0;display:grid;place-items:center;color:#5a7163}
+#lotColors{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#lotColors b{margin-right:4px;font-size:13px}
+#lotColors i{border-radius:50%;border:1px solid #173b352b;width:25px;height:25px;display:grid;place-items:center;font:700 11px system-ui}
+#lotLimitRow{display:flex;gap:6px;align-items:center;font-size:13px}
+#lotLimit{width:16px;height:16px;flex:none;margin:0}
+#lotDialog #lotNote{font-size:13px;line-height:1.4;margin:0}
+#lotNote.warning,#lotDialog #lotError{color:#8f3915}
+.lotBottom{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
+#lotBottomInfo{font-size:13px}
+#lotDownload{min-height:42px;padding-inline:20px;font-weight:600}
+@media(max-width:700px){
+  #lotDialog .info-body{grid-template-columns:minmax(0,1fr)}
+  #lotDialog .info-head,.lotPicker,.lotSetup,.lotBottom{padding:10px 12px}
+  #lotDialog h2{font-size:20px}
+  #lotViewport{max-height:41dvh}
+  #lotGrid{min-width:calc(var(--nx)*35px);max-width:calc(var(--ratio)*40dvh)}
+  .lotSetup{display:grid;grid-template-columns:111px minmax(0,1fr);align-content:start;align-items:center;border:0;gap:6px 12px}
+  .lotSetup .row,#lotDialog #lotNote,#lotError{grid-column:1/-1}
+  #lotPlate{grid-row:2/4;font-size:12px}
+  #lotPlate .lotLabel{font-size:10px;padding:1px}
+  #lotDownload{padding:6px 10px;flex:none}
+  .lotToolbar{margin-bottom:8px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
+<dialog class="info" id="lotDialog" aria-labelledby="lotTitle">
+  <div class="info-head"><h2 id="lotTitle">Lot a mida</h2><button id="lotClose" aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body">
+    <div class="lotPicker">
+      <div class="lotToolbar"><select id="lotFilter" aria-label="Filtra les peces per contingut"><option value="">Totes les peces</option></select><button id="lotClear">Buida el lot</button></div>
+      <div id="lotViewport"><div id="lotGrid" role="group" aria-label="Peces del tauler"></div></div>
+      <p id="lotTip">Toca una peça per afegir-la. Torna-la a tocar per treure-la.</p>
+    </div>
+    <div class="lotSetup">
+      <div class="row"><strong>Placa 3MF</strong><span id="lotCount" role="status"></span></div>
+      <div id="lotPlate" role="group" aria-label="Distribució a la placa. Toca una peça per treure-la."></div>
+      <div id="lotColors"></div>
+      <label id="lotLimitRow"><input type="checkbox" id="lotLimit" checked><span id="lotLimitText"></span></label>
+      <p id="lotNote" aria-live="polite"></p>
+      <p id="lotError" role="alert" hidden></p>
+    </div>
+  </div>
+  <div class="lotBottom"><span id="lotBottomInfo"></span><button class="primary" id="lotDownload" disabled>Descarrega el lot · 3MF</button></div>
+</dialog>
 <dialog class="info" id="howDialog" aria-labelledby="howTitle">
   <div class="info-head"><h2 id="howTitle">Com funciona?</h2><button id="howClose" aria-label="Tanca l’ajuda">×</button></div>
   <div class="how-tabs" role="group" aria-label="Temes d’ajuda">
@@ -997,6 +1066,7 @@ body:has(#tour:not([hidden])) footer{display:none}
 <details class="panel" name="output" open id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descarrega</summary><div class="panel-content">
 <p id="outputHelp" hidden>Acaba o cancel·la el traç del riu per preparar la impressió.</p>
 <div class="download">
+<button id="openLot" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 13v9M13 17.5h9"/></svg><span>Lot a mida · 3MF</span></button>
 <div id="scope" role="group" aria-label="Què vols descarregar?"><button id="scopeAll" aria-pressed="true">Tot el tauler</button><button id="scopeOne" aria-pressed="false">Peça o bloc</button></div>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis · 1 × 1</label>
 <div id="oneScope" hidden>

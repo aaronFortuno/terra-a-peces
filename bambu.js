@@ -25,7 +25,7 @@ import {Zip,ZipDeflate,strToU8,ZipPassThrough} from 'fflate';
 import {planAMS,coverage,choosePalette,validCapacity,defaultCapacity} from './ams.js';
 import {skin} from './cover.js';
 import {fittedGeometry} from './tray-block.js';
-import {regions} from './mesh.js';
+import {geometry,region,regions} from './mesh.js';
 import {printParts} from './print-parts.js';
 import {serialize} from './composition.js';
 import {printProfile,protectedTypes,keepSand,namesFor} from './filaments.js';
@@ -93,6 +93,16 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   put('composicio.json',strToU8(serialize(board)));
   archive.end();return new Blob(chunks,{type:'application/zip'});
 }
+function commonPalette(board,source,count,beach,capacity,limit){
+  if(!source.auto)return {profile:source,merged:[]};
+  const priorities=protectedTypes(board,source).slice(0,capacity);
+  const choice=choosePalette(count,source,priorities,beach&&keepSand(board,source),!limit,capacity);
+  const slots=choice.selected.sort((a,b)=>a-b);
+  const profile={colors:slots.map(i=>source.colors[i]),assignments:choice.assignments.map(i=>slots.indexOf(i)),base:slots.indexOf(choice.base)};
+  profile.names=namesFor(profile);
+  return {profile,merged:choice.merged};
+}
+
 // Un sol conjunt de bobines per a tota la regió. El recompte es fa sobre
 // la malla unida, que pot tenir colors diferents dels de les peces soltes.
 export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=true,confirmColors=()=>true){
@@ -103,12 +113,8 @@ export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=
   let prepared=fittedGeometry(area,size,lower);
   if(source.auto){
     const {count,beach}=coverage(prepared,lower);
-    const priorities=protectedTypes(board,source).slice(0,capacity);
-    const choice=choosePalette(count,source,priorities,beach&&keepSand(board,source),!limit,capacity);
-    const slots=choice.selected.sort((a,b)=>a-b);
-    profile={colors:slots.map(i=>source.colors[i]),assignments:choice.assignments.map(i=>slots.indexOf(i)),base:slots.indexOf(choice.base)};
-    profile.names=namesFor(profile);
-    if(slots.length===1)prepared=fittedGeometry(area,size);
+    profile=commonPalette(board,source,count,beach,capacity,limit).profile;
+    if(profile.colors.length===1)prepared=fittedGeometry(area,size);
   }
   if(profile.colors.length>capacity&&!confirmColors(profile.colors.length))return null;
   const name=code(area.tiles[0])+'-'+code(area.tiles.at(-1))+' B1';
@@ -117,7 +123,40 @@ export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=
   return project(board,[[{area,x:offset,y:offset,name,prepared}]],profile,()=>{},fit);
 }
 
-async function project(board,plates,profile,onProgress,fit){
+// El lot es calcula amb els mostreigs del visor. En exportar, cada objecte
+// torna a passar pel mateix camí 1 × 1 que les peces soltes del tauler.
+export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,samples){
+  if(!validCapacity(capacity))throw Error('Capacitat de la impressora invàlida.');
+  const ids=[...indices].sort((a,b)=>a-b);
+  if(!ids.length||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||!board.tiles[i]))
+    throw Error('Tria peces diferents del tauler.');
+  if(ids.length>perPlate(board)**2)throw Error('Les peces no caben en una sola placa.');
+  const source=printProfile(board),count=source.assignments.map(()=>0);
+  let beach=false;
+  for(const i of ids){
+    const sample=samples?.[i]??coverage(geometry(board.tiles[i]));
+    sample.count.forEach((v,k)=>count[k]+=v);
+    beach||=sample.beach;
+  }
+  const {profile,merged}=commonPalette(board,source,count,beach,capacity,limit);
+  const side=sideOf(board),step=side+4,cols=Math.ceil(Math.sqrt(ids.length)),rows=Math.ceil(ids.length/cols);
+  const left=(bed-cols*step+4)/2,depth=rows*step-4;
+  // Reservem marge posterior per a la torre quan hi caben les peces
+  // i encara queden 5 mm al davant. El laminador en decideix la mida.
+  let bottom=(bed-depth)/2;
+  if(profile.colors.length>1&&depth+5+33<=bed)bottom=Math.min(bottom,bed-depth-33);
+  const items=ids.map((i,k)=>({i,name:code(board.tiles[i]),x:left+k%cols*step,y:bottom+(rows-1-Math.floor(k/cols))*step}));
+  return {items,side,bed,profile,merged,count};
+}
+
+export async function bambuLot(board,indices,capacity,limit,samples,onProgress=()=>{}){
+  const {items,side,profile}=lotPlan(board,indices,capacity,limit,samples);
+  const plate=items.map(({i,...slot})=>({...slot,area:region(board,i,1,1)}));
+  const lot={side,items,colors:profile.colors,assignments:profile.assignments,base:profile.base??profile.assignments[0]};
+  return project(board,[plate],profile,onProgress,null,lot);
+}
+
+async function project(board,plates,profile,onProgress,fit,lot){
   const {colors,names}=profile;
   const chunks=[],zip=new Zip((err,bytes)=>{if(err)throw err;chunks.push(bytes)});
   function entry(name){
@@ -128,15 +167,16 @@ async function project(board,plates,profile,onProgress,fit){
   for(const [name,bytes] of Object.entries(headers))put(name,bytes);
   put('Metadata/composicio.json',strToU8(serialize(board)));
   if(fit)put('Metadata/bloc.json',strToU8(JSON.stringify(fit)));
+  if(lot)put('Metadata/lot.json',strToU8(JSON.stringify(lot)));
   const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())};
   // Bambu Studio 2.9 necessita les llistes de perfils i purgues completes
   // en importar per CLI. Els identificadors buits deixen triar el perfil local.
-  if(fit)Object.assign(config,{
+  if(fit||lot)Object.assign(config,{
     printable_height:'256',different_settings_to_system:Array(colors.length+2).fill(''),
     print_settings_id:'',printer_model:'',printer_settings_id:'',
     filament_settings_id:colors.map(()=>''),filament_ids:colors.map(()=>''),
     filament_type:colors.map(()=>'PLA'),filament_diameter:colors.map(()=>'1.75'),nozzle_diameter:['0.4'],
-    wipe_tower_x:['15'],wipe_tower_y:['220'],
+    wipe_tower_x:['15'],wipe_tower_y:[lot&&lot.items.some(t=>t.y+lot.side>215)?'227':'220'],
     flush_volumes_vector:Array(colors.length*2).fill('140'),
     flush_volumes_matrix:colors.flatMap((_,i)=>colors.map((_,j)=>i===j?'0':'280')),
     version:'02.09.02.65'

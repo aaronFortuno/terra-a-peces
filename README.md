@@ -18,7 +18,7 @@ En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra
 - **Forma de la peça** permet triar variants i poblacions o editar la regió seleccionada.
 - **Mida, escala i capes** controla les dimensions, l’escala, la vegetació, els ponts, els túnels i els detalls locals.
 - **Encaixos i inventari** permet provar peces compatibles i gestionar el mode modular.
-- **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL i, per als blocs de safata de 2 × 2, també en 3MF multicolor.
+- **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar un **Lot a mida** en una sola placa 3MF, **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL i, per als blocs de safata de 2 × 2, també en 3MF multicolor.
 
 ## Dibuixa sobre la maqueta
 
@@ -296,6 +296,12 @@ Les peces fan 50, 60 o 70 mm de costat. Per intercanviar-les cal que coincideixi
 Tria una peça i la mida del bloc. S’estén cap a la dreta i avall i es desplaça cap endins si arriba al límit del tauler. El mapa ressalta la selecció. Pots imprimir una fila o columna de fins a quatre peces o un quadrat de 2 × 2 com a sòlid únic. La previsualització permet girar el bloc per sota. El solc opcional de 0,3 mm marca les divisions a la cara superior, també a l’aigua. Deixa’l desactivat per conservar l’estany completament pla.
 
 **Descarrega** exporta la selecció. A **Tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb peces de 5 cm i blocs de 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
+
+**Descarrega → Lot a mida · 3MF** obre el mapa de selecció. Toca les peces que vulguis, encara que estiguin separades. Per treure’n una, toca-la al mapa o a la placa. Pots filtrar per contingut sense perdre la tria. Amb paleta automàtica, **Sense colors nous** ressalta les peces que només necessiten colors presents al lot. **Buida el lot** permet preparar una altra tirada. El taller recorda la selecció mentre treballes al mateix tauler. Obrir un altre tauler o canviar el nombre de files o columnes buida la selecció.
+
+La placa de 256 × 256 mm admet fins a nou peces de 7 cm o setze de 5 o 6 cm, amb 4 mm de separació. S’ordenen per files del tauler i cada peça és un objecte independent. Revisa el marge disponible per a la torre de purga i les vores d’adhesió al laminador, sobretot quan omplis la placa. El 3MF inclou la composició completa a `Metadata/composicio.json` i les peces, posicions i assignacions del lot a `Metadata/lot.json`.
+
+El mapa mostra els colors d’origen i la placa previsualitza la paleta comuna del lot. En mode automàtic, el taller aplica el límit de la impressora al conjunt i indica quines categories comparteixen filament. Desmarca **Limita a…** per conservar tots els colors. En mode manual es respecten les assignacions i l’ordre de les bobines de **Colors i materials**. Revisa el perfil i les purgues a Bambu Studio abans d’imprimir.
 
 **3MF Bambu Studio** agrupa les peces compatibles en plaques de 256 × 256 mm. Si calen diverses combinacions de bobines rebràs un ZIP amb un projecte 3MF per lot i un fitxer `filaments.csv` que indica els colors en ordre i les peces de cada lot. Si només cal una combinació rebràs directament el 3MF. Caben fins a 16 peces soltes de 5 o 6 cm, o 9 de 7 cm, amb 4 mm de separació. Abans d’imprimir comprova al laminador els perfils, l’espai de purga i el marge de la teva impressora. Cada projecte inclou `Metadata/composicio.json` per recuperar el tauler.
 

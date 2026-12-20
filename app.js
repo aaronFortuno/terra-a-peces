@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
+import {bindLot} from './lot-ui.js';
 import {blockGeometry,blockSize,trayBlock} from './tray-block.js';
 import {createPalette} from './palette.js';
 import {startStroke,extendStroke,finishStroke} from './strokes.js';
@@ -312,7 +313,7 @@ function tileObject(tile,index){
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:tile.seaway&&g.bridges.length?[g.bridges[0].gap]:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
-  if(!single&&tile.rim)part.userData.mapTypes=miniMap(g,tile);
+  if(!single)part.userData.mapTypes=miniMap(g,tile);
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -775,6 +776,7 @@ function buildTiles(indices,append,finish){
 function init(key,restored,focusPiece){
   cancelStroke();
   if(building)return;
+  resetLot();
   actions.dismiss();
   matching=false;trial=null;matches=[];
   zoning=false;corner=rect=null;
@@ -1105,6 +1107,7 @@ function applyBasin(next,index,record=true,note=''){
   const previous=data;data=next;
   const resized=sideOf(previous)!==sideOf(data);
   const shape=previous.nx!==data.nx||previous.ny!==data.ny;
+  if(shape)resetLot();
   const changed=shape?remapMeshes(previous):[];
   if(!shape)data.tiles.forEach((t,i)=>{
     // Fora de l'escala local cal una via per generar camins o veïnats.
@@ -1608,7 +1611,7 @@ function toggleDrawing(on){
   $('exitTools').hidden=true;
   $('riverActions').hidden=on;$('riverDraft').hidden=!on;
   for(const key of ['save','one','all','block','mark','isolate','blockBase','mono'])$(key).disabled=on;
-  $('threeMF').disabled=$('all').disabled=on||exporting;
+  $('openLot').disabled=$('threeMF').disabled=$('all').disabled=on||exporting;
   $('type').parentElement.hidden=on;
   $('id').setAttribute('aria-label',on?'Dibuixa el curs':'Peça seleccionada');
   $('removeBranch').hidden=on||removable(active)<1;
@@ -2065,6 +2068,10 @@ bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
   if(fittedBlock())preview(!!solo);else appearance();
 });
 const fitName=(s,ext='stl')=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.'+ext;
+function setExporting(active){
+  exporting=active;
+  for(const key of ['openLot','block3mf','threeMF','all'])$(key).disabled=active||!!draft;
+}
 function syncBlockPrint(){
   const auto=!!settings(data).auto;
   $('blockLimitRow').hidden=!fittedBlock()||!auto||slotsAvailable>=categories.length;
@@ -2080,7 +2087,7 @@ $('block3mf').onclick=async()=>{
   const area=selection(),size=fitSize(),name=blockName(area,size,'3mf');
   const limit=$('blockLimit').checked,capacity=slotsAvailable;
   $('blockError').hidden=true;
-  exporting=btn.disabled=$('threeMF').disabled=$('all').disabled=true;
+  setExporting(true);
   btn.textContent='Preparant el bloc…';
   try{
     const snapshot=structuredClone({board:data,area});
@@ -2090,8 +2097,7 @@ $('block3mf').onclick=async()=>{
     if(blob)save(blob,name);
   }catch(err){blockError(err)}
   finally{
-    exporting=false;btn.textContent=label;
-    $('threeMF').disabled=$('all').disabled=!!draft;
+    setExporting(false);btn.textContent=label;
     syncBlockPrint();draw();
   }
 };
@@ -2100,6 +2106,9 @@ $('blockFrame').onclick=()=>{
   save(trayBlock(null,size),'marc-'+fitName(size));
 };
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+(t.revision>=47&&t.rim?'-'+pieceCode(t):'')+'.stl';
+const resetLot=bindLot(()=>building||exporting||draft?null:{
+  board:data,capacity:slotsAvailable,meshes:group.children.map(g=>g.userData),name:title()
+},save);
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');
 $('open').onclick=()=>$('file').click();
@@ -2146,7 +2155,7 @@ $('threeMF').onclick=async()=>{
   if(max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
-  exporting=btn.disabled=$('all').disabled=true;
+  setExporting(true);
   actions.reset();
   try{
     const blob=await bambuProject(copy,x,y,groove,(p,n,i,count)=>{
@@ -2158,13 +2167,13 @@ $('threeMF').onclick=async()=>{
   }catch(err){
     $('message').textContent='No s’ha pogut preparar el 3MF. Prova blocs més petits.';
     console.error(err);
-  }finally{exporting=false;btn.disabled=$('all').disabled=!!draft;batchInfo();draw()}
+  }finally{setExporting(false);batchInfo();draw()}
 };
 $('all').onclick=async()=>{
   const btn=$('all'),copy=structuredClone(data),files={},name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   const parts=regions(copy,x,y,groove);
-  exporting=true;btn.disabled=$('threeMF').disabled=true;
+  setExporting(true);
   actions.reset();
   try{
     for(const [i,area] of parts.entries()){
@@ -2179,7 +2188,7 @@ $('all').onclick=async()=>{
       blocks:parts.map(({c,r,cols,rows})=>({c,r,cols,rows}))},null,2));
     save(zipSync(files,{level:1}),name+(x*y>1?'-blocs-'+x+'x'+y:'')+'.zip');
     offerLot(copy,x*y);
-  }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo();draw()}
+  }finally{setExporting(false);batchInfo();draw()}
 };
 setupHelp(()=>({data,active,tiles:group.children,id}));
 for(const [trigger,name] of [['about','project'],['versions','historyDialog']]){

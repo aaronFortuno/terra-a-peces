@@ -9,8 +9,8 @@ const mm=z=>z.toLocaleString('ca',{maximumFractionDigits:2})+' mm';
 
 // Un byte per mostra original. No cal conservar els triangles refinats
 // ni regenerar el paisatge quan es consulta una de les quatre vores.
-export function miniMap({labels,built,nx,bridges},tile){
-  const map=labels.slice(0,(nx+1)**2).map((type,i)=>built[i]===1?5:built[i]===2?6:type);
+export function miniMap({labels,built,canopy,nx,bridges},tile){
+  const map=labels.slice(0,(nx+1)**2).map((type,i)=>built[i]===1?5:built[i]===2?6:canopy?.[i]?4:type);
   if(tile.seaway)for(const p of bridges)for(let s=p.lo;s<=p.hi;s++)
     for(let w=-p.half;w<=p.half;w++)map[p.at(s,w)]=5;
   return map;
