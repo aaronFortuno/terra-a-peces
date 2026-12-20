@@ -4,6 +4,8 @@ import {basinRows} from './water.js';
 import {palette} from './cover.js';
 import {restoreLandscape} from './landscape.js';
 import {readPrint} from './filaments.js';
+import {sourceOf,windowOf} from './crop.js';
+import {solve} from './hydrology.js';
 
 const format = 'terra-a-peces';
 // Als generadors clàssics, una capa opcional conserva intacta la malla original
@@ -19,11 +21,14 @@ export function finishBoard(b,forest,colors){
 }
 export function serialize(data) {
   if(data.version>=5){
-    const {tiles,...settings}=data;
+    const {tiles,...settings}=sourceOf(data);
     // Els lectors que desconeixen l'origen no han de reconstruir una
     // maqueta diferent en silenci. Preservem la revisió exacta del relleu.
-    if(data.frame){settings.generator=data.version;settings.version=37}
-    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore,singleBeach})=>({kind,variant,shore,singleBeach}))},null,2);
+    if(data.crop||data.rocks||data.version===38){
+      settings.generator=data.version;settings.version=39;
+      if(data.crop)settings.window={x:data.crop.x,y:data.crop.y,nx:data.nx,ny:data.ny};
+    }else if(data.frame){settings.generator=data.version;settings.version=37}
+    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore,singleBeach})=>({kind,variant,shore,singleBeach}))},null,data.crop?0:2);
   }
   const {colors,forest,...base}=data;
   const finish=colors?{version:1,colors,forest}:undefined;
@@ -33,15 +38,28 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
-  if(raw?.version===37){
+  const current=raw?.version===39;
+  if(current){
+    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>38||raw.generator===37)
+      throw Error('Versió de relleu incompatible.');
+    raw.version=raw.generator;
+  }else if(raw?.version===37){
     if(!raw.frame||!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>36)
       throw Error('Versió de relleu incompatible.');
     raw.version=raw.generator;
   }else if(raw?.frame!==undefined)throw Error('Origen del tauler incompatible.');
-  if(Number.isInteger(raw?.version)&&raw.version>=5&&raw.version<=36&&raw.format===format&&
+  if(Number.isInteger(raw?.version)&&raw.version>=5&&(raw.version<=36||current)&&raw.format===format&&
     (raw.version>=23?Number.isInteger(raw.side):raw.side===side)){
-    const b=restoreLandscape(raw);
+    const b=restoreLandscape(raw,current&&!!raw.window);
     if(raw.print!==undefined)b.print=readPrint(raw.print);
+    if(current&&raw.rocks!==undefined){
+      if(!Number.isInteger(raw.rocks)||raw.rocks<1||raw.rocks>16)throw Error('Nombre de filaments invàlid.');
+      b.rocks=raw.rocks;solve(b);
+    }
+    if(current&&raw.window){
+      const {x,y,nx,ny}=raw.window;
+      return windowOf(b,x,y,nx,ny);
+    }
     return b;
   }
   // El pilot desava la mateixa graella sense capçalera dins del ZIP.

@@ -17,7 +17,13 @@ export function previousIndex(before,after,t){
 export function worldTile(tile){
   if(!tile.frame)return tile;
   const {frame:{x,y},...t}=tile;
+  if(t.fullZone){t.zone=t.fullZone;delete t.fullZone}
+  return translateTile(t,x,y);
+}
+
+export function translateTile(t,x,y){
   if(!x&&!y)return t;
+  t={...t};
   t.c+=x;t.r+=y;
   const move=([u,v,...rest])=>[u+x,v+y,...rest];
   const shift=paths=>paths.map(pair=>pair.map(move));

@@ -10,6 +10,7 @@ import {refine} from './refine.js';
 import {rimOf,edgeCode,legacyCode} from './fits.js';
 import {opening,engrave} from './engrave.js';
 import {worldTile} from './coordinates.js';
+import {outcrops} from './outcrops.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 export function region(data,index,cols,rows,groove=false){
@@ -77,6 +78,8 @@ export function geometry(input,n=intervals(input),lower=0){
     ({positions,indices,labels,canopy,built,water}=grid);
   }
   const deck=bridgeSurface(bridges,positions,nx);
+  if(tiles[0].rockBudget&&n>=60)
+    outcrops(tiles,n,cols,{positions,labels,canopy,built,deck,vault,nx,ny},features);
   if(vault)vault.faces=vault.faces.map(i=>i<0?labels.length-1-i:i);
   const rim=tiles.length===1&&tiles[0].revision>=13?
     rimOf({positions,labels,built,water},tiles[0]):null;

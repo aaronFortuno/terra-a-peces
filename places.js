@@ -2,6 +2,7 @@ import {crossings,approach,alignMouths,fitAbutments} from './bridges.js';
 import {localFeatures} from './details.js';
 import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
+import {settings} from './filaments.js';
 
 // Distàncies horitzontals en km i símbols en mm d'impressió.
 // La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
@@ -26,7 +27,11 @@ export function syncPlaces(b){
   const {scale,roads,towns,tiles,nx}=b;
   if(!Object.hasOwn(scales,scale)||typeof scale!=='string'||!Array.isArray(roads)||roads.length>2*tiles.length||
     !towns||typeof towns!=='object'||Array.isArray(towns))throw Error('Escala o xarxa invàlida');
+  const profile=b.rocks?settings(b):null;
+  const budget=profile&&{limit:b.rocks,auto:!!profile.auto,slots:profile.assignments.map(s=>
+    profile.auto?profile.colors[s].toUpperCase():s)};
   for(const t of tiles){
+    if(budget)t.rockBudget=budget;else delete t.rockBudget;
     t.scale=scale;t.links=[];t.town=null;
     if(b.version>=9)t.bridges=b.bridges;
     if(b.version>=24)t.tunnels=b.tunnels;
@@ -365,7 +370,8 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
   }
   const changes=[];
   for(const [index,t] of tiles.entries()){
-    const decorate=local&&!t.zone&&t.hydro.near[4]>0&&n>=60;
+    const network=t.revision>=38&&(t.links?.length||t.hydro.segments.length);
+    const decorate=(local||network)&&(!t.zone||t.revision>=38&&t.zone.kind==='gorge')&&t.hydro.near[4]>0&&n>=60;
     if(!t.links?.length&&!t.town&&!decorate)continue;
     const start=index%cols*n+Math.floor(index/cols)*n*stride;
     const at=k=>start+k%(n+1)+Math.floor(k/(n+1))*stride;

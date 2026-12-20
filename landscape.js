@@ -19,7 +19,7 @@ import {terraces} from './terraces.js';
 import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
-import {sizeError,sides} from './sizes.js';
+import {sizeError,sides,validContext} from './sizes.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -54,14 +54,14 @@ function generate(b){
     return elevation>.95?3:elevation>.54?2:1;
   });
 }
-function validateSize(nx,ny,seed,version,side){
-  if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
+function validateSize(nx,ny,seed,version,side,context){
+  if((context?!validContext(nx,ny):sizeError(nx,ny))||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=36,scale='regional',side=50,autoNetwork=true,density=normalDensity,modular=version>=21){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=36,scale='regional',side=50,autoNetwork=true,density=normalDensity,modular=version>=21,context=false){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
-  validateSize(nx,ny,seed,version,side);
+  validateSize(nx,ny,seed,version,side,context);
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
   if(version>=23)board.side=side;
@@ -147,8 +147,8 @@ export function terraceExample(version=35){
 }
 
 // Cinc formes reproduïbles amb els pinzells i un sol riu de muntanya.
-export function regionalExample(){
-  const b=landscape('random',8,6,42,'mountains');
+export function regionalExample(version=36){
+  const b=landscape('random',8,6,42,'mountains',version);
   b.land=['00222111','00232321','00233222','02222223','01222223','00111222'].join('').split('').map(Number);
   b.summits={5:'volcano',14:'plateau',38:'fluvial'};
   b.routes=[[39,38,37,36,35,34,33,32]];
@@ -169,9 +169,9 @@ export function landformsExample(){
   return b;
 }
 
-export function restoreLandscape(raw){
+export function restoreLandscape(raw,context=false){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
-  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false,normalDensity,false);
+  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false,normalDensity,false,context);
   if(raw.frame)b.frame=readFrame(raw.frame);
   if(raw.version>=26&&style==='mixed'){
     if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');

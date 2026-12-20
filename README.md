@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.41
+# Terra a peces · Beta 0.42
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -101,11 +101,11 @@ Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la
 
 El taller s’obre a **Illa**. També pots explorar **Conca**, **Llac alpí** i **Terrasses**, obrir un JSON o prémer **Nou tauler**. Els taulers que crees o obres queden a **El meu tauler**. Desa’l abans de substituir-lo.
 
-Acosta el punter a qualsevol dels quatre costats del tauler. Passa per sobre del **+** per veure la franja grisa en perspectiva i fes clic per afegir-la. Amb el dit, toca primer una peça de la vora. A les cantonades podràs triar entre dos costats. Amb el teclat, obre **Mida, escala i capes → Amplia el tauler** i tria **Nord**, **Sud**, **Oest** o **Est**.
+Acosta el punter a qualsevol dels quatre costats del tauler. El **+** mostra en gris la franja que afegiràs. El **−** ressalta en vermell les peces que retiraràs. Fes clic per aplicar el canvi. Amb el dit, toca primer una peça de la vora. A les cantonades podràs triar entre dos costats. Amb el teclat, obre **Mida, escala i capes → Amplia o retalla el tauler** i tria el signe del costat corresponent.
 
-La franja nova continua el relleu de la vora amb variants pròpies. Si un riu sortia per aquella vora, es prolonga a la mateixa cota. Afegir una fila al nord i una columna a l’oest mou A1 a B2 i en conserva la geometria. El JSON d’un tauler ampliat desa l’origen i requereix la beta 0.41 o posterior. Pots desfer l’ampliació o afegir diverses files al sud i columnes a l’est amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
+La franja nova continua el relleu de la vora amb variants pròpies. Si un riu sortia per aquella vora, es prolonga a la mateixa cota. Afegir una fila al nord i una columna a l’oest mou A1 a B2 i en conserva la geometria. **Canvia la mida** permet ajustar diverses files del sud i columnes de l’est alhora. El tauler visible admet de 4 a 24 peces per costat i fins a 240 en total.
 
-**Canvia la mida** també permet reduir el tauler. Si el retall talla una via, una conca o un nucli, cal ajustar-los primer. Els desguassos s’han de mantenir a la vora.
+Un riu, una carretera o un llac poden quedar tallats pel marc. **Desfés** recupera el pas anterior. Si tornes a ampliar pel costat retallat, reapareixen les peces que hi havia. El JSON conserva el paisatge exterior per fer-ho possible i requereix la beta 0.42 o posterior. L’STL i el 3MF només inclouen les peces visibles.
 
 **Costat de la tessel·la** permet triar 5, 6 o 7 cm. L’escala es manté i augmenten el territori i el nombre de mostres per peça. Per exemple, a escala local una peça de 7 cm representa 2,8 km de costat. La taula següent correspon a les peces de 5 cm.
 
@@ -123,7 +123,9 @@ Per comparar les ribes, obre una **Illa** nova de 8 × 8 a escala **Local** i mi
 
 ## Detalls de l’entorn
 
-En un tauler nou a escala **Local**, desplega **Mida, escala i capes → Detalls automàtics**. Pots activar per separat **Torrents**, **Masies aïllades** i **Senders**. A l’illa de llavor 1, observa el torrent de C4 i la masia de G3. Els torrents baixen fins a un curs existent. Les masies busquen un replà sec, amb sender o sense. Els detalls acaben dins de la peça i es poden desactivar sense esborrar els rius i les vies que has traçat. El JSON conserva la tria.
+Desplega **Mida, escala i capes → Detalls automàtics**. Als taulers nous, els torrents baixen fins a un curs existent i els ramals es connecten a les carreteres. A escala local també hi ha masies aïllades i senders de muntanya. Els detalls acaben dins de la peça i es poden desactivar per separat. Els projectes anteriors conserven el seu generador.
+
+**Roques si sobren filaments** està desactivat d’entrada. Afegeix petits afloraments en terreny sec quan la peça encara té marge de colors. A l’illa regional de mostra amb quatre filaments, prova-ho a D2. La tria es desa al JSON i s’adapta a la capacitat de la impressora seleccionada en obrir-lo.
 
 Les carreteres i els seus ponts comparteixen amplada als accessos. El traç fa 2,9 mm en local, 1,6 mm en regional i 0,9 mm en continental. En aquesta última escala el taller representa els pobles amb un nucli compacte i les ciutats amb diverses illes urbanes si hi ha prou espai.
 

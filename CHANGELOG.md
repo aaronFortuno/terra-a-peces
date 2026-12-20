@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.42.0-beta.1 · Retalls i detalls del paisatge
+
+- Passa per sobre del signe − de qualsevol vora per veure la franja que retiraràs. El signe + la recupera, també després de desar el tauler.
+- Els rius i les carreteres poden continuar fora del retall. Les peces visibles mantenen les cotes, les formes i les unions.
+- Als taulers nous, els torrents i els ramals també apareixen a escala regional i continental. A «Detalls automàtics» pots activar afloraments de roca si queden filaments lliures.
+
 ## 0.41.0-beta.1 · Creix pels quatre costats
 
 - Acosta’t a qualsevol vora i passa per sobre del + per veure on anirà la nova fila o columna. Amb el dit, toca una peça de la vora.

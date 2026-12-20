@@ -1,4 +1,4 @@
-// Detalls de l'escala local. Es calculen després de les vies i dels nuclis,
+// Detalls del paisatge. Es calculen després de les vies i dels nuclis,
 // només a l'interior de la peça. Les coordenades són mostres de la malla.
 function randomFor(t,salt){
   let seed=t.seed^Math.imul(t.c+1,17431)^Math.imul(t.r+1,75853)^Math.imul(t.variant,13577)^salt;
@@ -39,6 +39,8 @@ function trace(points){
 export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   const side=t.side??50,pitch=side/n,stride=n+1,settings=t.details;
   const extra=(side/50)**2-1;
+  const natural=t.revision>=38,local=t.scale==='local';
+  const factor=!natural||local?1:t.scale==='regional'?.85:.72;
   const key=(x,y)=>Math.round(y)*stride+Math.round(x);
   const inside=(x,y,r)=>Math.min(x,y,n-x,n-y)>r;
   const occupied=(x,y,r,water=true)=>{
@@ -53,7 +55,8 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   // contraforts massa abruptes, travessies de camins i terrenys plans.
   function tributary(second=false){
     const roll=randomFor(t,second?23857:23501);
-    if(!t.hydro.segments.length||roll()>(second?extra:.72))return;
+    const chance=natural?(second ? .33+extra*.45 : .88):(second?extra:.72);
+    if(!t.hydro.segments.length||roll()>chance)return;
     const mouths=[];
     for(let y=7;y<n-6;y++)for(let x=7;x<n-6;x++){
       const k=key(x,y);
@@ -63,10 +66,10 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         if(!wet[key(x+dx,y+dy)])mouths.push([x,y,Math.atan2(dy,dx)]);
     }
     let best=0,line;
-    for(let attempt=0;attempt<Math.min(64,mouths.length);attempt++){
+    for(let attempt=0;attempt<Math.min(natural?96:64,mouths.length);attempt++){
       let [x,y,heading]=mouths[Math.floor(roll()*mouths.length)];
       const root=z[key(x,y)],points=[[x,y,root]],aim=heading;
-      const length=6+Math.floor(roll()*6);
+      const length=natural?5+Math.floor(roll()*n/10):6+Math.floor(roll()*6);
       for(let j=1;j<=length;j++){
         let chosen,cost=Infinity;
         for(let l=-3;l<=3;l++){
@@ -83,7 +86,7 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         points.push(chosen.slice(0,3));
       }
       const rise=points.at(-1)[2]-root;
-      if(points.length<6||rise<.5)continue;
+      if(points.length<(natural?5:6)||rise<(natural ? .18 : .5))continue;
       const score=points.length+Math.min(rise,3);
       if(score>best){best=score;line=points}
     }
@@ -91,7 +94,7 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
     const channel=curve(line),nearest=trace(channel);
     const offset=(u,v)=>{
       const [d,h,f]=nearest(u,v);
-      return [d*pitch-mix(.64,.46,f),h];
+      return [d*pitch-Math.max(.45,factor*mix(.64,.46,f)),h];
     };
     const cells=[];
     for(let j=2;j<n-1;j++)for(let i=2;i<n-1;i++){
@@ -173,10 +176,11 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       }
     }
   }
-  function trail(){
-    const roll=randomFor(t,717231);
-    const link=primary&&features.farm;
-    if(roll()>(features.farm ? .68 : .34)&&!link)return;
+  function trail(second=false){
+    const roll=randomFor(t,second?717251:717231);
+    const link=!second&&primary&&features.farm;
+    const chance=natural&&primary?(second ? .28+extra*.4 : .86):(features.farm ? .68 : .34);
+    if(roll()>chance&&!link)return;
     // Un sender curt segueix el vessant. Pot sortir d'una masia o
     // d'una via existent i acaba dins la mateixa peça.
     const roads=[];
@@ -184,8 +188,9 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       if((primary??mask)[key(x,y)]===1&&!wet[key(x,y)])roads.push([x,y]);
     if(primary&&!roads.length)return;
     for(let attempt=0;attempt<(link?1:30);attempt++){
-      const [x,y]=features.farm??roads[Math.floor(roll()*roads.length)]??
+      const [x,y]=(!second?features.farm:null)??roads[Math.floor(roll()*roads.length)]??
         [Math.round(n*(.2+.6*roll())),Math.round(n*(.2+.6*roll()))];
+      if(second&&features.path.some(([u,v])=>Math.hypot(u-x,v-y)<12))continue;
       const a=roll()*Math.PI*2,length=16+roll()*22;
       const points=link?access(features.farm):[[x,y,0]];
       if(!points)return;
@@ -197,11 +202,11 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
            (j>2&&Math.abs(z[key(u,v)]-z[key(px,py)])>.7))break;
         points.push([u,v,0]);
       }
-      if(!link&&points.length<8)continue;
+      if(!link&&points.length<(natural&&primary?6:8))continue;
       const path=curve(points),nearest=trace(path),cells=[];
       let safe=true;
       for(let j=2;j<n-1;j++)for(let i=2;i<n-1;i++){
-        const k=key(i,j),[d,,,ax,ay]=nearest(i,j),dist=d*pitch-.46;
+        const k=key(i,j),[d,,,ax,ay]=nearest(i,j),dist=d*pitch-.46*factor;
         if(dist>1)continue;
         if(wet[k]&&(!link||dist<=.32))safe=false;
         if(!mask[k])cells.push([k,dist,ax,ay]);
@@ -215,11 +220,15 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
           verge.dx[p]=ax*pitch;verge.dy[p]=ay*pitch;
         }
       }
-      features.path=path;return;
+      if(second)features.secondPath=path;else features.path=path;
+      return;
     }
   }
   if(settings.streams){tributary();if(extra)tributary(true)}
-  if(settings.farms){farm();if(extra)farm(true)}
-  if(settings.paths)trail();
+  if(local&&settings.farms){farm();if(extra)farm(true)}
+  if(settings.paths&&(local||primary)){
+    trail();
+    if(natural&&primary&&features.path)trail(true);
+  }
   return features;
 }

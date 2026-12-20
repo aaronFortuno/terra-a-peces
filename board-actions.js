@@ -3,7 +3,7 @@ export const growthEdges=[
   {id:'growSouth',button:'addRow',dx:0,dy:1},
   {id:'growWest',button:'addWest',dx:-1,dy:0},
   {id:'growNorth',button:'addNorth',dx:0,dy:-1}
-];
+].flatMap(edge=>[edge,{...edge,id:edge.id.replace('grow','trim'),button:edge.id.replace('grow','cut'),cut:true}]);
 
 // Capa d'edició en píxels. Només es projecten les cantonades a la pantalla.
 // Les previsualitzacions no formen part de les malles ni de l'exportació.
@@ -20,12 +20,14 @@ export function boardActions(stage,project,rim,edit){
     preview=i;
     strip.replaceChildren();
     if(i===null||!model||!model.canGrow||buttons[i].disabled)return;
-    const {nx,ny,cell}=model;
+    const {nx,ny,cell,w,h}=model;
     const nodes=[];
-    const {dx,dy}=growthEdges[i];
+    const {dx,dy,cut}=growthEdges[i];
+    strip.classList.toggle('cut',!!cut);
     for(let n=0;n<(dy?nx:ny);n++){
-      const points=cell(dx<0?-1:dx>0?nx:n,dy<0?-1:dy>0?ny:n,4);
-      if(points.some(p=>!p))continue;
+      const x=dx<0?-1:dx>0?nx:n,y=dy<0?-1:dy>0?ny:n;
+      const points=cut?rim((y-dy)*nx+x-dx,w,h):cell(x,y,4);
+      if(!points.length||points.some(p=>!p))continue;
       const polygon=document.createElementNS(strip.namespaceURI,'polygon');
       polygon.setAttribute('points',points.join(' '));
       nodes.push(polygon);
@@ -38,7 +40,7 @@ export function boardActions(stage,project,rim,edit){
       const edge=model?.edges[j];
       b.hidden=!edge;
       if(!edge)return;
-      b.classList.toggle('near',j===i||edge.touch);
+      b.classList.toggle('near',edge.touch||i!==null&&Math.floor(j/2)===Math.floor(i/2));
       position(b,...edge.center);
     });
   }
@@ -65,11 +67,15 @@ export function boardActions(stage,project,rim,edit){
       const m=coord(x,y,4),outside=coord(x+dx,y+dy,4);
       if(!a||!b||!visible(m)||!outside)return null;
       const vx=outside[0]-m[0],vy=outside[1]-m[1],l=Math.hypot(vx,vy)||1;
-      const center=[clamp(m[0]+vx*23/l,20,w-20),clamp(m[1]+vy*23/l,20,h-20)];
+      const paired=!buttons[i^1].disabled;
+      const shift=paired?(growthEdges[i].cut?-21:21):0;
+      const ux=b[0]-a[0],uy=b[1]-a[1],len=Math.hypot(ux,uy)||1;
+      const padX=20+Math.abs(shift*ux/len),padY=20+Math.abs(shift*uy/len);
+      const center=[clamp(m[0]+vx*23/l,padX,w-padX)+shift*ux/len,clamp(m[1]+vy*23/l,padY,h-padY)+shift*uy/len];
       const touch=selected&&(dx?c===(dx<0?0:nx-1):r===(dy<0?0:ny-1));
       return {a,b,center,touch};
     });
-    model={nx,ny,cell,canGrow,edges:sides};
+    model={nx,ny,cell,w,h,canGrow,edges:sides};
     display(near);
     const last=preview;
     if(last!==null){showStrip(null);if(sides[last])showStrip(last)}

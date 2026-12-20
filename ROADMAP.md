@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.41
+## Què es pot combinar a la beta 0.42
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Retalls i detalls del paisatge · 0.42
+
+El format v39 conserva la revisió del generador i la finestra visible sobre el paisatge. Els taulers retallats mantenen les dades de generació exteriors per conservar les unions i poder recuperar-les. Es carreguen malles només de la selecció visible. El context complet admet fins a 48 files, 48 columnes i 960 peces en total quan es retalla per una banda i es creix per l’altra.
+
+El generador v38 incorpora torrents i ramals interiors a les tres escales. El pressupost de roca opcional es comprova sobre els materials de la malla refinada de cada peça. En agrupar peces amb paletes diferents, un bloc encara pot necessitar més colors. Queda pendent la prova física dels traços fins.
 
 ## Edició contextual · 0.41
 

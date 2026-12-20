@@ -1,7 +1,9 @@
 import {landscape} from './landscape.js';
 import {normalDensity} from './networks.js';
 import {solve} from './hydrology.js';
-import {sides,sizeError} from './sizes.js';
+import {sides,sizeError,validContext} from './sizes.js';
+import {cropLandscape,sourceOf,windowOf} from './crop.js';
+export {cropLandscape};
 import {previousIndex,worldTile} from './coordinates.js';
 
 // west i north són el nombre de noves peces abans de l'antiga A1.
@@ -9,9 +11,20 @@ import {previousIndex,worldTile} from './coordinates.js';
 export function growLandscape(source,nx,ny,west=0,north=0){
   const error=sizeError(nx,ny);
   if(error)throw Error(error);
+  return extend(source,nx,ny,west,north);
+}
+function extend(source,nx,ny,west,north){
   if(source.version<23||nx<source.nx||ny<source.ny)throw Error('Cal un tauler compatible i una mida igual o més gran.');
   const east=nx-source.nx-west,south=ny-source.ny-north;
   if(![west,north,east,south].every(n=>Number.isInteger(n)&&n>=0))throw Error('Ampliació invàlida.');
+  if(source.crop){
+    const {x,y}=source.crop,full=sourceOf(source);
+    const left=Math.max(0,west-x),top=Math.max(0,north-y);
+    const w=left+Math.max(full.nx,x+source.nx+east),h=top+Math.max(full.ny,y+source.ny+south);
+    if(!validContext(w,h))throw Error('S’ha arribat al límit del paisatge exterior.');
+    const base=w===full.nx&&h===full.ny?structuredClone(full):extend(full,w,h,left,top);
+    return windowOf(base,x-west+left,y-north+top,nx,ny);
+  }
   const b=structuredClone(source),old=b.tiles;
   b.frame??={x:0,y:0,stride:source.nx};
   b.frame.x-=west;b.frame.y-=north;
@@ -86,12 +99,16 @@ export function reuseIndices(before,after){
   });
 }
 
-// Ampliem pel sud i l'est tret que calgui ancorar un desguàs a la vora.
-// El canvi és transaccional. Una conca o una carretera no es poden tallar.
+// En canviar les dimensions des del formulari mantenim el cantó nord-oest.
 export function resizeLandscape(source,nx,ny,side){
   if(source.version<17||!sides.includes(side))throw Error('Actualitza el relleu abans de canviar la mida.');
-  if(source.version>=23&&side===source.side&&nx>=source.nx&&ny>=source.ny&&(nx!==source.nx||ny!==source.ny))
-    return growLandscape(source,nx,ny);
+  if(source.version>=23&&(nx!==source.nx||ny!==source.ny)){
+    if(sizeError(nx,ny))throw Error(sizeError(nx,ny));
+    let b=source;
+    if(nx<b.nx||ny<b.ny)b=cropLandscape(b,Math.min(nx,b.nx),Math.min(ny,b.ny));
+    if(nx>b.nx||ny>b.ny)b=growLandscape(b,nx,ny);
+    return side===b.side?b:resizeLandscape(b,nx,ny,side);
+  }
   const b=structuredClone(source);
   b.side=side;b.version=Math.max(34,b.version);b.tunnels??=true;
   if(b.autoNetwork)b.density??={...normalDensity};

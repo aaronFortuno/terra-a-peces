@@ -74,6 +74,10 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #basinTools #paintOptions button{font-size:12px;min-height:34px;padding:2px 3px;gap:4px;overflow-wrap:anywhere}
 #basinTools #paintOptions svg{width:19px;height:16px}
 #growBoard{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+#growBoard div{display:flex;align-items:center;justify-content:space-between;font-size:13px;border:1px solid #d5dacd;border-radius:8px}
+#growBoard div button{flex:none;width:34px;border:0;background:transparent;font-size:21px;padding:0}
+#growBoard div button:enabled:hover{background:#e2eee6}
+#growBoard div button:first-child:enabled:hover{background:#fce5d8;color:#963819}
 #growBoard button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:4px 8px;font-size:13px}
 #growBoard svg{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round}
 #touchGrid.drawing{touch-action:none;user-select:none}
@@ -483,12 +487,14 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #finish .row:has(#filamentCount){display:grid;grid-template-columns:100%;gap:3px}
 #boardOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #growStrip polygon{fill:#89979355;stroke:#495e56;stroke-width:1.25;stroke-dasharray:4 3}
+#growStrip.cut polygon{fill:#e879495e;stroke:#9c381f;stroke-dasharray:none}
 #tileOutline{fill:#ffe4a018;stroke:#ffb146;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #2c201788)}
 #tileOutline.brush{stroke:white;stroke-dasharray:5 3;fill:none}
 .growAction,#tileActions{position:absolute;z-index:4;left:0;top:0;box-shadow:0 2px 10px #18382930;border:1px solid #9caf9f;background:#fffef9}
 .growAction{border-radius:50%;width:36px;height:36px;min-height:0;padding:0;line-height:1;font-size:26px;opacity:0;pointer-events:none;transition:opacity .15s,background .15s}
 .growAction.near,.growAction:focus-visible{opacity:.82;pointer-events:auto}
 .growAction:hover,.growAction:focus-visible{opacity:1;color:#fff;background:var(--ink)}
+.growAction.trim:hover,.growAction.trim:focus-visible{background:#9c381f}
 #tileActions{display:flex;border-radius:22px;align-items:center;padding:2px;box-shadow:0 3px 14px #153d3652}
 #tileActions button{border:0;background:transparent;min-height:34px;min-width:34px;padding:0 6px;border-radius:18px;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
 #tileActions button:hover{background:#e5eee2}
@@ -594,6 +600,10 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <button id="growSouth" class="growAction" hidden title="Afegeix una fila al sud" aria-label="Afegeix una fila al sud">+</button>
   <button id="growWest" class="growAction" hidden title="Afegeix una columna a l’oest" aria-label="Afegeix una columna a l’oest">+</button>
   <button id="growNorth" class="growAction" hidden title="Afegeix una fila al nord" aria-label="Afegeix una fila al nord">+</button>
+  <button id="trimNorth" class="growAction trim" hidden title="Retira la fila del nord" aria-label="Retira la fila del nord">−</button>
+  <button id="trimSouth" class="growAction trim" hidden title="Retira la fila del sud" aria-label="Retira la fila del sud">−</button>
+  <button id="trimWest" class="growAction trim" hidden title="Retira la columna de l’oest" aria-label="Retira la columna de l’oest">−</button>
+  <button id="trimEast" class="growAction trim" hidden title="Retira la columna de l’est" aria-label="Retira la columna de l’est">−</button>
   <div id="tileActions" hidden role="group" aria-label="Variants de la peça">
     <button id="quickPrev" aria-label="Variant anterior" title="Variant anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
     <button id="quickIndex" title="Edita la peça" aria-live="polite"></button>
@@ -679,13 +689,13 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <details class="panel" name="sidebar" id="sizePanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M8 4v16M13 14h5m-2.5-2.5v5"/></svg>Mida, escala i capes</summary><div class="panel-content">
 <div id="scalePanel" hidden>
   <div id="boardSize"><div class="row between"><strong id="boardSummary"></strong><button id="resizeBoard">Canvia la mida</button></div>
-  <details class="more" id="growOptions"><summary>Amplia el tauler</summary><div id="growBoard" hidden>
-    <button id="addNorth" aria-label="Afegeix una fila al nord">↑ Nord</button>
-    <button id="addRow" aria-label="Afegeix una fila al sud">↓ Sud</button>
-    <button id="addWest" aria-label="Afegeix una columna a l’oest">← Oest</button>
-    <button id="addColumn" aria-label="Afegeix una columna a l’est">→ Est</button>
+  <details class="more" id="growOptions"><summary>Amplia o retalla el tauler</summary><div id="growBoard" hidden>
+    <div><button id="cutNorth" aria-label="Retira la fila del nord">−</button>Nord<button id="addNorth" aria-label="Afegeix una fila al nord">+</button></div>
+    <div><button id="cutSouth" aria-label="Retira la fila del sud">−</button>Sud<button id="addRow" aria-label="Afegeix una fila al sud">+</button></div>
+    <div><button id="cutWest" aria-label="Retira la columna de l’oest">−</button>Oest<button id="addWest" aria-label="Afegeix una columna a l’oest">+</button></div>
+    <div><button id="cutEast" aria-label="Retira la columna de l’est">−</button>Est<button id="addColumn" aria-label="Afegeix una columna a l’est">+</button></div>
   </div>
-  </details><button class="quiet" id="undoGrowth" hidden>Desfés l’ampliació</button>
+  </details><button class="quiet" id="undoGrowth" hidden>Desfés el canvi de mida</button>
   <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>
   <label for="scale">Escala</label><select id="scale"></select><details class="more"><summary>Distàncies i proporcions</summary><p id="extent"></p></details>
   <div id="landSettings">
@@ -695,8 +705,9 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <details id="localOptions" hidden><summary>Detalls automàtics</summary>
       <label><input type="checkbox" id="streams"> Torrents</label>
       <label><input type="checkbox" id="farms"> Masies aïllades</label>
-      <label><input type="checkbox" id="paths"> Senders</label>
-      <p>S’afegeixen on ho permet el terreny, dins de cada peça.</p>
+      <label><input type="checkbox" id="paths"> Senders i ramals</label>
+      <label><input type="checkbox" id="rocks"> Roques si sobren filaments<small id="rockCount" role="status"></small></label>
+      <p>Només a l’interior de cada peça, sense canviar els encaixos.</p>
     </details>
   </div>
 </div>

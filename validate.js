@@ -1852,6 +1852,13 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
 // Afegir franges conserva la posició, els traços i la cota de sortida.
 {
   const island=landscape('island'),copy=serialize(island);
+  const decorated=landscape('island',8,8,1,'mixed',38);
+  decorated.rocks=4;solve(decorated);
+  drainage(decorated,false);
+  for(const i of [11,12,25,29,51]){
+    check(decorated.tiles[i]);
+    for(const part of printParts(decorated.tiles[i],defaults(8)))checkPart(part);
+  }
   const northwest=growLandscape(island,9,9,1,1);
   for(const t of northwest.tiles)if(!t.c||!t.r)check(t);
   const wide=resizeLandscape(island,9,8,50),big=growLandscape(wide,9,9);
