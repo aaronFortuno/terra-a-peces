@@ -175,7 +175,10 @@ export function mesh(tile,n=intervals(tile)){
   return out;
 }
 export function stl(tile){
-  const pts=mesh(tile),len=pts.length/9,buf=new Uint8Array(84+50*len),data=new DataView(buf.buffer);
+  return binarySTL(mesh(tile));
+}
+export function binarySTL(pts){
+  const len=pts.length/9,buf=new Uint8Array(84+50*len),data=new DataView(buf.buffer);
   data.setUint32(80,len,true);
   for(let i=0;i<len;i++){
     const k=9*i,o=84+i*50;

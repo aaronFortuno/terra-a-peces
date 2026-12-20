@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.37
+# Terra a peces · Beta 0.38
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -251,6 +251,28 @@ El ZIP d’STL conté un STL per bloc, la composició en JSON i, quan agrupes pe
 
 La compatibilitat de les vores i el tancament de les malles tenen proves digitals. L’encaix físic, els jocs i la resistència encara s’han de validar. [Properes línies de treball](ROADMAP.md).
 
+## Safates modulars · Prototip S1
+
+A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a tessel·les **individuals de 50 × 50 mm**. Pots girar i ampliar la vista de la safata, veure’n la base i examinar com queden dues safates unides per sota. Les malles de la vista i dels STL són les mateixes. La safata es descarrega a part i no modifica el tauler desat.
+
+Si el tauler té peces de 50 mm, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. La vista **Prova** mostra la disposició de les cinc peces de calibratge.
+
+El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm i el pas entre centres és de 52,4 mm. Les divisions interiors tenen 2 mm de gruix i les vores exteriors, 1 mm. Dues vores en contacte sumen 2 mm. Entre dues tessel·les centrades queden 2,4 mm comptant el joc. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34 mm permet empènyer la peça des de sota. **Combina safates amb el mateix joc**, perquè canviant-lo també canvia el pas de les ranures.
+
+| Cel·les | Mida exterior amb 0,2 mm de joc per banda |
+| --- | --- |
+| 1 × 1 | 52,4 × 52,4 × 7 mm |
+| 2 × 2 | 104,8 × 104,8 × 7 mm |
+| 3 × 3 | 157,2 × 157,2 × 7 mm |
+| 4 × 4 | 209,6 × 209,6 × 7 mm |
+
+1. Obre **prova-encaix.stl** del ZIP al 100 %. Són cinc cossos separats. Conserva la disposició i comprova els ponts sobre les ranures al laminador. Amb les dues safates d’1 × 1 al darrere, les papallones tenen 0,05, 0,15 i 0,25 mm de joc d’esquerra a dreta.
+2. Ajunta les safates cap per avall i prova la papallona central. Si balla, prova l’esquerra. Si costa d’entrar, prova la dreta. Treu-la abans de separar les safates. Les papallones són petites i cal supervisió adulta.
+3. Gira el conjunt sobre la taula. Comprova que queda pla i que les tessel·les es poden posar i treure. Si cal, modifica el joc lateral de la tessel·la a 0,1 o 0,3 mm i repeteix la prova.
+4. Imprimeix la safata final i una papallona per cada parella de ranures en contacte. Revisa la mida útil de la placa. Una safata de 4 × 4 supera els 200 mm.
+
+La prova digital comprova el tancament, el volum, les dimensions i les ranures de cada costat. Encara cal comprovar físicament l’ajust i el desgast. Els blocs que agrupen diverses tessel·les no admeten els separadors del prototip S1.
+
 ## Desenvolupament
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
@@ -263,6 +285,7 @@ Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `
 - `places.js` defineix les escales de treball i calcula les connexions, les rasants i els nuclis urbans.
 - `cover.js` genera els boscos i els materials. `print-parts.js` separa la base i els colors. `bambu.js` adapta l’exportador de Relleu Obert i empaqueta les plaques.
 - `composition.js` gestiona el format de recuperació.
+- `tray.js` genera safates, papallones i paquets de prova. `tray-ui.js` en mostra la vista interactiva i `validate-tray.js` comprova els STL.
 - `template.html` i `app.js` contenen la interfície i el visor.
 - `validate.js` comprova compatibilitat, orientació, volum, mida i recuperació.
 

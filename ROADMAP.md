@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.37
+## Què es pot combinar a la beta 0.38
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,6 +28,12 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Safates modulars S1 · 0.38
+
+Prototip per a peces soltes de 50 mm, d’1 × 1 a 4 × 4 cel·les amb pas inicial de 52,4 mm. Té vores d’1 mm, separadors de 2 mm i un joc per banda de 0,1, 0,2 o 0,3 mm. Les ranures sota la base fan 2,6 mm de fondària. Les papallones de 2,4 mm tenen bisells i tres ajustos. El generador de safates és independent de la geometria de relleu v36.
+
+**Proper pas.** Imprimir el cupó de dues safates i tres claus. Comprovar que no ballen ni sobresurten, que les tessel·les es poden treure amb el dit i que el joc es manté després de diversos muntatges. Després, validar dues safates de 2 × 2 abans de fixar el pas per als blocs múltiples. L’ampliació de l’inventari queda en pausa.
+
 ## Regions automàtiques a Sorpresa · 0.37
 
 El generador v36 situa el fiord i el congost després de les xarxes. Es desen com a regions editables i es recuperen del JSON sense tornar a triar candidats. El control de 8 × 24, 70 mm, escala continental i llavor 43 comprova les 352 unions en tots dos sentits, els codis complementaris, el desguàs i els sòlids de les dues regions. Queda pendent provar físicament les juntes 5F i 6F.
@@ -51,8 +57,6 @@ El visor i el mapa comparteixen el mateix pinzell de relleu. Els traços de riu 
 ## Cinc accidents · v33
 
 El tauler **Relleus** serveix per comparar volcà i altiplà, vall en V i congost, i explorar un fiord obert al mar. Les formes es pinten peça a peça. La vall i el congost poden encadenar-se al llarg d’un curs existent. La comprovació de malles i unions és digital.
-
-**Proper pas.** Definir el pas entre peces i provar la tolerància d’una safata amb dues cel·les adjacents. Amb aquesta mesura es podrà dimensionar un únic relleu que ocupi diverses cel·les i salvi els separadors. Els blocs rectangulars actuals s’ajunten sense aquesta separació. L’ampliació de l’inventari queda en pausa.
 
 ## Capacitat de la impressora · 0.32.1
 
@@ -263,6 +267,6 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua i volcà. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Comptabilitzar impressions parcials i diverses còpies d’una mateixa peça. Combinar lots en un sol muntatge, validar buits amb diverses veïnes i conservar disposicions lliures.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
-5. **Safates i lots.** Peces de 50, 60 o 70 mm. Safates amb separadors de 2 mm i perímetre d’1 mm per sumar 2 mm entre safates. Reservar allotjaments sense separadors per als blocs múltiples. Estudiar les papallones sota la base de les safates i validar jocs i resistència abans de fabricar lots.
+5. **Safates i lots.** Validar el prototip S1 de 50 mm. Estendre’l a peces de 60 o 70 mm i reservar allotjaments sense separadors per als blocs múltiples.
 
 Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.

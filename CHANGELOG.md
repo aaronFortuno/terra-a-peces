@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.38.0-beta.1 · Safates modulars
+
+- A «Impressió → Safates modulars» pots preparar una safata d’1 a 4 files i columnes per a tessel·les soltes de 5 × 5 cm.
+- Activa «Mostra les peces del tauler» per veure el sector seleccionat dins de la safata. Les tessel·les es descarreguen per separat.
+- Els separadors fan 2 mm. Quan ajuntes dues safates, cada vora hi aporta 1 mm. Els forats de la base permeten empènyer les peces per sota.
+- El ZIP inclou un STL de prova amb dues safates d’una cel·la i tres ajustos de papallona, les peces finals i una guia de muntatge.
+
 ## 0.37.0-beta.1 · Fiords i congostos a Sorpresa
 
 - Amb peces modulars, «Sorpresa» busca una costa muntanyosa oberta al mar per al fiord i un tram de riu entre vessants per al congost. Es respecten les vies, els nuclis i les desembocadures.

@@ -395,7 +395,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #work section{flex-wrap:wrap}
 #dock .panel[open]{flex:1 0 auto}
 #dock .panel[open]:last-child{border-bottom:0}
-#dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 158px))}
+#dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 204px))}
 #editorSide:has(#paintBar:not([hidden])) .selection{display:none}
 #dock .panel-content p:empty{display:none}
 #dock .panel-content p{line-height:1.45}
@@ -416,8 +416,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #printSide #printerBar select{flex:1}
   #printSide #printerShort{display:none}
   #printSide:has(#printerBar:not([hidden])) #finish>.row:first-child,#printSide:has(#printerBar:not([hidden])) #printerHelp{display:none}
-  #dock #printSide:has(#printerBar:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 206px))}
-  #dock #printSide:has(#printerBar.ask:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 257px))}
+  #dock #printSide:has(#printerBar:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 252px))}
+  #dock #printSide:has(#printerBar.ask:not([hidden])) .panel-content{max-height:max(170px,calc(100cqh - 303px))}
   #editorSide .selection h1{white-space:normal;line-height:1.05;font-size:19px}
   @media(max-height:840px){
     #toolbox button{padding:6px 2px;font-size:12px;gap:3px}
@@ -433,7 +433,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #sideSwitch{margin:8px 12px;flex:none}
   #dock aside{flex:1;border:0}
   #dock[data-side="edit"] #printSide,#dock[data-side="print"] #editorSide,#outputHeader{display:none}
-  #dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 97px))}
+  #dock #printSide .panel-content{max-height:max(170px,calc(100cqh - 143px))}
 }
 @media(max-width:760px),(max-height:520px){
   #sideSwitch{margin:4px 10px}
@@ -443,6 +443,38 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #toolbox button svg{width:15px;height:15px}
   #dock:has(#paintBar:not([hidden]))[data-side="edit"] #sideSwitch{display:none}
   #editorSide:has(#paintBar:not([hidden])) #boardPanel .panel-content{padding-top:2px}
+}
+#openTray{display:flex;align-items:center;gap:10px;height:46px;flex:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:0 18px;font:630 15px system-ui}
+#openTray:hover{background:#edf1e8}
+#openTray svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#openTray svg:last-child{margin-left:auto;width:15px}
+#trayDialog{width:860px;max-width:95vw;max-height:94dvh;padding:20px;scrollbar-color:#b4c4b8 transparent;overscroll-behavior:contain}
+#trayDialog .row{justify-content:space-between;margin-bottom:16px}
+#closeTray{font-size:23px;padding:0;width:36px;min-height:36px}
+.trayGrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(270px,1fr);gap:22px}
+.trayControls{display:grid;gap:12px;align-content:start}
+.trayControls label{font-size:14px;font-weight:550}
+#trayView{display:flex;flex-direction:column;align-items:center;padding:12px;gap:8px;border-radius:10px;background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f2f2e9}
+#trayView .switch{background:#e2e8dd;width:100%;max-width:340px;order:0}
+.trayControls h2{font-size:21px;text-wrap:balance}
+#trayView button{flex:1;padding:5px;font-size:13px}
+#trayScene{position:relative;width:100%;flex:1;min-height:255px}
+#trayScene canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#trayScene canvas:active{cursor:grabbing}
+#trayFill{display:flex;align-items:center;gap:7px;min-height:30px;font-weight:600}
+#trayFill input{width:auto;margin:0;accent-color:var(--ink)}
+#trayCaption{text-align:center;min-height:38px;max-width:40ch}
+#traySize{background:#edf1e8;padding:12px;border-radius:8px;font-size:13px}
+#traySize strong{display:block;font:22px Georgia,serif;margin:3px 0}
+#trayNotice{background:#fff1d6;color:#81400f;padding:9px;border-radius:6px}
+#trayDownload{font-weight:620;min-height:44px}
+@media(max-width:700px){
+  #trayDialog{padding:14px}
+  .trayGrid{grid-template-columns:minmax(0,1fr);gap:14px}
+  #trayScene{min-height:180px;height:26dvh;flex:auto}
+  #trayDialog h2{font-size:22px}
+  #trayView{padding:8px}
+  .trayControls{gap:9px}
 }
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
@@ -611,6 +643,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <details id="assignmentPanel"><summary>Assigna els filaments</summary><div id="assignments"></div></details>
 </div>
 </div></details>
+<button id="openTray" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>Safates modulars<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></button>
 <details class="panel" name="output" open id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descarrega</summary><div class="panel-content">
 <p id="outputHelp" hidden>Acaba o cancel·la el traç del riu per preparar la impressió.</p>
 <div class="download">
@@ -642,6 +675,29 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
     <button id="about" aria-haspopup="dialog" aria-label="Sobre el projecte · V4V">♡ <span>Sobre el projecte · </span>V4V</button>
   </nav>
 </footer>
+<dialog id="trayDialog" aria-labelledby="trayTitle">
+  <div class="row"><h2 id="trayTitle">Safates modulars</h2><button id="closeTray" aria-label="Tanca" autofocus>×</button></div>
+  <div class="trayGrid">
+    <div id="trayView">
+      <div class="switch" role="group" aria-label="Vista de la safata">
+        <button id="trayAbove" aria-pressed="true">Safata</button><button id="trayBelow" aria-pressed="false">Base</button><button id="trayJoin" aria-pressed="false">Unió</button><button id="trayTest" aria-pressed="false">Prova</button>
+      </div>
+      <div id="trayScene" role="img" aria-label="Vista 3D de la safata. Arrossega per girar-la i fes zoom per veure els detalls."></div>
+      <label id="trayFill"><input type="checkbox" id="trayTiles"> Mostra les peces del tauler</label>
+      <p id="trayCaption" aria-live="polite"></p>
+    </div>
+    <div class="trayControls">
+      <div><div class="eyebrow">Prototip S1</div><h2>Tessel·les soltes de 5 × 5 cm</h2></div>
+      <p id="trayNotice" hidden></p>
+      <div class="pair"><label>Columnes<select id="trayColumns"></select></label><label>Files<select id="trayRows"></select></label></div>
+      <label>Joc per banda de la tessel·la<select id="trayGap"></select></label>
+      <div id="traySize" role="status"></div>
+      <p>Imprimeix primer <strong>prova-encaix.stl</strong>. Uneix les dues safates d’1 × 1 per sota amb la papallona central, de 0,15 mm de joc.</p>
+      <button id="trayDownload" class="primary">Descarrega els STL · ZIP</button>
+      <p>Inclou la safata, la prova d’encaix, tres ajustos de papallona i la guia de muntatge.</p>
+    </div>
+  </div>
+</dialog>
 <dialog id="library" aria-labelledby="libraryTitle">
   <div class="row between"><h2 id="libraryTitle">Inventari de peces</h2><button id="closeLibrary">Tanca</button></div>
   <p id="destination"></p>

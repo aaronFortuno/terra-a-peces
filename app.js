@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {bindDrawing} from './drawing.js';
+import {bindTrays} from './tray-ui.js';
 import {createPalette} from './palette.js';
 import {startStroke,extendStroke,finishStroke} from './strokes.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -1739,6 +1740,7 @@ $('reset').onclick=()=>{
 function save(bytes,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
+bindTrays(save,()=>({board:data,index:active,objects:group.children}));
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+'.stl';
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');

@@ -1,0 +1,159 @@
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {tray,butterfly,gaps,mm,testPlate,trayKit,traySize,floor} from './tray.js';
+import {sideOf} from './sizes.js';
+
+const $=id=>document.getElementById(id);
+const views=['trayAbove','trayBelow','trayJoin','trayTest'];
+export function bindTrays(save,current){
+  const dialog=$('trayDialog'),columns=$('trayColumns'),rows=$('trayRows'),gap=$('trayGap');
+  for(const field of [columns,rows]){
+    for(let i=1;i<=4;i++)field.add(new Option(i,i));
+    field.value='2';
+  }
+  for(const j of gaps)gap.add(new Option(mm(j)+' mm',j));
+  gap.value='0.2';
+  const values=()=>[+columns.value,+rows.value,+gap.value];
+  let view,preview;
+  function update(){
+    const size=traySize(...values());
+    const {cols,rows,width,height,pitch,gap}=size;
+    const {board,index,objects}=current(),side=sideOf(board);
+    const fits=side===50&&cols<=board.nx&&rows<=board.ny;
+    $('trayFill').hidden=!fits||view!=='trayAbove';
+    const fill=fits&&view==='trayAbove'&&$('trayTiles').checked;
+    for(const id of views)$(id).setAttribute('aria-pressed',String(id===view));
+    $('traySize').innerHTML='Mida exterior d’una safata<strong>'+mm(width)+' × '+mm(height)+' × 7 mm</strong>'+
+      cols*rows+(cols*rows===1?' cel·la':' cel·les')+' de '+mm(50+2*gap)+' mm · Pas de '+mm(pitch)+' mm';
+    const warnings=[];
+    if(side!==50)warnings.push('El tauler actual té peces de '+side+' mm. Aquesta safata només admet peces de 50 mm.');
+    if(Math.max(width,height)>200)warnings.push('Supera els 200 mm. Comprova l’espai útil de la placa.');
+    $('trayNotice').hidden=!warnings.length;
+    $('trayNotice').textContent=warnings.join(' ');
+    const n=Math.max(cols,rows);
+    $('trayCaption').textContent=view==='trayTest'?'Amb les papallones al davant, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.':
+      view==='trayAbove'?'Separadors de 2 mm i vores d’1 mm. Empeny les peces pel forat de sota per treure-les.':
+      view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb el mateix joc de tessel·la.':
+      'Dues safates vistes per sota, amb '+(n===1?'una papallona':n+' papallones')+' en taronja. Les vores juntes sumen 2 mm.';
+    const pieces=[];
+    if(fill){
+      const x=Math.min(index%board.nx,board.nx-cols),y=Math.min(Math.floor(index/board.nx),board.ny-rows);
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pieces.push(objects[(y+r)*board.nx+x+c]);
+      const address=(u,v)=>String.fromCharCode(65+u)+(v+1);
+      const range=address(x,y)+(pieces.length===1?'':'–'+address(x+cols-1,y+rows-1));
+      $('trayCaption').textContent=range+' · Peces centrades amb '+mm(2+2*gap)+' mm entre elles. El ZIP de la safata no inclou les tessel·les.';
+    }
+    if(preview)preview.show(size,view,pieces);
+    else $('trayCaption').textContent='No s’ha pogut obrir el visor 3D. Pots descarregar els STL igualment.';
+  }
+  $('openTray').onclick=()=>{
+    view=views[0];dialog.showModal();
+    try{preview=trayPreview($('trayScene'))}
+    catch{preview=null}
+    update();
+  };
+  for(const id of views)$(id).onclick=()=>{view=id;update()};
+  for(const field of [columns,rows,gap,$('trayTiles')])field.onchange=update;
+  $('closeTray').onclick=()=>dialog.close();
+  dialog.onclose=()=>{preview?.dispose();preview=null};
+  $('trayDownload').onclick=()=>{
+    const {bytes,name}=trayKit(...values());
+    save(bytes,name);
+  };
+}
+
+// Mateixos triangles que a l'STL. Només reservem el visor secundari
+// mentre el diàleg és obert i el redibuixem quan canvia la vista.
+function trayPreview(host){
+  const scene=new T.Scene(),group=new T.Group();
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  host.append(renderer.domElement);
+  const camera=new T.PerspectiveCamera(32,1,.1,3000);
+  camera.up.set(0,0,1);
+  const orbit=new OrbitControls(camera,renderer.domElement);
+  orbit.enablePan=false;
+  const sun=new T.DirectionalLight('#fff8e6',2.15);
+  sun.position.set(-3,-4,6);
+  scene.add(group,sun,new T.HemisphereLight('#f6fffe','#d8e6db',1.8));
+  function add(points,color,x,y,turn=0){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(points,3));
+    geo.computeVertexNormals();
+    const part=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.88}));
+    part.position.set(x,y,-3.5);part.rotation.z=turn;
+    const outline=new T.LineSegments(new T.EdgesGeometry(geo,32),
+      new T.LineBasicMaterial({color:0x183e36,transparent:true,opacity:.36}));
+    part.add(outline);group.add(part);
+  }
+  function clear(){
+    group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});
+    group.clear();
+  }
+  const render=()=>renderer.render(scene,camera);
+  orbit.addEventListener('change',render);
+  let angle;
+  function fit(){
+    const w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h||!angle)return;
+    renderer.setSize(w,h,false);
+    camera.aspect=w/h;camera.updateProjectionMatrix();
+    camera.position.copy(angle);camera.lookAt(0,0,0);
+    const box=new T.Box3().setFromObject(group),rotation=camera.quaternion.clone().invert();
+    const tan=Math.tan(camera.fov*Math.PI/360);
+    let distance=0;
+    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const p=new T.Vector3(x,y,z).applyQuaternion(rotation);
+      distance=Math.max(distance,p.z+1.12*Math.max(Math.abs(p.x)/camera.aspect,Math.abs(p.y))/tan);
+    }
+    orbit.minDistance=distance*.13;orbit.maxDistance=distance*2;
+    camera.position.setLength(distance);orbit.update();render();
+  }
+  const observer=new ResizeObserver(fit);observer.observe(host);
+  return {
+    show({cols,rows,gap,pitch,width:w,height:h},view,pieces){
+      clear();
+      if(view==='trayTest'){
+        const plate=testPlate(gap),end=2*tray(1,1,gap).length;
+        group.rotation.x=0;
+        add(plate.subarray(0,end),0x65a18a,-pitch-2.5,-(pitch+17)/2);
+        add(plate.subarray(end),0xff9a32,-pitch-2.5,-(pitch+17)/2);
+        angle=new T.Vector3(0,-.52,1.4);
+        fit();return;
+      }
+      const under=view!=='trayAbove',join=view==='trayJoin',across=w<=h;
+      const points=tray(cols,rows,gap);
+      group.rotation.x=under?Math.PI:0;
+      if(join){
+        add(points,0x68a48a,across?-w:-w/2,across?-h/2:-h);
+        add(points,0x4b8886,across?0:-w/2,across?-h/2:0);
+        const key=butterfly(.15);
+        for(let i=0;i<Math.max(cols,rows);i++){
+          const center=(i+.5)*pitch-Math.max(w,h)/2;
+          if(across)add(key,0xff9a32,-6,center+6,-Math.PI/2);
+          else add(key,0xff9a32,center-6,-6);
+        }
+      }else add(points,0x65a18a,-w/2,-h/2);
+      // Reutilitzem les dades dels triangles del tauler. El visor només
+      // allibera els seus contenidors locals, mai les malles de l'editor.
+      for(const [i,tile] of pieces.entries()){
+        const x=(i%cols+.5)*pitch-w/2-25,y=h/2-(Math.floor(i/cols)+.5)*pitch-25;
+        tile.traverse(obj=>{
+          if(!obj.isMesh)return;
+          const geo=new T.BufferGeometry();
+          for(const [k,a] of Object.entries(obj.geometry.attributes))geo.setAttribute(k,a);
+          geo.setIndex(obj.geometry.index);
+          const part=new T.Mesh(geo,obj.material.clone());
+          part.position.set(x,y,floor-3.5);
+          group.add(part);
+        });
+      }
+      angle=under?new T.Vector3(.13,-.45,1.6):new T.Vector3(.46,-1,1.25);
+      fit();
+    },
+    dispose(){
+      observer.disconnect();orbit.dispose();clear();renderer.dispose();
+      renderer.forceContextLoss();renderer.domElement.remove();
+    }
+  };
+}

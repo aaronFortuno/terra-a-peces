@@ -1,10 +1,10 @@
 {
   "name": "terra-a-peces",
-  "version": "0.37.0-beta.1",
+  "version": "0.38.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node validate.js",
+    "test": "node validate-tray.js && node validate.js",
     "build": "node build.cjs"
   },
   "dependencies": {
