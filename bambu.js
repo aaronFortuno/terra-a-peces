@@ -27,6 +27,7 @@ import {skin} from './cover.js';
 import {fittedGeometry} from './tray-block.js';
 import {geometry,region,regions} from './mesh.js';
 import {printParts} from './print-parts.js';
+import {heightBands,planBase,standardLayers,guidance,windowText} from './print-height.js';
 import {serialize} from './composition.js';
 import {printProfile,protectedTypes,keepSand,namesFor} from './filaments.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
@@ -73,13 +74,14 @@ export function plateLayout(board,cols,rows,groove=false){
 }
 
 // Comprimeix l'XML a mesura que s'escriu per no duplicar-lo sencer en memòria.
-export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts,slotsAvailable){
+export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{},counts,slotsAvailable,spec){
   const profile=printProfile(board);
   if(!profile.auto)return project(board,plateLayout(board,cols,rows,groove),profile,onProgress);
-  const plan=planAMS(board,cols,rows,groove,profile,counts,slotsAvailable);
+  const plan=planAMS(board,cols,rows,groove,profile,counts,slotsAvailable,spec);
   const chunks=[],archive=new Zip((err,chunk)=>{if(err)throw err;chunks.push(chunk)});
   const put=(name,bytes)=>{const entry=new ZipPassThrough(name);archive.add(entry);entry.push(bytes,true)};
   const guide=['Lot;Filaments en ordre;Plaques;Peces'];
+  const notes=[];
   let offset=0;
   for(const [i,lot] of plan.lots.entries()){
     const blob=await project(board,lot.plates,lot,(p,n,j,k)=>onProgress(offset+p,plan.plates,j,k));
@@ -87,9 +89,11 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
     offset+=lot.plates.length;
     const name='lot-'+String(i+1).padStart(2,'0');
     put(name+'.3mf',new Uint8Array(await blob.arrayBuffer()));
+    if(lot.reports)notes.push(name+' · '+lot.colors.join(' ')+'\n'+plateGuide(lot.reports));
     guide.push([name,lot.colors.join(' '),lot.plates.length,lot.items.map(t=>t.name).join(' ')].join(';'));
   }
   put('filaments.csv',strToU8(guide.join('\r\n')));
+  if(notes.length)put('capes.txt',strToU8(notes.join('\n\n')));
   put('composicio.json',strToU8(serialize(board)));
   archive.end();return new Blob(chunks,{type:'application/zip'});
 }
@@ -105,7 +109,7 @@ function commonPalette(board,source,count,beach,capacity,limit){
 
 // Un sol conjunt de bobines per a tota la regió. El recompte es fa sobre
 // la malla unida, que pot tenir colors diferents dels de les peces soltes.
-export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=true,confirmColors=()=>true){
+export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=true,confirmColors=()=>true,spec=standardLayers){
   if(!validCapacity(capacity))throw Error('Capacitat de la impressora invàlida.');
   const source=printProfile(board);
   let profile=source;
@@ -116,7 +120,11 @@ export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=
     profile=commonPalette(board,source,count,beach,capacity,limit).profile;
     if(profile.colors.length===1)prepared=fittedGeometry(area,size);
   }
-  if(profile.colors.length>capacity&&!confirmColors(profile.colors.length))return null;
+  if(profile.colors.length>capacity){
+    const {report,base}=planBase([heightBands(prepared,lower)],profile,capacity,spec,source.auto);
+    if(report.status!=='auto'&&!confirmColors(profile.colors.length,report))return null;
+    profile={...profile,base,reports:[report]};
+  }
   const name=code(area.tiles[0])+'-'+code(area.tiles.at(-1))+' B1';
   const offset=(bed-size.width)/2;
   const fit={model:'B1',c:area.c,r:area.r,cols:2,rows:2,groove:area.groove,...size,colors:profile.colors,assignments:profile.assignments,base:profile.base??profile.assignments[0]};
@@ -125,7 +133,7 @@ export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=
 
 // El lot es calcula amb els mostreigs del visor. En exportar, cada objecte
 // torna a passar pel mateix camí 1 × 1 que les peces soltes del tauler.
-export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,samples){
+export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,samples,spec=standardLayers){
   if(!validCapacity(capacity))throw Error('Capacitat de la impressora invàlida.');
   const ids=[...indices].sort((a,b)=>a-b);
   if(!ids.length||new Set(ids).size!==ids.length||ids.some(i=>!Number.isInteger(i)||!board.tiles[i]))
@@ -133,12 +141,17 @@ export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,sample
   if(ids.length>perPlate(board)**2)throw Error('Les peces no caben en una sola placa.');
   const source=printProfile(board),count=source.assignments.map(()=>0);
   let beach=false;
+  const bands=[];
   for(const i of ids){
-    const sample=samples?.[i]??coverage(geometry(board.tiles[i]));
+    const g=samples?.[i]?.bands?null:geometry(board.tiles[i]);
+    const sample=samples?.[i]??coverage(g);
+    bands.push(sample.bands??heightBands(g));
     sample.count.forEach((v,k)=>count[k]+=v);
     beach||=sample.beach;
   }
   const {profile,merged}=commonPalette(board,source,count,beach,capacity,limit);
+  const {report,base}=planBase(bands,profile,capacity,spec,source.auto);
+  profile.base=base;
   const side=sideOf(board),step=side+4,cols=Math.ceil(Math.sqrt(ids.length)),rows=Math.ceil(ids.length/cols);
   const left=(bed-cols*step+4)/2,depth=rows*step-4;
   // Reservem marge posterior per a la torre quan hi caben les peces
@@ -146,15 +159,17 @@ export function lotPlan(board,indices,capacity=defaultCapacity,limit=true,sample
   let bottom=(bed-depth)/2;
   if(profile.colors.length>1&&depth+5+33<=bed)bottom=Math.min(bottom,bed-depth-33);
   const items=ids.map((i,k)=>({i,name:code(board.tiles[i]),x:left+k%cols*step,y:bottom+(rows-1-Math.floor(k/cols))*step}));
-  return {items,side,bed,profile,merged,count};
+  return {items,side,bed,profile,merged,count,report};
 }
 
-export async function bambuLot(board,indices,capacity,limit,samples,onProgress=()=>{}){
-  const {items,side,profile}=lotPlan(board,indices,capacity,limit,samples);
+export async function bambuLot(board,indices,capacity,limit,samples,onProgress=()=>{},spec=standardLayers){
+  const {items,side,profile,report}=lotPlan(board,indices,capacity,limit,samples,spec);
   const plate=items.map(({i,...slot})=>({...slot,area:region(board,i,1,1)}));
   const lot={side,items,colors:profile.colors,assignments:profile.assignments,base:profile.base??profile.assignments[0]};
-  return project(board,[plate],profile,onProgress,null,lot);
+  return project(board,[plate],{...profile,reports:[report]},onProgress,null,lot);
 }
+
+const plateGuide=reports=>reports.map((r,i)=>'Placa '+(i+1)+' · '+guidance(r)+'\nCapes per filament\n'+windowText(r)).join('\n\n');
 
 async function project(board,plates,profile,onProgress,fit,lot){
   const {colors,names}=profile;
@@ -168,6 +183,7 @@ async function project(board,plates,profile,onProgress,fit,lot){
   put('Metadata/composicio.json',strToU8(serialize(board)));
   if(fit)put('Metadata/bloc.json',strToU8(JSON.stringify(fit)));
   if(lot)put('Metadata/lot.json',strToU8(JSON.stringify(lot)));
+  if(profile.reports)put('Metadata/capes.txt',strToU8(plateGuide(profile.reports)));
   const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())};
   // Bambu Studio 2.9 necessita les llistes de perfils i purgues completes
   // en importar per CLI. Els identificadors buits deixen triar el perfil local.

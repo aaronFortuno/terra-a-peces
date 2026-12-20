@@ -40,7 +40,7 @@ export function partition(g,labels,xyz,polygon){
 
 // Només les cares visibles. Cada capa té el seu índex i les seves normals.
 // El nucli ja aporta la paret fins a la cota inferior del recobriment.
-export function outerLayers(g){
+export function outerLayers(g,collector){
   const xyz=Array.from(g.positions),count=g.labels.length;
   const layers=categories.map((name,type)=>({type,name,vertices:[],faces:[],lookup:new Map()}));
   const width=xyz[g.nx*3],height=xyz[1];
@@ -54,6 +54,7 @@ export function outerLayers(g){
     return idx;
   }
   partition(g,typesFor(g).subarray(0,count),xyz,(type,points,contact)=>{
+    collector?.polygon(type,points,xyz);
     const layer=layers[type],{faces,vertices}=layer;
     const ids=points.map(p=>vertex(layer,p));
     if(!contact)for(let i=2;i<ids.length;i++)faces.push(ids[0],ids[i-1],ids[i]);

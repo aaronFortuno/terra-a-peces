@@ -1,9 +1,28 @@
 import {bambuLot,lotPlan} from './bambu.js';
 import {settings,categories} from './filaments.js';
 import {perPlate,sideOf} from './sizes.js';
+import {guidance,layerSummary,incompatible,instructions,windowText} from './print-height.js';
 
 const $=id=>document.getElementById(id);
 const coord=t=>String.fromCharCode(65+t.c)+(t.r+1);
+
+function timeline(report,colors){
+  const end=Math.max(1,...report.windows.map(w=>w.at(-1)?.[1]??0));
+  const chart=$('lotTimeline');
+  chart.replaceChildren();
+  for(const [k,ranges] of report.windows.entries()){
+    if(!ranges.length)continue;
+    const label=document.createElement('span'),row=document.createElement('div'),text=document.createElement('span');
+    label.textContent='F'+(k+1);
+    text.textContent=ranges.map(([a,b])=>a===b?a:a+'–'+b).join(', ');
+    for(const [a,b] of ranges){
+      const bar=document.createElement('i');
+      Object.assign(bar.style,{left:100*(a-1)/end+'%',width:100*(b-a+1)/end+'%',background:colors[k]});
+      row.append(bar);
+    }
+    chart.append(label,row,text);
+  }
+}
 
 // Mostreig zenital de la malla que ja hi ha al visor. La placa fa servir
 // la paleta comuna del lot, encara que el mapa conservi els colors d'origen.
@@ -33,10 +52,11 @@ export function bindLot(current,save){
   let context,busy=false;
   const same=new Option('Sense colors nous','same');
   filter.add(same);
+  filter.add(new Option('Compatibles per capa','layers'));
   for(const [k,label] of categories.entries())filter.add(new Option(k===0?'Terra o sorra':label,k));
 
   function reset(){
-    selected.clear();filter.value='';limit.checked=true;
+    selected.clear();filter.value='';limit.checked=false;
     $('openLot').querySelector('span').textContent='Lot a mida · 3MF';
   }
   function cell(i,profile,remove=false){
@@ -56,7 +76,8 @@ export function bindLot(current,save){
   }
   function render(){
     const {board,capacity,samples}=context,n=selected.size,max=perPlate(board)**2;
-    const source=settings(board),plan=n?lotPlan(board,selected,capacity,limit.checked,samples):null;
+    const spec=context.spec(),source=settings(board);
+    const plan=n?lotPlan(board,selected,capacity,limit.checked,samples,spec):null;
     const profile=plan?.profile,colors=profile?.colors??[];
     same.disabled=!n||!source.auto;
     if(same.disabled&&filter.value==='same')filter.value='';
@@ -69,7 +90,9 @@ export function bindLot(current,save){
     let matches=0;
     for(const [i,button] of Array.from(grid.children).entries()){
       const on=selected.has(i);
-      const match=filter.value==='same'
+      const match=filter.value==='layers'
+        ?on||n<max&&!incompatible(lotPlan(board,[...selected,i],capacity,false,samples,spec).report)
+        :filter.value==='same'
         ?samples[i].count.every((v,k)=>!v||palette.has(source.colors[source.assignments[k]].toUpperCase()))
         :filter.value===''||samples[i].count[+filter.value]>0;
       if(match&&!on)matches++;
@@ -98,8 +121,26 @@ export function bindLot(current,save){
     }));
     const note=$('lotNote');
     const tight=colors.length>1&&plan.items.some(t=>t.y+plan.side>215);
-    note.classList.toggle('warning',colors.length>capacity||tight);
-    note.textContent=colors.length>capacity?'Superes la capacitat de la impressora ('+capacity+').':
+    const report=plan?.report;
+    $('lotLayers').hidden=!report;
+    $('lotHeightLabel').textContent='Estimació · '+spec.height.toLocaleString('ca')+' mm · 1a de '+spec.first.toLocaleString('ca')+' mm';
+    if(report){
+      $('lotLayers').className=incompatible(report)?'problem':report.status;
+      $('lotPeak').textContent=layerSummary(report);
+      $('lotSteps').querySelector('summary').textContent=report.status==='swap'?'Canvis de bobina i capes':'Capes per filament';
+      const guide=[instructions(report),report.status==='swap'?'R = ranura · F = filament del 3MF. Programa les pauses al laminador.':'',
+        'Base · F'+(profile.base+1)+' · Capes per filament'].filter(Boolean).join('\n');
+      $('lotGuide').textContent=guide;
+      timeline(report,colors);
+      $('lotGuideSave').onclick=()=>{
+        const legend=colors.map((c,i)=>'F'+(i+1)+' · '+c+' · '+categories.filter((_,k)=>plan.count[k]&&profile.assignments[k]===i).join(', '));
+        const text=[plan.items.map(t=>t.name).join(', '),legend.join('\n'),guidance(report),'Base · F'+(profile.base+1)+'\nCapes per filament\n'+windowText(report)].join('\n\n');
+        save(text,context.name+'-lot-capes.txt');
+      };
+    }
+    note.classList.toggle('warning',tight);
+    note.textContent=report?.status==='swap'?'Comprova el laminat abans de programar les pauses.':
+      report&&incompatible(report)?'Treu alguna peça o redueix els colors.':
       !source.auto?'Es mantenen els filaments manuals i el seu ordre.':
       plan?.merged.length?'Colors agrupats · '+plan.merged.map(k=>categories[k]+' → F'+(profile.assignments[k]+1)).join(', ')+'.':
       n?'Cada peça es podrà moure per separat al laminador.':'Les peces poden ser de qualsevol zona del tauler.';
@@ -110,6 +151,7 @@ export function bindLot(current,save){
     if(!state)return;
     const {board,capacity,meshes}=state,profile=settings(board);
     context={...state,samples:meshes.map(m=>m.samples)};
+    if(!selected.size)limit.checked=!state.swaps||!(profile.preserve??board.version>=32);
     $('lotLimitRow').hidden=!profile.auto||capacity>=profile.colors.length;
     $('lotLimitText').textContent='Limita a '+capacity+(capacity===1?' filament':' filaments');
     $('lotBottomInfo').textContent='1 placa · Peces de '+sideOf(board)+' mm';
@@ -119,17 +161,25 @@ export function bindLot(current,save){
     render();dialog.showModal();
     dialog.querySelector('.info-body').scrollTop=0;
   };
-  filter.onchange=limit.onchange=render;
+  filter.onchange=()=>{
+    if(filter.value==='layers')limit.checked=false;
+    render();
+  };
+  limit.onchange=()=>{
+    if(limit.checked&&filter.value==='layers')filter.value='';
+    render();
+  };
+  for(const key of ['lotHeight','lotFirst'])$(key).addEventListener('change',()=>{if(context)render()});
   $('lotClear').onclick=()=>{selected.clear();render()};
   $('lotClose').onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(busy)e.preventDefault()};
-  dialog.onclose=()=>{grid.replaceChildren();plate.replaceChildren();context=null};
+  dialog.onclose=()=>{grid.replaceChildren();plate.replaceChildren();$('lotGuideSave').onclick=null;context=null};
   download.onclick=async()=>{
     if(busy||!selected.size)return;
     const {board,capacity,samples,name}=context;
     const ids=[...selected],reduce=limit.checked;
-    const {profile,items}=lotPlan(board,ids,capacity,reduce,samples);
-    if(profile.colors.length>capacity&&!confirm('El lot té '+profile.colors.length+' filaments i la impressora en pot gestionar '+capacity+'. Vols continuar?'))return;
+    const spec=context.spec(),{report,items}=lotPlan(board,ids,capacity,reduce,samples,spec);
+    if(report.status!=='auto'&&!confirm(guidance(report)+'\nVols continuar?'))return;
     const label=download.textContent;
     busy=download.disabled=$('lotClose').disabled=true;
     dialog.querySelector('.info-body').inert=true;
@@ -137,7 +187,7 @@ export function bindLot(current,save){
       const file=await bambuLot(board,ids,capacity,reduce,samples,(_p,_n,i,total)=>{
         download.textContent='Preparant '+i+' de '+total+'…';
         return new Promise(r=>setTimeout(r,20));
-      });
+      },spec);
       save(file,name+'-lot-'+items.map(item=>item.name).join('-')+'.3mf');
     }catch(error){
       $('lotError').textContent='No s’ha pogut preparar el lot. Prova amb menys peces.';

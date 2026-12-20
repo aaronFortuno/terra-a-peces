@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.55.0-beta.1 · Filaments per capa
+
+- El lot a mida conserva els colors i estima quants en coincideixen a cada capa. Filtra les peces compatibles i consulta les ranures i els canvis manuals suggerits.
+- Quan ajuda a alliberar una ranura, la base automàtica aprofita un altre color del paisatge. La superfície es conserva.
+- El tauler pot agrupar peces soltes amb pauses entre capes. Descarrega la guia i comprova els canvis al laminador. El 3MF no programa les pauses.
+- Ajusta el gruix de la primera capa i de les següents a Colors i materials o al mateix lot.
+
 ## 0.54.0-beta.1 · Lots a mida
 
 - A Descarrega, tria tessel·les de qualsevol punt del tauler i posa-les en una sola placa 3MF com a peces independents.

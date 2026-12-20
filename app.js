@@ -2,6 +2,7 @@ import * as T from 'three';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
 import {bindLot} from './lot-ui.js';
+import {bandCollector,layerSpec,layerSummary,guidance,incompatible,windowText} from './print-height.js';
 import {blockGeometry,blockSize,trayBlock} from './tray-block.js';
 import {createPalette} from './palette.js';
 import {startStroke,extendStroke,finishStroke} from './strokes.js';
@@ -105,18 +106,37 @@ const printerKey='terra-a-peces:printer:v1';
 const colorCount=n=>n+(n===1?' color':' colors');
 const filamentLabel=n=>n+(n===1?' filament':' filaments');
 let slotsAvailable=defaultCapacity,knownPrinter=false,alertsEnabled=true;
+let layers=layerSpec();
 try{
   const saved=JSON.parse(localStorage.getItem(printerKey));
   if(validCapacity(saved?.capacity)){
     slotsAvailable=saved.capacity;knownPrinter=true;alertsEnabled=saved.alerts!==false;
+    $('allowSwaps').checked=saved.swaps!==false;
+    layers=layerSpec(saved.height,saved.first);
   }
 }catch{/* La tria també funciona sense emmagatzematge persistent. */}
 function savePrinter(){
   knownPrinter=true;
-  try{localStorage.setItem(printerKey,JSON.stringify({capacity:slotsAvailable,alerts:alertsEnabled}))}
+  try{localStorage.setItem(printerKey,JSON.stringify({capacity:slotsAvailable,alerts:alertsEnabled,swaps:$('allowSwaps').checked,...layers}))}
   catch{/* En navegació privada la preferència pot durar només aquesta sessió. */}
 }
 const printerFields=[$('printerCapacity'),$('printerSetting')];
+function updateLayers(){
+  if(knownPrinter)savePrinter();
+  syncMaterials();batchInfo();appearance();
+}
+$('allowSwaps').onchange=updateLayers;
+for(const [key,fields] of [['height',[$('layerHeight'),$('lotHeight')]],['first',[$('layerFirst'),$('lotFirst')]]]){
+  for(const field of fields){
+    for(let i=4;i<=40;i++)field.add(new Option((i/100).toFixed(2).replace('.',','),i/100));
+    field.value=layers[key];
+    field.onchange=()=>{
+      layers={...layers,[key]:+field.value};
+      for(const f of fields)f.value=field.value;
+      updateLayers();
+    };
+  }
+}
 function setPrinter(n){
   if(!validCapacity(n))return;
   slotsAvailable=n;savePrinter();
@@ -164,7 +184,7 @@ const cameraRight=new T.Vector3();
 function markColors(plan){
   const visible=ink&&!mono&&!solo&&!trial&&!draft&&!zoning&&!painting&&!roadEdit&&!matching;
   const conflicts=plan?.conflicts??[];
-  const ask=visible&&!knownPrinter&&!!conflicts.length;
+  const ask=visible&&!knownPrinter&&(!!conflicts.length||plan?.lots.some(l=>l.reports?.some(r=>r.status==='swap')));
   $('printerBar').hidden=!visible;
   $('printerBar').classList.toggle('ask',ask);
   $('printerQuestion').hidden=$('confirmPrinter').hidden=!ask;
@@ -180,9 +200,10 @@ function markColors(plan){
     const node=document.createElement('button');
     node.className='colorPin';
     node.classList.toggle('chosen',plan.tileColors[active]===item);
-    node.textContent=item.required;
-    node.dataset.limit='/'+slotsAvailable;
-    node.title=item.name+' · '+item.required+' colors '+(plan.preserve?'per a '+filamentLabel(slotsAvailable):'reduïts a '+slotsAvailable)+'. Revisa els materials';
+    const mapping=item.report?.status==='mapping';
+    node.textContent=mapping?'!':item.report?.peak??item.required;
+    node.dataset.limit=mapping?'':'/'+slotsAvailable;
+    node.title=item.name+' · '+(item.report?layerSummary(item.report):item.required+' colors '+(plan.preserve?'per a '+filamentLabel(slotsAvailable):'reduïts a '+slotsAvailable)+'. Revisa els materials');
     node.setAttribute('aria-label',node.title);
     node.onclick=()=>{
       choose(a);revealColors();
@@ -282,6 +303,7 @@ function tileObject(tile,index){
   const rim=g.rim;
   const {water,walls,nx,ny,counts,positions}=g;
   const coreWalls=single?walls:exposedCore(g,skin);
+  const collector=single?null:bandCollector(g,skin);
   const top=new T.Group();
   function addMesh(geo,material,type){
     const object=new T.Mesh(geo,material);
@@ -295,7 +317,7 @@ function tileObject(tile,index){
     geo.setIndex(new T.BufferAttribute(outer.indices,1));
     geo.computeVertexNormals();addMesh(geo,filament);
   }else{
-    for(const {vertices,faces,type} of outerLayers(g)){
+    for(const {vertices,faces,type} of outerLayers(g,collector)){
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
       geo.setIndex(faces);geo.computeVertexNormals();
@@ -313,7 +335,10 @@ function tileObject(tile,index){
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:tile.seaway&&g.bridges.length?[g.bridges[0].gap]:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
-  if(!single)part.userData.mapTypes=miniMap(g,tile);
+  if(!single){
+    part.userData.samples.bands=collector.bands;
+    part.userData.mapTypes=miniMap(g,tile);
+  }
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -325,10 +350,18 @@ function tileObject(tile,index){
   return part;
 }
 const countsForView=()=>group.children.map(obj=>obj.userData.samples);
+const groupingSpec=()=>$('allowSwaps').checked?layers:undefined;
+let cachedPlan;
 function currentPlan(){
   const profile=settings(data);
   if(!profile.auto)return null;
-  return planAMS(data,+$('batchX').value,+$('batchY').value,false,profile,countsForView(),slotsAvailable);
+  const x=+$('batchX').value,y=+$('batchY').value,spec=groupingSpec(),counts=countsForView();
+  const key=JSON.stringify([x,y,spec,slotsAvailable,profile]);
+  if(cachedPlan?.board===data&&cachedPlan.key===key&&counts.length===cachedPlan.counts.length&&
+      counts.every((c,i)=>c===cachedPlan.counts[i]))return cachedPlan.plan;
+  const plan=planAMS(data,x,y,false,profile,counts,slotsAvailable,spec);
+  cachedPlan={board:data,key,counts,plan};
+  return plan;
 }
 function paintColors(){
   const {colors,assignments}=settings(data);
@@ -1794,16 +1827,16 @@ function syncPriorities(profile,plan,item){
   const blocks=+$('batchX').value>1||+$('batchY').value>1;
   const units=count===1?(blocks?'1 bloc':'1 peça'):count+(blocks?' blocs':' peces');
   $('colorBadge').textContent=count;
-  $('colorBadge').title=units+' amb més de '+colorCount(slotsAvailable);
+  $('colorBadge').title=units+(item.report?' amb conflictes de capes':' amb més de '+colorCount(slotsAvailable));
   $('reviewColors').textContent='Revisa els colors de '+units;
-  $('conflictText').textContent=units+' amb més de '+colorCount(slotsAvailable);
+  $('conflictText').textContent=$('colorBadge').title;
   const firstIndex=x=>x.area.tiles[0].r*data.nx+x.area.tiles[0].c;
   const select=$('conflictSelect');
   select.replaceChildren(new Option('Tria una peça per revisar…',''),
-    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+x.required+(plan.preserve?' colors':' colors → '+slotsAvailable),firstIndex(x))));
-  select.value=item.required>slotsAvailable?firstIndex(item):'';
+    ...conflicts.slice().sort((a,b)=>firstIndex(a)-firstIndex(b)).map(x=>new Option(x.name+' · '+(x.report?(x.report.status==='mapping'?'Revisa les ranures':x.report.peak+' colors a la capa '+x.report.peakLayer):x.required+(plan.preserve?' colors':' colors → '+slotsAvailable)),firstIndex(x))));
+  select.value=conflicts.includes(item)?firstIndex(item):'';
   if(plan.preserve){
-    $('mergeInfo').textContent=item.required>slotsAvailable?item.name+' necessita '+item.required+' filaments. Es conservaran tots al 3MF.':'';
+    $('mergeInfo').textContent=item.report?layerSummary(item.report):item.required>slotsAvailable?item.name+' necessita '+item.required+' filaments. Es conservaran tots al 3MF.':'';
     return;
   }
   $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
@@ -1823,6 +1856,7 @@ function syncMaterials(){
   if(plan){
     $('colorHint').textContent=!knownPrinter&&plan.conflicts.length?'Confirma la capacitat de la impressora per revisar els colors.':
       slotsAvailable>=categories.length?'La impressora admet tota la paleta.':
+      item.report?'Els avisos indiquen les peces amb conflictes de capa o de ranura. '+item.name+' · '+layerSummary(item.report):
       plan.preserve?'El 3MF conserva els colors del visor. Els avisos marquen les peces o blocs que superen la capacitat de la impressora.':
       'Cada peça o bloc es limita a '+filamentLabel(target)+'. Els colors poden canviar a les juntes.';
     $('autoInfo').textContent=item.name+' · '+item.selected.map(s=>prefix+(s+1)).join(', ')+'. Base amb '+prefix+(item.base+1)+'.';
@@ -2093,7 +2127,7 @@ $('block3mf').onclick=async()=>{
     const snapshot=structuredClone({board:data,area});
     await new Promise(resolve=>setTimeout(resolve,30));
     const blob=await bambuBlock(snapshot.board,snapshot.area,size,capacity,limit,
-      n=>confirm('El bloc necessita '+filamentLabel(n)+' i la impressora en pot gestionar '+capacity+'. Vols continuar?'));
+      (_,report)=>confirm(guidance(report)+'\nVols continuar?'),layers);
     if(blob)save(blob,name);
   }catch(err){blockError(err)}
   finally{
@@ -2107,7 +2141,7 @@ $('blockFrame').onclick=()=>{
 };
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+(t.revision>=47&&t.rim?'-'+pieceCode(t):'')+'.stl';
 const resetLot=bindLot(()=>building||exporting||draft?null:{
-  board:data,capacity:slotsAvailable,meshes:group.children.map(g=>g.userData),name:title()
+  board:data,capacity:slotsAvailable,meshes:group.children.map(g=>g.userData),name:title(),spec:()=>layers,swaps:$('allowSwaps').checked
 },save);
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');
@@ -2138,12 +2172,28 @@ $('one').onclick=()=>{
   save(stl(area),title()+'-'+name);
 };
 for(const axis of ['batchX','batchY'])$(axis).onchange=()=>{batchInfo();syncMaterials();appearance()};
+function layerReview(plan){
+  const reports=plan?.lots.flatMap(l=>l.reports??[])??[];
+  if(!reports.length)return '';
+  const problems=reports.filter(incompatible).length,changes=reports.filter(r=>r.status==='swap').length;
+  return [changes?changes+(changes===1?' placa amb pauses':' plaques amb pauses'):'',problems?problems+(problems===1?' placa amb conflictes':' plaques amb conflictes'):''].filter(Boolean).join(' · ');
+}
+$('layerReport').onclick=()=>{
+  const plan=currentPlan();
+  if(!plan)return;
+  const text=plan.lots.map((lot,i)=>'Lot '+(i+1)+' · '+lot.colors.map((c,k)=>'F'+(k+1)+' '+c).join(' · ')+'\n'+
+    lot.reports.map((r,j)=>'Placa '+(j+1)+' · '+lot.plates[j].map(t=>t.name).join(', ')+'\n'+guidance(r)+'\nCapes per filament\n'+windowText(r)).join('\n\n')).join('\n\n');
+  save(new Blob([text],{type:'text/plain;charset=utf-8'}),title()+'-capes.txt');
+};
 function batchInfo(){
   const x=+$('batchX').value,y=+$('batchY').value;
   const count=Math.ceil(data.nx/x)*Math.ceil(data.ny/y);
   $('batchInfo').textContent=count+(x*y===1?' peces':' blocs')+' · '+x*sideOf(data)+' × '+y*sideOf(data)+' mm'+(data.nx%x||data.ny%y?' com a màxim. Ajustem les vores.':'');
   $('batchMarkRow').hidden=x*y===1;
   const plan=currentPlan(),plates=plan?.plates??plateLayout(data,x,y).length;
+  const review=layerReview(plan);
+  $('batchReview').hidden=!review;
+  $('batchStatus').textContent=review;
   if(!exporting)$('threeMF').textContent=(plan?.lots.length>1?'ZIP · '+plan.lots.length+' 3MF · ':'3MF Bambu Studio · ')+plates+(plates===1?' placa':' plaques');
   if(!exporting)$('all').textContent=x*y===1?'STL per peces · ZIP':'STL per blocs · ZIP';
   mapDraw();
@@ -2152,7 +2202,9 @@ $('threeMF').onclick=async()=>{
   if(exporting||draft)return;
   const plan=currentPlan();
   const max=plan?Math.max(...plan.lots.map(l=>l.colors.length)):settings(data).colors.length;
-  if(max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
+  const review=layerReview(plan);
+  if(review&&!confirm(review+'. Revisa la guia de capes. El 3MF no programa pauses. Vols continuar?'))return;
+  if(!plan?.lots[0].reports&&max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   setExporting(true);
@@ -2161,7 +2213,7 @@ $('threeMF').onclick=async()=>{
     const blob=await bambuProject(copy,x,y,groove,(p,n,i,count)=>{
       btn.textContent='Placa '+p+' de '+n+(count>1?' · Peça '+i+' de '+count:'');
       return new Promise(r=>setTimeout(r,20));
-    },countsForView(),slotsAvailable);
+    },countsForView(),slotsAvailable,groupingSpec());
     save(blob,name+'-'+x+'x'+y+(blob.type==='application/zip'?'-AMS.zip':'.3mf'));
     offerLot(copy,x*y);
   }catch(err){

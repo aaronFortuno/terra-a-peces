@@ -2,6 +2,7 @@ import {sea} from './land.js';
 import {typesFor,categories,protectedTypes,keepSand} from './filaments.js';
 import {regions,geometry} from './mesh.js';
 import {perPlate,sideOf} from './sizes.js';
+import {heightBands,analyse,planBase,combine,incompatible} from './print-height.js';
 
 export const defaultCapacity=4,maxCapacity=16;
 export const validCapacity=n=>Number.isInteger(n)&&n>=1&&n<=maxCapacity;
@@ -86,25 +87,34 @@ function compactPlates(lots,capacity){
 
 // Els grups compatibles comparteixen un projecte amb les ranures locals de la impressora.
 // El visor i el 3MF fan servir el mateix recompte sobre peces individuals.
-export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=defaultCapacity){
+export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=defaultCapacity,spec){
   if(!validCapacity(slotsAvailable))throw Error('Capacitat de la impressora invàlida');
   const limit=perPlate(board),side=sideOf(board);
   if(cols>limit||rows>limit)throw Error('El bloc no cap en una placa de 256 mm.');
   // Aïllem les combinacions que superen la capacitat. Les altres peces
   // sempre es poden imprimir sense canviar les bobines a mitja placa.
   const preserve=profile.preserve??(board.version>=32);
+  const byLayer=spec&&preserve&&cols===1&&rows===1;
   const priorities=protectedTypes(board,profile).slice(0,slotsAvailable);
   const items=regions(board,cols,rows,groove).map(area=>{
     const total=Array(8).fill(0);
+    let bands;
     let beach=false;
     for(const t of area.tiles){
-      const samples=counts?.[t.r*board.nx+t.c]??coverage(geometry(t));
+      const cached=counts?.[t.r*board.nx+t.c];
+      const g=(!cached||byLayer&&!cached.bands)?geometry(t):null;
+      const samples=cached??coverage(g);
+      if(byLayer)bands=samples.bands??heightBands(g);
       beach||=samples.beach;
       samples.count.forEach((c,i)=>total[i]+=c);
     }
     const label=t=>String.fromCharCode(65+t.c)+(t.r+1);
     const name=label(area.tiles[0])+(area.tiles.length>1?'-'+label(area.tiles.at(-1)):'');
-    return {area,name,beach,...choosePalette(total,profile,priorities,beach&&keepSand(board,profile),preserve,slotsAvailable)};
+    const item={area,name,beach,...choosePalette(total,profile,priorities,beach&&keepSand(board,profile),preserve,slotsAvailable)};
+    if(byLayer){
+      Object.assign(item,planBase([bands],item,slotsAvailable,spec,true));
+    }
+    return item;
   });
   let lots=[];
   const tileColors=[];
@@ -121,14 +131,21 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
   const across=Math.floor(limit/cols),down=Math.floor(limit/rows),capacity=across*down;
   if(keepSand(board,profile))lots=lots.filter(l=>l.slots.size>slotsAvailable)
     .concat(compactPlates(lots.filter(l=>l.slots.size<=slotsAvailable),capacity));
+  if(byLayer)lots=packLayers(lots,capacity,slotsAvailable,spec);
   for(const lot of lots){
     const slots=[...lot.slots].sort((a,b)=>a-b);
     lot.colors=slots.map(s=>profile.colors[s]);
     lot.names=slots.map(s=>categories.filter((_,k)=>profile.assignments[k]===s).join(', '));
     lot.plates=[];
+    if(byLayer)lot.reports=[];
     for(let i=0;i<lot.items.length;i+=capacity)lot.plates.push(lot.items.slice(i,i+capacity));
     const grid=Math.ceil(Math.sqrt(lot.plates.length));
     lot.plates.forEach((blocks,p)=>{
+      if(byLayer){
+        const masks=blocks.map(b=>b.masks).reduce(combine);
+        const local=masks.map(m=>slots.reduce((v,s,k)=>v|(((m>>s)&1)<<k),0));
+        lot.reports.push(analyse(local,slotsAvailable,spec));
+      }
       const w=Math.min(across,blocks.length)*(side*cols+4)-4,h=Math.ceil(blocks.length/across)*(side*rows+4)-4;
       blocks.forEach((block,i)=>{
         block.x=p%grid*307.2+(256-w)/2+(i%across)*(side*cols+4);
@@ -138,5 +155,51 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
       });
     });
   }
-  return {lots,tileColors,preserve,slotsAvailable,priorities,conflicts:items.filter(i=>i.required>slotsAvailable),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
+  return {lots,tileColors,preserve,slotsAvailable,priorities,conflicts:items.filter(i=>i.report?incompatible(i.report):i.required>slotsAvailable),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
+}
+
+// Conservar les plaques plenes. Ajuntar només les cues si s'estalvia una
+// placa sencera i la unió continua sent viable amb les ranures disponibles.
+function packLayers(lots,capacity,slots,spec){
+  const full=[],tails=[];
+  for(const lot of lots){
+    for(let i=0;i<lot.items.length;i+=capacity){
+      const items=lot.items.slice(i,i+capacity);
+      if(lot.slots.size>slots){
+        const hard=items.filter(t=>incompatible(t.report));
+        if(hard.length)full.push({items:hard});
+        for(const t of items)if(!incompatible(t.report))tails.push({items:[t],masks:t.masks});
+      }else{
+        const plate={items,masks:items.map(x=>x.masks).reduce(combine)};
+        (items.length===capacity?full:tails).push(plate);
+      }
+    }
+  }
+  tails.sort((a,b)=>b.items.length-a.items.length);
+  while(tails.length){
+    const plate=tails.shift();
+    while(plate.items.length<capacity){
+      let best;
+      for(const [i,t] of tails.entries()){
+        if(plate.items.length+t.items.length>capacity)continue;
+        const masks=combine(plate.masks,t.masks),report=analyse(masks,slots,spec);
+        if(incompatible(report))continue;
+        const cost=report.changes.length*100+report.total;
+        if(!best||cost<best.cost)best={i,masks,cost};
+      }
+      if(!best)break;
+      plate.masks=best.masks;
+      plate.items.push(...tails.splice(best.i,1)[0].items);
+    }
+    full.push(plate);
+  }
+  // Només les plaques completes poden precedir una altra dins el mateix 3MF.
+  const result=[];
+  for(const {items} of full){
+    const slots=new Set(items.flatMap(i=>i.selected));
+    const prev=result.find(l=>l.items.length%capacity===0&&l.slots.size===slots.size&&[...slots].every(s=>l.slots.has(s)));
+    if(prev)prev.items.push(...items);
+    else result.push({items,slots});
+  }
+  return result;
 }

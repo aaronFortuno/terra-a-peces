@@ -756,6 +756,22 @@ body:has(#tour:not([hidden])) footer{display:none}
 #lotLimit{width:16px;height:16px;flex:none;margin:0}
 #lotDialog #lotNote{font-size:13px;line-height:1.4;margin:0}
 #lotNote.warning,#lotDialog #lotError{color:#8f3915}
+.layerFields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.layerFields label{font-size:12px;display:grid;gap:3px}
+.layerFields select{width:100%;min-width:0;font-size:13px;padding:4px}
+#lotLayers,#lotSettings{grid-column:1/-1;font-size:13px;line-height:1.4}
+#lotLayers{background:#e5efe4;padding:8px 10px;border-radius:7px;color:#1c523a}
+#lotLayers.swap{background:#e5eff7;color:#15476a}
+#lotLayers.problem{background:#fff1df;color:#8f3915}
+#lotLayers summary,#lotSettings summary{cursor:pointer}
+#lotLayers details{margin-top:5px}
+#lotGuide{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6}
+#lotTimeline{display:grid;grid-template-columns:auto minmax(50px,1fr) minmax(auto,42%);align-items:center;gap:3px 7px;font:12px system-ui;font-variant-numeric:tabular-nums;margin:8px 0}
+#lotTimeline div{height:9px;position:relative;background:#173b3510;border-radius:2px}
+#lotTimeline i{position:absolute;height:100%;border-radius:2px;box-shadow:inset 0 0 0 1px #132c2638}
+#lotTimeline span:nth-child(3n){text-align:right}
+#lotDialog #lotSettings p,#finish #layerHint{font-size:12px;margin:4px 0}
+#batchReview{font-size:13px;line-height:1.45;white-space:pre-line}
 .lotBottom{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
 #lotBottomInfo{font-size:13px}
 #lotDownload{min-height:42px;padding-inline:20px;font-weight:600}
@@ -787,7 +803,15 @@ body:has(#tour:not([hidden])) footer{display:none}
       <div class="row"><strong>Placa 3MF</strong><span id="lotCount" role="status"></span></div>
       <div id="lotPlate" role="group" aria-label="Distribució a la placa. Toca una peça per treure-la."></div>
       <div id="lotColors"></div>
-      <label id="lotLimitRow"><input type="checkbox" id="lotLimit" checked><span id="lotLimitText"></span></label>
+      <label id="lotLimitRow"><input type="checkbox" id="lotLimit"><span id="lotLimitText"></span></label>
+      <div id="lotLayers" hidden>
+        <strong id="lotPeak" role="status"></strong>
+        <details id="lotSteps"><summary>Canvis de bobina</summary><div id="lotGuide"></div><div id="lotTimeline"></div><button id="lotGuideSave" class="quiet">Descarrega la guia · TXT</button></details>
+      </div>
+      <details id="lotSettings"><summary id="lotHeightLabel">Alçada de capa</summary>
+        <div class="layerFields"><label>Capa (mm)<select id="lotHeight"></select></label><label>Primera (mm)<select id="lotFirst"></select></label></div>
+        <p>Estimació per a tota la placa amb capes fixes. Comprova les pauses al laminador abans d’imprimir.</p>
+      </details>
       <p id="lotNote" aria-live="polite"></p>
       <p id="lotError" role="alert" hidden></p>
     </div>
@@ -1043,6 +1067,11 @@ body:has(#tour:not([hidden])) footer{display:none}
 <div class="field" id="finish">
   <div class="row between"><label for="printerSetting">Capacitat de la impressora</label><select id="printerSetting" aria-describedby="printerHelp"></select></div>
   <p id="printerHelp">Colors disponibles sense canviar les bobines a mà. El tauler utilitza fins a 8 colors.</p>
+  <details class="more"><summary>Canvis entre capes</summary>
+    <label><input id="allowSwaps" type="checkbox" checked> Agrupa peces amb pauses manuals</label>
+    <div class="layerFields"><label>Capa (mm)<select id="layerHeight"></select></label><label>Primera (mm)<select id="layerFirst"></select></label></div>
+    <p id="layerHint">Estimació per a peces soltes amb «Conserva els colors». El 3MF no programa les pauses.</p>
+  </details>
   <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"><option value="exact">Conserva els colors</option><option value="auto">Redueix a 4</option></select></div>
   <div id="paints"></div>
   <div class="row between"><button class="quiet" id="resetColors">Restableix els colors</button></div>
@@ -1089,6 +1118,7 @@ body:has(#tour:not([hidden])) footer{display:none}
 <div class="pair"><label>Amplada<select aria-label="Amplada del bloc" id="batchX"></select></label><label>Fondària<select id="batchY"></select></label></div>
 <label id="batchMarkRow" hidden><input type="checkbox" id="batchMark"> Marca les divisions amb un solc</label></details>
 <p id="batchInfo" role="status"></p>
+<div id="batchReview" hidden><span id="batchStatus"></span> <button class="quiet" id="layerReport">Guia de capes · TXT</button></div>
 <button id="reviewColors" hidden></button>
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <button id="all">STL · ZIP</button>
