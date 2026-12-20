@@ -1,5 +1,7 @@
 // Costat físic en mm. Les peces antigues mantenen la graella de 80 intervals.
 export const sides=[50,60,70];
+// Mida inicial del taller. Els arxius antics sense mida continuen sent de 50 mm.
+export const defaultSide=70;
 export const maxTiles=240;
 // Marge de context per desplaçar el retall fins i tot en un tauler de 24 files.
 export const validContext=(nx,ny)=>[nx,ny].every(n=>Number.isInteger(n)&&n>=4&&n<=48)&&nx*ny<=960;

@@ -1,9 +1,9 @@
 // Bloc B1 per a la safata S1. La peça i el marc comparteixen la base.
 import {geometry, surface, binarySTL} from './mesh.js';
-import {sideOf} from './sizes.js';
+import {sideOf,defaultSide} from './sizes.js';
 import {traySize,lip,defaultGap,defaultDivider} from './tray.js';
 
-export function blockSize(side=70, gap=defaultGap, divider=defaultDivider){
+export function blockSize(side=defaultSide, gap=defaultGap, divider=defaultDivider){
   const {pitch}=traySize(2,2,gap,divider,side);
   return {side,gap,divider,pitch,width:side+pitch,slot:divider+2*gap,depth:lip+.3};
 }

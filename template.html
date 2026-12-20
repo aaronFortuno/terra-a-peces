@@ -805,9 +805,9 @@ body:has(#tour:not([hidden])) footer{display:none}
 <label>Files<input id="rows" type="number" min="4" max="24" value="8" required></label></div>
 <div class="formats" aria-label="Formats habituals"><button type="button" data-form="8x8">8 × 8</button><button type="button" data-form="10x20">10 × 20</button><button type="button" data-form="8x24">8 × 24</button></div>
 <fieldset id="pieceSizes"><legend>Costat de la tessel·la</legend>
-<label><input name="millimetres" type="radio" value="50" checked><span>5 cm</span></label>
+<label><input name="millimetres" type="radio" value="50"><span>5 cm</span></label>
 <label><input name="millimetres" type="radio" value="60"><span>6 cm</span></label>
-<label><input name="millimetres" type="radio" value="70"><span>7 cm</span></label>
+<label><input name="millimetres" type="radio" value="70" checked><span>7 cm</span></label>
 </fieldset>
 <div id="newOptions"><label>Llavor<input id="seed" type="number" inputmode="numeric" min="0" max="4294967295" step="1" required></label>
 <label><input id="newModular" type="checkbox" checked style="width:auto"> Peces modulars</label></div>
@@ -934,7 +934,7 @@ body:has(#tour:not([hidden])) footer{display:none}
   </details><button class="quiet" id="undoGrowth" hidden>Desfés el canvi de mida</button>
   </div>
   <div id="dimensionsGuide">
-    <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div>
+    <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70" selected>7 cm</option></select></div>
   <label for="scale">Escala</label><select id="scale"></select>
   </div>
   <details class="more"><summary>Distàncies i proporcions</summary><p id="extent"></p></details>

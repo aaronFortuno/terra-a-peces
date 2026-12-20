@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.53.1-beta.1 · Tessel·les de 7 cm
+
+- El taller, els exemples i els taulers nous comencen amb peces de 7 × 7 cm. Els taulers desats conserven la mida original.
+- La safata i el bloc comparteixen l’ajust inicial amb el tauler. La vora exterior fa 0,5 mm, el separador fa 1 mm i el joc és de 0,1 mm per banda.
+
 ## 0.53.0-beta.1 · Blocs multicolor per a safata
 
 - Descarrega la regió de 2 × 2 amb les ranures creuades com un objecte 3MF amb un sol joc de filaments per a tot el bloc.

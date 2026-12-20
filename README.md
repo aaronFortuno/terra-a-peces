@@ -34,7 +34,7 @@ Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques e
 
 ## Cinc accidents al tauler Relleus
 
-Obre **Relleus** per explorar 48 peces de 5 cm a escala regional. El selector **Explora els accidents…** enquadra cada forma. A F1 hi ha el volcà i a G2 l’altiplà. Des de la capçalera a H5, l’aigua passa per la vall en V de G5 i el congost de F5 a C5.
+Obre **Relleus** per explorar 48 peces de 7 cm a escala regional. El selector **Explora els accidents…** enquadra cada forma. A F1 hi ha el volcà i a G2 l’altiplà. Des de la capçalera a H5, l’aigua passa per la vall en V de G5 i el congost de F5 a C5.
 
 - **Fiord**. A **Regió**, marca dues cantonades d’un rectangle de 2 × 3 peces o més. Inclou una peça de mar amb sortida a mar obert en un extrem i allarga el rectangle cap a terra. El taller orienta la llengua de mar cap al massís i pot obrir un segon braç quan hi ha prou amplada. A l’exemple ocupa B1–E3.
 - **Congost fluvial**. Envolta almenys dues peces consecutives d’un mateix riu. Inclou terra als costats per donar espai als vessants, com a C4–F6. Es mantenen la llera i les cotes. La G del gravat identifica els passos interiors entre parets de roca.
@@ -133,13 +133,13 @@ La franja nova continua el relleu de la vora amb variants pròpies. Si un riu so
 
 Un riu, una carretera o un llac poden quedar tallats pel marc. **Desfés** recupera el pas anterior. Si tornes a ampliar pel costat retallat, reapareixen les peces que hi havia. El JSON conserva el paisatge exterior per fer-ho possible i requereix la beta 0.42 o posterior. L’STL i el 3MF només inclouen les peces visibles.
 
-**Costat de la tessel·la** permet triar 5, 6 o 7 cm. L’escala es manté i augmenten el territori i el nombre de mostres per peça. Per exemple, a escala local una peça de 7 cm representa 2,8 km de costat. La taula següent correspon a les peces de 5 cm.
+**Costat de la tessel·la** comença a 7 cm als exemples i als taulers nous. També pots triar 5 o 6 cm. Els taulers desats conserven la seva mida. L’escala es manté i augmenten el territori i el nombre de mostres per peça. La taula correspon a les peces de 7 cm.
 
 | Escala | Per peça | Tauler de 8 × 8 | Representació |
 | --- | --- | --- | --- |
-| Local · 1:40.000 | 2 km | 16 × 16 km | Turons amplis, riberes obertes, cases amb teulada i capçades individuals |
-| Regional · 1:200.000 | 10 km | 80 × 80 km | Carenes, valls fluvials, boscos en grups i pobles simplificats |
-| Continental · 1:1.000.000 | 50 km | 400 × 400 km | Serralades ramificades, valls estretes, masses forestals i vies fines |
+| Local · 1:40.000 | 2,8 km | 22,4 × 22,4 km | Turons amplis, riberes obertes, cases amb teulada i capçades individuals |
+| Regional · 1:200.000 | 14 km | 112 × 112 km | Carenes, valls fluvials, boscos en grups i pobles simplificats |
+| Continental · 1:1.000.000 | 70 km | 560 × 560 km | Serralades ramificades, valls estretes, masses forestals i vies fines |
 
 Prova de seleccionar C4 a l’illa i canvia l’escala sense moure la càmera. Observa com entra l’afluent, com canvia la vall i on es distingeixen les capçades. Es conserven les peces, els rius i les connexions que has dibuixat. Les formes interiors es tornen a generar. Si ja n’has imprès una part, mantén l’escala del tauler original per conservar l’encaix.
 
@@ -295,7 +295,7 @@ Les peces fan 50, 60 o 70 mm de costat. Per intercanviar-les cal que coincideixi
 
 Tria una peça i la mida del bloc. S’estén cap a la dreta i avall i es desplaça cap endins si arriba al límit del tauler. El mapa ressalta la selecció. Pots imprimir una fila o columna de fins a quatre peces o un quadrat de 2 × 2 com a sòlid únic. La previsualització permet girar el bloc per sota. El solc opcional de 0,3 mm marca les divisions a la cara superior, també a l’aigua. Deixa’l desactivat per conservar l’estany completament pla.
 
-**Descarrega** exporta la selecció. A **Tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
+**Descarrega** exporta la selecció. A **Tot el tauler**, tria l’amplada i la fondària màximes de cada bloc. Amb 1 × 1 rebràs cada peça per separat. Amb peces de 5 cm i blocs de 4 × 4, l’illa de 40 × 40 cm s’exporta en quatre blocs de 200 × 200 mm. Deixa prou marge a la placa de la impressora. Si la divisió no és exacta, l’última fila i l’última columna seran més petites. El mapa lateral marca els talls amb línies discontínues.
 
 **3MF Bambu Studio** agrupa les peces compatibles en plaques de 256 × 256 mm. Si calen diverses combinacions de bobines rebràs un ZIP amb un projecte 3MF per lot i un fitxer `filaments.csv` que indica els colors en ordre i les peces de cada lot. Si només cal una combinació rebràs directament el 3MF. Caben fins a 16 peces soltes de 5 o 6 cm, o 9 de 7 cm, amb 4 mm de separació. Abans d’imprimir comprova al laminador els perfils, l’espai de purga i el marge de la teva impressora. Cada projecte inclou `Metadata/composicio.json` per recuperar el tauler.
 

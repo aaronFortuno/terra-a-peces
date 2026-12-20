@@ -38,7 +38,7 @@ import {coverage,planAMS,validCapacity,defaultCapacity,maxCapacity} from './ams.
 import {categories,defaults,settings,automatic,namesFor,keepSand} from './filaments.js';
 import {bambuProject,bambuBlock,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
-import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
+import {sideOf,intervals,kmPerTile,perPlate,sizeError,defaultSide} from './sizes.js';
 import {resizeLandscape,growLandscape,cropLandscape,reuseIndices} from './resize.js';
 import {boardActions,growthEdges} from './board-actions.js';
 const $=id=>document.getElementById(id);
@@ -212,6 +212,8 @@ const draw=()=>{
   actions.render(data,active,boardPitch(),length,!!data.land&&data.version>=23&&!painting,hovered);
 };
 function fit(reset=false){
+  // En la primera càrrega per lots el visor es pot redimensionar abans de pose().
+  if(!controls)return;
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
   renderer.setSize(w,h);
   const pair=trial&&trial.side>=0;
@@ -718,12 +720,12 @@ function choose(i){
 }
 const generator=47;
 const boards=new Map(),examples={
-  island:()=>landscape('island',8,8,1,'mixed',generator),
-  basin:()=>landscape('basin',6,4,1,'mixed',generator),
-  openTerraces:()=>terraceExample(generator),
-  openMassif:()=>glacialExample(generator),
-  openRelief:()=>regionalExample(generator),
-  openDesert:()=>landscape('random',8,8,43,'mixed',generator)
+  island:()=>landscape('island',8,8,1,'mixed',generator,'regional',defaultSide),
+  basin:()=>landscape('basin',6,4,1,'mixed',generator,'regional',defaultSide),
+  openTerraces:()=>terraceExample(generator,defaultSide),
+  openMassif:()=>glacialExample(generator,defaultSide),
+  openRelief:()=>regionalExample(generator,defaultSide),
+  openDesert:()=>landscape('random',8,8,43,'mixed',generator,'regional',defaultSide)
 };
 const fmt=n=>n.toLocaleString('ca',{maximumFractionDigits:2});
 const tabFor=key=>examples[key]?key:'personal';
@@ -2014,7 +2016,7 @@ function setup(resize){
   $('seed').disabled=resize;$('newScale').value=data.scale??'regional';
   $('style').value=resize?data.style:'mixed';
   $('columns').value=resize?data.nx:8;$('rows').value=resize?data.ny:8;
-  $('randomForm').elements.millimetres.value=sideOf(data);
+  $('randomForm').elements.millimetres.value=resize?sideOf(data):defaultSide;
   $('newModular').checked=true;$('newNetwork').checked=true;
   for(const {key,buttons} of densityInputs)buttons[data.density?.[key]??normalDensity[key]??(data.version>=44?data.details[key]:2)].checked=true;
   $('seed').value=resize?data.seed:crypto.getRandomValues(new Uint32Array(1))[0]%2048;

@@ -135,8 +135,8 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
 
 // El mateix massís de la llavor 42. Només s'hi editen les formes interiors
 // i es tracen les conques amb les mateixes opcions que ofereix el taller.
-export function glacialExample(version=35){
-  const b=landscape('random',8,8,42,'mountains',version);
+export function glacialExample(version=35,side=50){
+  const b=landscape('random',8,8,42,'mountains',version,'regional',side);
   b.modular=true;
   b.routes=[[27,35,43,51,59],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
@@ -149,8 +149,8 @@ export function glacialExample(version=35){
 
 // Mateix massís i mateixes formes que pot dibuixar l'usuari. Els llacs
 // comparteixen una xarxa i les cotes les resol el motor de conques.
-export function terraceExample(version=35){
-  const b=landscape('random',8,8,42,'mountains',version);
+export function terraceExample(version=35,side=50){
+  const b=landscape('random',8,8,42,'mountains',version,'regional',side);
   b.routes=[[4,12,20,28,36,35,43,51,59],[27,35],[34,35]];
   b.exits={59:{side:'sud',mode:'valley'}};
   Object.assign(b.summits,{4:'tarn',19:'cirque',20:'valley',27:'tarn',34:'tarn',35:'valley',36:'valley',59:'valley'});
@@ -159,8 +159,8 @@ export function terraceExample(version=35){
 }
 
 // Cinc formes reproduïbles amb els pinzells i un sol riu de muntanya.
-export function regionalExample(version=36){
-  const b=landscape('random',8,6,42,'mountains',version);
+export function regionalExample(version=36,side=50){
+  const b=landscape('random',8,6,42,'mountains',version,'regional',side);
   b.land=['00222111','00232321','00233222','02222223','01222223','00111222'].join('').split('').map(Number);
   b.summits={5:'volcano',14:'plateau',38:'fluvial'};
   b.routes=[[39,38,37,36,35,34,33,32]];

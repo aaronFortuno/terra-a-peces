@@ -2,7 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {tray,butterfly,flexKey,flexPlate,gaps,dividers,mm,testPlate,trayKit,traySize,floor,depth,defaultGap,defaultDivider} from './tray.js';
 import {binarySTL} from './mesh.js';
-import {sideOf,sides} from './sizes.js';
+import {sideOf,sides,defaultSide} from './sizes.js';
 
 const $=id=>document.getElementById(id);
 const views=['trayAbove','trayBelow','trayJoin','trayTest'];
@@ -34,6 +34,7 @@ export function bindTrays(save,current,refreshBlock){
   };
   const tileSize=$('traySide');
   for(const s of sides)tileSize.add(new Option(s/10+' × '+s/10+' cm',s));
+  tileSize.value=String(defaultSide);
   const values=()=>[+columns.value,+rows.value,+gap.value,+separation.value,+tileSize.value];
   const flexible=()=>$('trayKey').value==='flex';
   let view,preview;
