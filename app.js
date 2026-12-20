@@ -28,7 +28,7 @@ import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor,edgeCode,mate} from './fits.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
-import {pieceCode} from './piece-code.js';
+import {pieceCode,displayCode} from './piece-code.js';
 import {geometry,surface,region,regions,stl,binarySTL} from './mesh.js';
 import {flexKey} from './tray.js';
 import {courses,pond} from './water.js';
@@ -617,7 +617,7 @@ function preview(on,reset=false){
   $('blockBase').hidden=!size;
   $('blockBase').textContent='Veure la base';
   const t=data.tiles[active],range=id(area.tiles[0])+'–'+id(area.tiles.at(-1));
-  $('singleTitle').textContent=multiple?range+' · '+area.tiles.length+' tessel·les':id(t)+' · '+$('name').textContent+(data.modular?' · '+pieceCode(t):'');
+  $('singleTitle').textContent=multiple?range+' · '+area.tiles.length+' tessel·les':id(t)+' · '+$('name').textContent+(data.modular?' · '+displayCode(t):'');
   if(size){
     $('blockSize').textContent=fmt(size.width)+' × '+fmt(size.width)+' mm · Una peça';
     $('blockSlots').textContent='Ranures de '+fmt(size.slot)+' × '+fmt(size.depth)+' mm. '+(on?'Mateix ajust que a Safates modulars.':'Toca una tessel·la per moure la selecció.');
@@ -1250,7 +1250,8 @@ function syncTools(){
   const supportsFoot=data.version>=47;
   $('engraveRow').hidden=!supportsFoot&&(!data.modular||data.version<15);
   $('engraveOption').hidden=!data.modular;
-  $('newFoot').hidden=!supportsFoot||!!data.foot;
+  $('newFoot').hidden=!supportsFoot||data.codeVersion===2;
+  $('newFoot').textContent=data.foot?'Actualitza els codis al format compacte':'Passa a la base nova sense codis de vora';
   $('engraveLabel').textContent=data.foot?'Grava el codi central':'Mantén els gravats originals';
   $('clipOption').hidden=!supportsFoot;
   $('clipFoot').checked=!data.foot||data.foot.startsWith('P1');
@@ -1354,8 +1355,9 @@ $('modular').onchange=()=>{
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
 $('engrave').onchange=()=>editPlaces(b=>{b.engrave=$('engrave').checked});
-$('newFoot').onclick=()=>editPlaces(b=>{b.foot='S1C'});
+$('newFoot').onclick=()=>editPlaces(b=>{b.foot??='S1C';b.codeVersion=2});
 $('clipFoot').onchange=$('inkCode').onchange=()=>editPlaces(b=>{
+  if(!b.foot)b.codeVersion=2;
   b.foot=($('clipFoot').checked?'P1':'S1')+($('inkCode').checked||!b.foot?'C':'');
 });
 $('clipSTL').onclick=()=>save(binarySTL(flexKey(.06)),'papallona-flex-A-006.stl');

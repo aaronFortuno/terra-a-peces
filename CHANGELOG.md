@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.58.0-beta.1 · Codis compactes
+
+- Les peces noves de Sorpresa amb llavors habituals tenen un codi de cinc o deu signes. Els de deu es graven en dues files de cinc i els de dotze en tres files de quatre.
+- En reconstruir una peça, pots separar les files amb espais o guionets. Els codis anteriors continuen funcionant.
+- Els taulers desats conserven el gravat original. A Descarrega → Base i gravat pots passar-los al format compacte.
+
 ## 0.57.0-beta.1 · Base per a safata i codi de contrast
 
 - Les peces noves d’1 × 1 tenen la base plana i només porten el codi central. Els símbols de vora es poden consultar al taller.

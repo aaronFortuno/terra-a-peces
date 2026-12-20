@@ -52,6 +52,7 @@ export function syncPlaces(b){
     if(b.version>=47){
       const {preset,nx,ny}=b.initial??b;
       t.series={preset,nx,ny,style:b.style,network:!!b.autoNetwork,density:b.density,follow:b.followCoast};
+      if(b.codeVersion)t.series.codeVersion=b.codeVersion;
     }
     if(b.rocks)t.rockBudget=budget;else delete t.rockBudget;
     if(b.fields)t.fieldBudget={limit:b.fields,slots:budget.slots};else delete t.fieldBudget;

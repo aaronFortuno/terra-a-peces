@@ -110,7 +110,11 @@ A **Mida, escala i capes → Detalls automàtics → Camps de conreu**, activa o
 2. Escriu **FV2F7** i prem **Reconstrueix**. Veuràs A15 del tauler Sorpresa de 8 × 24 amb llavor 43, escala local i costat de 70 mm. Funciona sense tenir el tauler ni cap lot desat.
 3. Prem **Baixa l’STL** o **Obre al taller**. Per limitar la memòria, el taller obre la peça amb una finestra de 4 × 4 i conserva les dades de l’entorn. La lletra i el número de la casella poden canviar.
 
-Els codis generatius de la revisió 47 tenen **5 o de 7 a 15 caràcters**. Els exemples i els taulers Sorpresa de 8 × 8, 8 × 24 i 24 × 8 amb ajustos inicials i llavors del 0 al 2047 caben en cinc. Aquest és el rang proposat al formulari. També pots introduir llavors fins a 4294967295. La mida, l’escala, la llavor i altres opcions poden allargar el codi. Cal un taller que implementi la mateixa revisió del generador.
+El taller agrupa el codi tal com es llegeix a la base. Pots introduir-lo seguit, amb espais o amb guionets. Els codis curts de cinc signes es mantenen. Per exemple, **35R69 UK5XJ** reconstrueix l’E6 de Sorpresa de 9 × 9, llavor 43, escala local i costat de 70 mm. Pots provar-ho en un altre navegador sense carregar el tauler.
+
+Els taulers nous de la revisió 47 fan servir el format compacte. Amb les llavors proposades (0–2047), les peces generades sense variants manuals ocupen cinc signes o dues files de cinc. Les configuracions que en necessiten dotze es graven en tres files de quatre. Algunes combinacions de llavor gran, estil, densitats i variants necessiten fins a quinze signes (5 + 5 + 5). S’admeten llavors fins a 4294967295.
+
+Els taulers desats conserven el gravat anterior. En un tauler de la revisió 47 pots triar **Descarrega → Base i gravat → Actualitza els codis al format compacte**. El relleu es manté. Per exemple, el codi antic **ADE7WGTHPHF** també continua funcionant.
 
 Les **sis posicions amb X inicial** són una referència d’inventari per a peces editades o antigues. En aquest cas, prem **Copia el codi portàtil** abans de canviar de dispositiu. Enganxa el text complet que comença per **TP1:** al mateix camp. Inclou el tauler comprimit amb les edicions, també quan vols transferir una paleta personalitzada. Es processa al navegador. No cal importar cap inventari per llegir-lo.
 

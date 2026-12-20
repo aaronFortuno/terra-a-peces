@@ -146,7 +146,7 @@ export function geometry(input,n=intervals(input),lower=0,inkTop=0){
   let ink=null;
   const holes=marked?[base.length]:null;
   if(marked&&t.foot){
-    const mark=centerStamp(pieceCode(t),half-25,tri,t.foot.endsWith('C')?inkTop:0);
+    const mark=centerStamp(pieceCode(t),half-25,tri,t.foot.endsWith('C')?inkTop:0,t.series?.codeVersion===2);
     base.push(...mark.outline);ink=mark.ink;
   }else if(marked){
     const pad=half-25;

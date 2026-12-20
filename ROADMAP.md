@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.57
+## Què es pot combinar a la beta 0.58
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -32,6 +32,13 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Codis compactes · 0.58
+
+- La propietat opcional `codeVersion: 2` versiona el gravat sense canviar la revisió 47 del paisatge. Els JSON antics mantenen la matriu original. Els codis locals amb X segueixen necessitant el lot o el codi portàtil.
+- El diccionari de cinc signes reserva els primers 10.801.472 valors. Per conservar els codis antics de cinc signes més cinc opcions, la nova sèrie de deu comença al prefix numèric 11.000.000. Permet les llavors 0–2047, les sis densitats, els sis modes de generació, les dimensions, l’escala, el costat i la posició, sense una variant manual. La variant natural es recupera de la llavor.
+- Els codis antics de dotze signes no comencen per A. La taula de 304 mides vàlides conté 37.968 posicions. El nou rang amb A permet codificar, entre altres casos, Sorpresa amb les densitats inicials i qualsevol llavor de 32 bits. Els casos que necessiten més espai usen quinze signes. La reconstrucció comprova el codi tornant-lo a generar.
+- Control de compatibilitat de l’E6 (9 × 9, llavor 43, 70 mm, local). El codi anterior `ADE7WGTHPHF` reprodueix l’STL original i `35R69 UK5XJ` conserva la superfície i les vores. L’E6 de llavor 2048 dona `AUVP EJF7 Y5U2`.
 
 ## Camps i codis generatius · 0.51
 

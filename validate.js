@@ -2345,6 +2345,48 @@ for(const scale of ['local','regional','continental']){
 import {pieceCode,alphabet,decodePiece} from './piece-code.js';
 import {catalogueJSON,mergeCatalogue,portableCode,restorePiece} from './catalogue.js';
 {
+  // Llegir primer el codi imprès, sense carregar ni el tauler ni un inventari.
+  const {board,i}=restorePiece('35r69 uk5xj'),tile=board.tiles[i];
+  assert.equal(i,49);assert.equal(board.seed,43);
+  assert.equal(pieceCode(tile),'35R69UK5XJ');
+  const prior=restorePiece('ADE7W-GTHPH-F');
+  assert.equal(prior.i,i);
+  assert.deepEqual(geometry(tile).positions,geometry(prior.board.tiles[i]).positions);
+  assert.deepEqual(geometry(tile).rim,geometry(prior.board.tiles[i]).rim);
+  const digest=t=>createHash('sha256').update(stl(t)).digest('hex');
+  assert.equal(digest(deserialize(serialize(prior.board)).tiles[i]),'bc86de0898d4a38c02667678b0976e82f25b3a922cf02e7e669df812714bdecb');
+  const old=JSON.parse(serialize(board));delete old.codeVersion;
+  assert.equal(pieceCode(deserialize(JSON.stringify(old)).tiles[i]),'ADE7WGTHPHF');
+  old.codeVersion=3;assert.throws(()=>deserialize(JSON.stringify(old)));
+  const codes=board.tiles.map(pieceCode);
+  assert.equal(new Set(codes).size,81);assert(codes.every(s=>s.length===10));
+  for(const [seed,previous] of [[0,'66NV78HF'],[2047,'E2VXMVHD9HF'],[2048,'E2W9FNDJVHF'],[50000,'EM89U8RF2VHF'],[500000,'CHYWUVW9P8HHF'],[4294967295,'UY9D9HWK4CXGNHF']]){
+    const b=landscape('random',9,9,seed,'mixed',47,'local',70);
+    const code=pieceCode(b.tiles[i]);
+    assert.equal(code.length,seed<2048?10:12);
+    assert.equal(decodePiece(previous).board.seed,seed);
+    const recovered=restorePiece(code.match(/.{1,4}/g).join('\n'));
+    assert.equal(recovered.i,i);
+    assert.deepEqual(stl(recovered.board.tiles[i]),stl(b.tiles[i]));
+  }
+  const extreme=landscape('random',9,9,4294967295,'mountains',47,'local',70);
+  const word=pieceCode(extreme.tiles[i]);
+  assert.equal(word.length,15);assert.equal(decodePiece(word).board.style,'mountains');
+  for(const [w,h,seed,pos] of [[4,4,5000,0],[24,10,13500,239],[10,24,2048,111],[9,9,20000,49]]){
+    const b=landscape('random',w,h,seed,'mountains',47,'continental',70);
+    const text=pieceCode(b.tiles[pos]),copy=decodePiece(text);
+    assert.equal(text.length,12);
+    assert.deepEqual([copy.board.nx,copy.board.ny,copy.i,copy.board.seed],[w,h,pos,seed]);
+  }
+  const special=landscape('random',9,9,43,'mixed',47,'local',70,true,{rivers:0,branches:2,towns:3,roads:2,paths:1,farms:0});
+  special.tiles[i].variant=special.tiles[i].variant%15+1;solve(special);
+  const custom=pieceCode(special.tiles[i]);
+  assert.equal(custom.length,12);
+  assert.deepEqual(stl(decodePiece(custom).board.tiles[i]),stl(special.tiles[i]));
+  const portable=structuredClone(board);portable.foot='P1C';solve(portable);
+  assert.equal(restorePiece(portableCode(portable,i)).board.foot,'P1C');
+}
+{
   const b=landscape('random',8,24,43,'mixed',47,'local',70);
   const codes=b.tiles.map(pieceCode);
   assert.equal(new Set(codes).size,192);
@@ -2376,7 +2418,7 @@ import {catalogueJSON,mergeCatalogue,portableCode,restorePiece} from './catalogu
   assert.deepEqual(check(edited.tiles[112]),stl(manual.board.tiles[manual.i]));
   const large=landscape('random',11,14,4294967295,'mixed',47,'regional',60);
   const long=pieceCode(large.tiles[25]),copy=decodePiece(long);
-  assert.equal(long.length,15);
+  assert.equal(long.length,12);
   assert.deepEqual(check(large.tiles[25]),stl(copy.board.tiles[copy.i]));
   for(const part of printParts(large.tiles[25],defaults(8)))checkPart(part);
   assert.deepEqual(g.rim,original.rim);
@@ -2392,7 +2434,7 @@ import {catalogueJSON,mergeCatalogue,portableCode,restorePiece} from './catalogu
   assert.equal(pieceCode(reduced.tiles[0]),codes[0]);
   const limited=structuredClone(b);limited.fields=3;solve(limited);
   assert(!geometry(limited.tiles[112]).features[0]?.fields);
-  const plain=structuredClone(b);plain.fields=0;plain.engrave=false;delete plain.foot;solve(plain);
+  const plain=structuredClone(b);plain.fields=0;plain.engrave=false;delete plain.foot;delete plain.codeVersion;solve(plain);
   const previous=landscape('random',8,24,43,'mixed',46,'local',70);
   assert.deepEqual(stl(plain.tiles[112]),stl({...previous.tiles[112],engrave:false}));
   const classic=deserialize(serialize(plain));

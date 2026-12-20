@@ -7,7 +7,7 @@ const format='terra-a-peces-inventari';
 // context que fixa les juntes, el desguàs i els traçats del veïnat.
 export function portableCode(board,i){
   const code=pieceCode(board.tiles[i]);
-  if(code.length!==6&&!board.print)return code;
+  if(code.length!==6&&!board.print&&board.foot==='S1C')return code;
   const bytes=deflateSync(strToU8(JSON.stringify([i,JSON.parse(serialize(board))])));
   let binary='';
   for(const byte of bytes)binary+=String.fromCharCode(byte);
@@ -15,7 +15,7 @@ export function portableCode(board,i){
 }
 export function restorePiece(text){
   const raw=text.trim();
-  if(!raw.startsWith('TP1:'))return decodePiece(raw.toUpperCase().replace(/[ -]/g,''));
+  if(!raw.startsWith('TP1:'))return decodePiece(raw.toUpperCase().replace(/[\s-]/g,''));
   if(raw.length>400000)throw Error('Codi massa llarg');
   const bytes=Uint8Array.from(atob(raw.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
   const data=inflateSync(bytes,{out:new Uint8Array(256001)});

@@ -1,3 +1,4 @@
+import {codeColumns} from './piece-code.js';
 // Les quatre bandes resten dins del quadrat central, també a les bases P1.
 // Gravat de 0,4 mm. La v15 conserva la matriu original de nou caràcters.
 const font={
@@ -36,21 +37,23 @@ function inkLayer(tri,outline,top){
 }
 // Acabat nou. Només s’imprimeix la referència de la peça. El marc d’1 mm
 // continua la base fins a la matriu i dona suport a la làmina de color.
-export function centerStamp(code,pad,tri,inkTop){
-  const rows=8*Math.ceil(code.length/5)+3,half=rows===11?4:rows===19?7:10;
+export function centerStamp(code,pad,tri,inkTop,compact=false){
+  const columns=codeColumns(code,compact);
+  const width=6*columns+1;
+  const rows=8*Math.ceil(code.length/columns)+3,half=rows===11?4:rows===19?7:10;
   const turn=(x,y)=>[x+pad,y+pad];
   const low=25-half,high=25+half;
   const outline=[[14,low-1],[36,low-1],[36,high+1],[14,high+1]].map(([x,y])=>[...turn(x,y),0]);
   const ink=inkTop>.4?inkLayer(tri,outline,inkTop):null;
   const face=ink?.face??tri;
-  const p=(i,j)=>[...turn(15+20*i/31,high-2*half*j/rows),0];
-  const edges=[i=>p(i,rows),i=>p(31,rows-i),i=>p(31-i,0),i=>p(0,i)];
+  const p=(i,j)=>[...turn(15+20*i/width,high-2*half*j/rows),0];
+  const edges=[i=>p(i,rows),i=>p(width,rows-i),i=>p(width-i,0),i=>p(0,i)];
   for(const [d,edge] of edges.entries()){
-    const n=d%2?rows:31,a=outline[d],b=outline[(d+1)%4];
+    const n=d%2?rows:width,a=outline[d],b=outline[(d+1)%4];
     for(let i=0;i<n;i++)face(a,edge(i),edge(i+1));
     face(a,edge(n),b);
   }
-  stamp(code,turn,face,rows,half);
+  stamp(code,turn,face,rows,half,columns);
   return {outline,ink:ink&&Float32Array.from(ink.vertices)};
 }
 export function engrave(codes,turns,tri,old=false,piece=''){
@@ -118,15 +121,16 @@ const glyph={
   4:[18,18,18,31,2,2,2],5:[31,16,30,3,1,3,30],6:[15,24,16,30,19,27,14],
   7:[31,1,3,6,12,8,8],8:[14,27,17,31,17,27,14],9:[14,27,17,31,1,3,30]
 };
-function stamp(code,turn,tri,rows,half){
+function stamp(code,turn,tri,rows,half,columns=5){
+  const width=6*columns+1;
   const mark=(x,y)=>{
-    if(x<1||x>29)return 0;
+    if(x<1||x>width-2)return 0;
     if(y===rows-2)return .4; // línia de lectura sota el codi
-    const row=glyph[code[5*Math.floor(y/8)+4-Math.floor((x-1)/6)]]?.[y%8-1];
+    const row=glyph[code[columns*Math.floor(y/8)+columns-1-Math.floor((x-1)/6)]]?.[y%8-1];
     return row&(1<<((x-1)%6))?.4:0;
   };
-  const p=(x,y,h)=>[...turn(15+20*x/31,25+half-2*half*y/rows),h];
-  for(let y=0;y<rows;y++)for(let x=0;x<31;x++){
+  const p=(x,y,h)=>[...turn(15+20*x/width,25+half-2*half*y/rows),h];
+  for(let y=0;y<rows;y++)for(let x=0;x<width;x++){
     const h=mark(x,y),pts=[p(x,y,h),p(x+1,y,h),p(x+1,y+1,h),p(x,y+1,h)];
     tri(pts[0],pts[1],pts[2]);tri(pts[0],pts[2],pts[3]);
     if(!h)continue;

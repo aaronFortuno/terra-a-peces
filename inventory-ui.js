@@ -6,7 +6,7 @@ import {names} from './terrain.js';
 import {indexTile,position,angle,directions,reuse,searchEdge,nextVariant} from './inventory.js';
 import {describe,mate} from './fits.js';
 import {fits} from './fits.js';
-import {pieceCode,alphabet} from './piece-code.js';
+import {pieceCode,displayCode,alphabet} from './piece-code.js';
 import {catalogueJSON,mergeCatalogue,locatePiece,portableCode,restorePiece,storageKey as key} from './catalogue.js';
 import {settings,typesFor} from './filaments.js';
 
@@ -51,10 +51,10 @@ export function inventory(getBoard,save,openPiece){
     preview=board;
     const t=board.tiles[selected],sample=draw(t,board);
     const code=pieceCode(t);
-    $('stockCode').textContent=code;
+    $('stockCode').textContent=displayCode(t,code);
     $('portableText').hidden=true;
     $('portableNote').textContent=code.length===6?'Referència local. Per transferir les edicions, copia el codi portàtil amb el tauler inclòs.':
-      board.print?'El codi gravat reprodueix la forma. El portàtil inclou també el tauler i la paleta.':'Aquest codi reprodueix la peça sense inventari.';
+      board.print||board.foot!=='S1C'?'El codi gravat reprodueix el paisatge. El portàtil inclou també l’acabat de la base i la paleta.':'Aquest codi reprodueix la peça sense inventari.';
     $('stockTitle').textContent=label(selected)+' · '+(t.lake?'Llac de muntanya':t.summit&&!t.zone?alpineNames[t.summit]:names[t.kind])+' · Variant '+t.variant;
     codes($('sampleCodes'),label(selected),sample,source===board?{source,i:selected}:null);
     $('variantNote').textContent=board===source?'Vista sense gir.':'Mateixes quatre vores. La peça del lot es conserva.';
@@ -99,7 +99,7 @@ export function inventory(getBoard,save,openPiece){
     $('summaryStock').textContent=summary;
     for(const {i,note} of list){
       const t=source.tiles[i];
-      const row=button(label(i)+' · '+pieceCode(t)+' · '+names[t.kind],()=>{
+      const row=button(label(i)+' · '+displayCode(t)+' · '+names[t.kind],()=>{
         shelf.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false');
         row.setAttribute('aria-pressed','true');selected=i;display(source);
       });
@@ -193,7 +193,7 @@ export function inventory(getBoard,save,openPiece){
   $('exportLots').onclick=()=>save(catalogueJSON(saved),'terra-a-peces-inventari.json');
   $('findPiece').onsubmit=e=>{
     e.preventDefault();
-    const text=$('stockInput').value.trim(),code=text.toUpperCase();
+    const text=$('stockInput').value.trim(),code=text.toUpperCase().replace(/[\s-]/g,'');
     const found=$('foundLots');found.hidden=true;found.replaceChildren();
     if(!/^X[A-Z0-9]{5}$/.test(code)){
       try{

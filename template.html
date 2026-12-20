@@ -332,6 +332,9 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #batch #keepExport{width:100%;margin-top:5px}
 @media(max-width:620px){
  #library{padding:15px}
+ #findPiece label{flex-basis:100%}
+ #findPiece input{font-size:16px;letter-spacing:.06em;flex:1 1 19ch}
+ #findPiece button{flex-grow:1}
  #library .results{grid-template-columns:1fr;gap:10px}
  #shelf{max-height:135px}
  #library h2{font-size:23px}
@@ -1283,8 +1286,8 @@ body:has(#tour:not([hidden])) footer{display:none}
       <p id="variantNote" role="status"></p><button class="quiet" id="sampleBoard">Desa el tauler d’aquesta variant · JSON</button>
     </div>
   </div>
-  <p>Llegeix la base amb la vora a baix. L’1 és mar, el 2 té mar a l’esquerra i el 3 a la dreta. Ajunta 1 amb 1 i 2 amb 3. El signe = marca una carretera. Al riu, ↓ surt i ↑ entra. Des de la 0.17, conserva també la xifra de darrere la fletxa si n’hi ha.</p>
-  <p>El codi central es llegeix per files, amb la ratlla a sota. Pots reconstruir la peça en un altre navegador. Si hi ha una referència local de sis signes amb X inicial, copia el codi portàtil per conservar les edicions.</p>
+  <p>Llegeix el codi central per files, amb la ratlla a sota. Pots separar les files amb espais o guionets. Si hi ha una referència local de sis signes amb X inicial, copia el codi portàtil per conservar les edicions.</p>
+  <p>Als símbols de vora del taller, l’1 és mar, el 2 té mar a l’esquerra i el 3 a la dreta. Ajunta 1 amb 1 i 2 amb 3. El signe = marca una carretera. Al riu, ↓ surt i ↑ entra. Fes coincidir també les xifres de les fletxes.</p>
 </dialog>
 <dialog class="info" id="project" aria-labelledby="projectTitle">
   <div class="info-head"><h2 id="projectTitle">Sobre Terra a peces</h2><button aria-label="Tanca" autofocus>×</button></div>
