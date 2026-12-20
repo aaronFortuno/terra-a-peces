@@ -129,9 +129,9 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       return d<=0?[h,true]:original;
     };
   }
-  function farm(second=false){
-    const roll=randomFor(t,second?94217:94187);
-    if(t.town||roll()>(second?extra*.62:.45))return;
+  function farm(second=false,bonus=false){
+    const roll=randomFor(t,bonus?30103:second?94217:94187);
+    if(t.town||roll()>(bonus?.69:second?extra*.62:.45))return;
     let site,score=Infinity;
     for(let j=0;j<90;j++){
       const x=Math.round(n*(.14+.72*roll())),y=Math.round(n*(.14+.72*roll()));
@@ -152,6 +152,7 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
     }
     if(features.farm)features.secondFarm=[x,y];
     else features.farm=[x,y];
+    if(plan)plan.farms.push({x,y,rx:2,bonus});
   }
   // Cerca en amplada des de la façana. Deixem lliures la franja exterior,
   // les ribes i les cases. Cap veí ha de continuar aquest sender.
@@ -178,11 +179,11 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   }
   // El ramal neix en una via real i serpenteja fins a una clariana. No
   // necessita cap sortida nova a la vora, ni tan sols si es gira la peça.
-  function hamlet(second){
-    const roll=randomFor(t,second?39823:9377);
+  function hamlet(second,bonus=false){
+    const roll=randomFor(t,bonus?71813:second?39823:9377);
     const continental=t.scale==='continental';
     const chance=local?.84:continental?.34:.69;
-    if(roll()>(second?.22+extra*.4:chance+extra*.18))return;
+    if(roll()>(bonus?1:second?.22+extra*.4:chance+extra*.18))return;
     const roots=[];
     for(let y=7;y<n-6;y++)for(let x=7;x<n-6;x++){
       const k=key(x,y);
@@ -235,11 +236,11 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         if(wet[k]||mask[k]===2)return;
         if(!mask[k])cells.push([k,d,ax,ay]);
       }
-    if(settings.paths){
-      lay(cells);
+    if(plan||settings.paths){
+      lay(cells,path,bonus);
       if(second)features.secondPath=path;else features.path=path;
     }
-    if(!settings.farms||t.noHamlets)return;
+    if(!plan&&(!settings.farms||t.noHamlets))return;
     const houses=[plot],count=continental?1:roll()<.48?1:2+Math.floor(roll()*3);
     for(let i=0;i<36&&houses.length<count;i++){
       const [a,b]=path[Math.floor((.53+.42*roll())*path.length)];
@@ -257,8 +258,14 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       }
       (features.homes??=[]).push([x,y]);
     }
+    if(plan)plan.groups.push({houses,rx,bonus});
   }
-  function lay(cells){
+  function lay(cells,path,bonus){
+    if(plan){
+      plan.lanes.push({cells,path,bonus});
+      for(const [k,d] of cells)if(d<=0){mask[k]=1;z[k]+=.1}
+      return;
+    }
     for(const [k,d,ax,ay] of cells){
       const p=at(k);
       if(d<=0){mask[k]=1;z[k]+=.1}
@@ -268,12 +275,12 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       }
     }
   }
-  function trail(second=false){
-    const roll=randomFor(t,second?717251:717231);
+  function trail(second=false,bonus=false){
+    const roll=randomFor(t,bonus?95143:second?717251:717231);
     const link=!second&&primary&&features.farm;
     const chance=t.revision>=43&&primary?(second ? .63+extra*.35 : .96):
       natural&&primary?(second ? .28+extra*.4 : .86):(features.farm ? .68 : .34);
-    if(roll()>chance&&!link)return;
+    if(roll()>chance&&!link&&!bonus)return;
     // Un sender curt segueix el vessant. Pot sortir d'una masia o
     // d'una via existent i acaba dins la mateixa peça.
     const roads=[];
@@ -305,7 +312,7 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         if(!mask[k])cells.push([k,dist,ax,ay]);
       }
       if(!safe||primary&&!cells.some(([,d])=>d<=0))continue;
-      lay(cells);
+      lay(cells,path,bonus);
       if(second)features.secondPath=path;else features.path=path;
       return;
     }
@@ -313,6 +320,49 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
   if(settings.streams){tributary();if(extra)tributary(true)}
   const dry=t.revision>=40&&t.hydro.sand;
   const rural=t.revision>=43&&primary&&t.links.length&&!t.town&&!dry&&!t.zone;
+  let plan=null;
+  if(t.revision>=44){
+    if(!(settings.paths||settings.farms)||!primary&&(!local||dry))return features;
+    // Reservem l'espai de totes dues capes en una còpia local. Amagar
+    // edificis no desplaça cap camí i treure camins no mou cap veïnat.
+    const baseZ=z,baseMask=mask;
+    z=z.slice();mask=mask.slice();
+    plan={lanes:[],groups:[],farms:[]};
+    if(rural){
+      hamlet(false);
+      if(features.path)hamlet(true);
+    }else if(local&&!dry){farm();if(extra)farm(true)}
+    if(!features.path)trail();
+    if(primary&&features.path&&!features.secondPath)trail(true);
+    if(settings.paths===3||settings.farms===3){
+      const before=plan.lanes.length;
+      if(rural)hamlet(!!features.path,true);
+      else if(local&&!dry&&!features.secondFarm)farm(!!features.farm,true);
+      if(plan.lanes.length===before)trail(!!features.path,true);
+    }
+    const {lanes,groups,farms}=plan,heights=z;
+    plan=null;z=baseZ;mask=baseMask;
+    const result={sample:features.sample,stream:features.stream,secondStream:features.secondStream};
+    const keep=(level,index,bonus)=>level>=(bonus?3:index===0&&randomFor(t,27493)()<.62?1:2);
+    const build=(x,y,rx)=>{
+      for(let i=-rx;i<=rx;i++)for(let j=-1;j<=1;j++){
+        const k=key(x+i,y+j);
+        z[k]=heights[k];mask[k]=2;
+      }
+    };
+    for(const [i,{cells,path,bonus}] of lanes.entries())if(keep(settings.paths,i,bonus)){
+      lay(cells);
+      (result.paths??=[]).push(path);
+    }
+    if(result.paths)[result.path,result.secondPath]=result.paths;
+    for(const [i,{houses,rx,bonus}] of groups.entries())if(keep(settings.farms,i,bonus)){
+      for(const [x,y] of houses){build(x,y,rx);(result.homes??=[]).push([x,y])}
+    }
+    for(const [i,{x,y,rx,bonus}] of farms.entries())if(keep(settings.farms,i,bonus)){
+      build(x,y,rx);result[i?'secondFarm':'farm']=[x,y];
+    }
+    return result;
+  }
   if(rural&&(settings.paths||settings.farms)){
     hamlet(false);
     if(features.path)hamlet(true);

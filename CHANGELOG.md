@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.48.0-beta.1 · Camins, veïnats i voltes per terra
+
+- Regula els camins secundaris i els petits nuclis per separat a Sorpresa o a Detalls automàtics. Les quatre densitats conserven les carreteres principals i els encaixos.
+- Sorpresa prefereix una volta curta per terra quan pot evitar un pont marítim. Selecciona la peça del pont per veure el desviament al mapa, aplicar-lo o retirar només el pont.
+- Els taulers nous desen les densitats amb el generador v44. Els anteriors conserven la geometria i els controls originals en tornar-los a obrir.
+
 ## 0.47.0-beta.1 · D’una riba a l’altra
 
 - Amb «Vies», uneix dues ribes oposades amb una sola peça de mar al mig. El pont s’afegeix i es retira sencer. Els accessos porten una P a la base.

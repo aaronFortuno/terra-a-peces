@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.47
+## Què es pot combinar a la beta 0.48
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,6 +28,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Densitats interiors i desviaments · 0.48
+
+- Generador v44. Les dues densitats interiors comparteixen reserves d’espai amb llavor estable. Canviar una capa deixa intacta l’altra i no crea sortides noves a les vores. Els JSON anteriors conserven els interruptors.
+- Sorpresa substitueix un pont marítim si la volta terrestre compatible té com a màxim sis trams i un cost de fins a set. Penalitza muntanya i desnivell, aprofita vies i evita rius, regions especials i passos incompatibles. En editar, es pot acceptar també una volta més llarga.
+- Control de 8 × 24, 70 mm, llavor 43. A escala regional B14 queda lliure, C13 conserva el pont i les densitats baixa, normal i alta generen 30, 77 i 116 camins secundaris respectivament.
 
 ## Ponts marítims i camins veïnals · 0.47
 

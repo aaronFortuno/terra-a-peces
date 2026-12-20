@@ -3,6 +3,7 @@ import {worldTile,readFrame} from './coordinates.js';
 import {mouthSurface} from './mouth.js';
 import {coastalDetail,shoreNames} from './coast.js';
 import {populate,normalDensity,readDensity} from './networks.js';
+import {preferLand} from './detours.js';
 import {validForm} from './glacial.js';
 import {scales} from './places.js';
 import {sea} from './land.js';
@@ -70,6 +71,13 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=9)board.bridges=true;
   if(version>=24)board.tunnels=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
+  if(version>=44){
+    for(const k of ['paths','farms']){
+      const value=style==='mixed'&&autoNetwork?density[k]??2:2;
+      if(![0,1,2,3].includes(value))throw Error('Densitat local invàlida');
+      board.details[k]=value;
+    }
+  }
   if(version>=13)board.zones=[];
   if(version>=14)board.modular=modular;
   if(version>=15)board.engrave=true;
@@ -119,6 +127,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     if(board.zones.length)solve(board);
   }
   if(version>=40&&style==='mixed'&&!context&&placeDeserts(board))solve(board);
+  if(version>=44&&board.autoNetwork&&board.modular&&preferLand(board))solve(board);
   return board;
 }
 
@@ -199,7 +208,9 @@ export function restoreLandscape(raw,context=false){
     b.tunnels=raw.tunnels;
   }
   if(raw.version>=12)for(const key of Object.keys(b.details)){
-    if(typeof raw.details?.[key]!=='boolean')throw Error('Detalls locals invàlids');
+    const level=raw.version>=44&&key!=='streams';
+    if(level?![0,1,2,3].includes(raw.details?.[key]):typeof raw.details?.[key]!=='boolean')
+      throw Error('Detalls locals invàlids');
     b.details[key]=raw.details[key];
   }
   b.land=land;b.routes=routes;

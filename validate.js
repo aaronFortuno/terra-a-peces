@@ -2209,5 +2209,47 @@ for(const scale of ['local','regional','continental']){
   check(rural);for(const part of printParts(rural,defaults(8)))checkPart(part);
   assert.deepEqual(deserialize(serialize(b)),b);
 }
+// Les dues capes de detall tenen la mateixa planta en totes les combinacions.
+{
+  const {landRoute,replaceBridge}=await import('./detours.js');
+  const old=landscape('random',8,24,43,'mixed',43,'regional',70);
+  assert.deepEqual(deserialize(serialize(old)),old);
+  assert.equal(landRoute(old,98),null);
+  const route=landRoute(old,105);
+  assert.deepEqual(route.path,[97,96,104,112,113]);
+  const removed=structuredClone(old);
+  replaceBridge(removed,105,null);solve(removed);
+  assert.equal(removed.roads.length,old.roads.length-2);
+  assert(removed.tiles[98].seaway&&!removed.tiles[105].seaway);
+  replaceBridge(old,105,route);solve(old);
+  const b=landscape('random',8,24,43,'mixed',44,'regional',70);
+  assert.deepEqual(b.roads,old.roads);
+  assert.deepEqual(b.land,old.land);
+  assert.deepEqual(b.routes,old.routes);
+  assert.deepEqual(b.towns,old.towns);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const stroke=startStroke('road');
+  extendStroke(b,stroke,97);extendStroke(b,stroke,113);
+  const manual=finishStroke(b,stroke);
+  assert(deserialize(serialize(manual)).tiles[105].seaway);
+  const malformed=JSON.parse(serialize(b));malformed.details.paths=4;
+  assert.throws(()=>deserialize(JSON.stringify(malformed)));
+  const t=b.tiles[76],levels=[0,1,2,3],at=(paths,farms)=>({...t,details:{...t.details,paths,farms}});
+  const variations=levels.map(l=>geometry(at(l,l)));
+  for(const [i,g] of variations.entries()){
+    const f=g.features[0];
+    assert.equal(f.paths?.length??0,i);
+    if(i)assert(f.homes.length>(variations[i-1].features[0].homes?.length??0));
+    for(const j of levels){
+      const other=geometry(at(i,j));
+      assert.deepEqual(other.features[0].paths,f.paths);
+      assert.deepEqual(other.features[0].homes,variations[j].features[0].homes);
+      assert(fits(other.rim,variations[0].rim,0)&&fits(variations[0].rim,other.rim,0));
+    }
+  }
+  for(const tile of [at(3,3),...route.path.map(i=>b.tiles[i])]){
+    check(tile);for(const part of printParts(tile,defaults(8)))checkPart(part);
+  }
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

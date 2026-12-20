@@ -16,6 +16,7 @@ import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
 import {shoreNames} from './coast.js';
 import {normalDensity} from './networks.js';
+import {banks,landRoute,replaceBridge} from './detours.js';
 import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceExample,regionalExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
@@ -361,6 +362,7 @@ function replace(i){
 }
 const map=$('map'),ctx=map.getContext('2d'),gap=12;
 let draft=null,painting=false,roadEdit=false,roadStart=null,history=[],exporting=false;
+let detour=null;
 let zoning=false,corner=null,rect=null,editingZone=null;
 const allowed=i=>canAdd(draft.routes,draft.path,i,data,draft.branch);
 const histories=new Map(),guide=new T.Group();
@@ -444,6 +446,11 @@ function mapDraw(){
     }
     ctx.lineWidth=4;ctx.strokeStyle='#594637';ctx.stroke();
     ctx.lineWidth=2;ctx.strokeStyle='#ffedbd';ctx.stroke();
+    if(detour){
+      ctx.save();ctx.beginPath();
+      detour.path.forEach((i,k)=>k?ctx.lineTo(...xy(i)):ctx.moveTo(...xy(i)));
+      ctx.setLineDash([5,3]);ctx.lineWidth=3;ctx.strokeStyle='#ea5612';ctx.stroke();ctx.restore();
+    }
     for(const [i,t] of data.tiles.entries()){
       const target=roadEdit&&canLink(data,roadStart,i);
       if(!t.town&&!target&&roadStart!==i)continue;
@@ -628,11 +635,12 @@ function choose(i){
       $('seedInfo').textContent='Capçalera '+mm(top)+' mm → mar '+mm(sea)+' mm';
     }
   }
+  if(t.seaway)$('name').textContent='Pont marítim';
   $('name').title=$('name').textContent;
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const generator=43;
+const generator=44;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -851,6 +859,7 @@ function showStroke(s){
   draw();
 }
 function commitStroke(s){
+  if(s.tool==='road'&&!s.path.length&&data.tiles[s.last]?.seaway){pickRoad(s.last);return}
   const end=s.path.at(-1);
   if(s.tool==='road'&&s.path.length===1&&!s.error){pickRoad(end);return}
   let next;
@@ -1016,7 +1025,11 @@ function applyBasin(next,index,record=true,note=''){
   const shape=previous.nx!==data.nx||previous.ny!==data.ny;
   const changed=shape?remapMeshes(previous):[];
   if(!shape)data.tiles.forEach((t,i)=>{
-    if(JSON.stringify(previous.tiles[i])!==JSON.stringify(t))changed.push(i);
+    // Fora de l'escala local cal una via per generar camins o veïnats.
+    // No reconstruïm la resta del tauler quan només canvia la densitat.
+    const old=previous.tiles[i];
+    const skipDensity=t.revision>=44&&t.scale!=='local'&&!t.links.length&&t.details.streams===old.details?.streams;
+    if(JSON.stringify(skipDensity?{...old,details:t.details}:old)!==JSON.stringify(t))changed.push(i);
   });
   buildTiles(changed,false,()=>{
     if(!data.routes)$('seedInfo').textContent='Estany 21,5 mm → mar 4,4 mm';
@@ -1089,6 +1102,18 @@ $('findForm').onchange=()=>{
 function syncTools(){
   drawingTools();
   const modern=!!data.scale,t=data.tiles[active];
+  const bridge=t.seaway&&!matching&&!draft&&!zoning&&!painting;
+  $('bridgeTools').hidden=!bridge;
+  detour=bridge?landRoute(data,active):null;
+  if(bridge){
+    const clipped=banks(data,active).length!==2;
+    $('bridgeTitle').textContent='Pont marítim · '+id(t);
+    $('removeSpan').disabled=clipped;
+    $('goAround').disabled=!detour;
+    $('detourHint').textContent=clipped?'Cal veure les dues ribes per editar el pont.':
+      detour?'Volta per terra de '+(detour.path.length-1)+' trams · '+detour.path.map(k=>id(data.tiles[k])).join(' → '):
+      'No hi ha cap volta per terra compatible. Si retires el pont, les ribes quedaran separades.';
+  }
   const editing=!!draft||painting||roadEdit||zoning||matching;
   $('matchBar').hidden=!matching;
   $('joinTools').hidden=!(data.version>=13);
@@ -1139,8 +1164,11 @@ function syncTools(){
     $('tunnels').parentElement.hidden=data.version<24;
     $('tunnels').checked=!!data.tunnels;
     $('localOptions').hidden=data.version<12||data.version<23&&data.scale!=='local';
-    for(const key of ['streams','paths'])$(key).parentElement.hidden=data.version<38&&data.scale!=='local';
-    $('farms').parentElement.hidden=data.scale!=='local'&&data.version<43;
+    $('streams').parentElement.hidden=data.version<38&&data.scale!=='local';
+    $('paths').parentElement.hidden=data.version>=44||data.version<38&&data.scale!=='local';
+    $('farms').parentElement.hidden=data.version>=44||data.scale!=='local'&&data.version<43;
+    $('smallDensity').hidden=data.version<44;
+    if(data.version>=44)for(const key of ['paths','farms'])$(key+'Density').value=data.details[key];
     $('farms').nextSibling.textContent=data.version<43?' Masies aïllades':data.scale==='local'?' Masies i veïnats':' Petits nuclis vora les vies';
     $('rocks').parentElement.hidden=data.version<23;
     $('rocks').checked=!!data.rocks;
@@ -1156,7 +1184,7 @@ function syncTools(){
     const what=data.scale==='local'?' edificis':data.version>=12&&data.scale==='continental'?(count===1?' nucli':' illes urbanes'):' agrupacions';
     $('townInfo').textContent=t.town?(count?count+what+' · '+id(t):'Sense espai prou planer. Prova una altra peça.'):
       t.zone?zoneTypes[t.zone.kind]+' · '+(t.zone.cells?.length??(t.zone.w+' × '+t.zone.h))+' peces':data.land[active]?'Pots afegir un nucli a '+id(t)+'.':'Tria una peça de terra per afegir-hi un nucli.';
-    $('detailInfo').textContent=[features?.secondStream?'2 torrents':features?.stream&&'Torrent',features?.homes?.length?features.homes.length+(data.scale==='local'?(features.homes.length===1?' casa':' cases'):(features.homes.length===1?' agrupació':' agrupacions')):features?.secondFarm?'2 masies':features?.farm&&'Masia',features?.secondPath?'2 senders':features?.path&&'Sender',features?.rocks&&'Roques'].filter(Boolean).join(' · ');
+    $('detailInfo').textContent=[features?.secondStream?'2 torrents':features?.stream&&'Torrent',features?.homes?.length?features.homes.length+(data.scale==='local'?(features.homes.length===1?' casa':' cases'):(features.homes.length===1?' agrupació':' agrupacions')):features?.secondFarm?'2 masies':features?.farm&&'Masia',features?.paths?.length>1?features.paths.length+' camins':features?.secondPath?'2 senders':features?.path&&'Sender',features?.rocks&&'Roques'].filter(Boolean).join(' · ');
   }else $('extent').textContent='Tria una escala per activar poblacions i vies amb el generador nou.';
   $('places').hidden=!modern||editing;
   $('zoneShortcut').hidden=!t.zone;
@@ -1393,7 +1421,25 @@ function editRoad(on){
 $('roadTool').onclick=()=>editRoad(true);
 $('roadEnd').onclick=()=>editRoad(false);
 $('roadMode').onchange=()=>{roadStart=null;updateHelp()};
+function changeBridge(around){
+  if(building||around&&!detour)return;
+  const next=structuredClone(data);
+  try{replaceBridge(next,active,around?detour:null);solve(next)}
+  catch(error){$('detourHint').textContent=error.message;return}
+  roadStart=null;
+  applyBasin(next,active,true,around?'Carretera desviada per terra.':'Pont retirat.');
+}
+$('goAround').onclick=()=>changeBridge(true);
+$('removeSpan').onclick=()=>changeBridge(false);
+function selectBridge(i){
+  roadStart=null;
+  sidePanel('edit');
+  $('boardPanel').open=true;
+  choose(i);updateHelp();
+  requestAnimationFrame(()=>$('bridgeTools').scrollIntoView({block:'nearest'}));
+}
 function pickRoad(i){
+  if(data.tiles[i].seaway){selectBridge(i);return}
   if(data.tiles[i].zone){$('help').textContent='Recupera primer el terreny de la regió.';return}
   if(!data.land[i]){$('help').textContent=data.version>=43?'Tria dues ribes oposades amb una sola peça de mar lliure al mig. Activa «Ponts» i «Peces modulars».':'Les vies només poden unir peces de terra.';return}
   if(!canLink(data,roadStart,i)){
@@ -1467,6 +1513,7 @@ function pick(i){
   if(painting){
     clearHover();commitStroke(dab(i));return;
   }
+  if(!draft&&data.tiles[i].seaway){actions.dismiss();selectBridge(i);tour?.('scene');return}
   if(!draft){actions.select();choose(i);tour?.('scene');return}
   const {routes,path}=draft;
   if(!allowed(i)){
@@ -1725,14 +1772,20 @@ function needsConfirmation(key){
   return old&&!sameBoard(old,original(old,k));
 }
 for(const [key,name] of Object.entries(landscapes))$('style').add(new Option(name,key));
-const densityNames={rivers:'Rius',branches:'Afluents',towns:'Poblacions',roads:'Carreteres'};
+const densityNames={rivers:'Rius',branches:'Afluents',towns:'Poblacions',roads:'Carreteres',paths:'Camins',farms:'Petits nuclis'};
+const densityLevels=['Cap','Baixa','Normal','Alta'];
+for(const key of ['paths','farms']){
+  const input=$(key+'Density');
+  densityLevels.forEach((title,i)=>input.add(new Option(title,i)));
+  input.onchange=()=>editPlaces(b=>{b.details[key]=+input.value});
+}
 const densityInputs=Object.entries(densityNames).map(([key,title])=>{
   const group=document.createElement('div'),name=document.createElement('span');
   group.className='density';group.setAttribute('role','radiogroup');
   name.textContent=title;name.id='density-'+key;group.setAttribute('aria-labelledby',name.id);group.append(name);
-  const buttons=['Cap','Baixa','Normal','Alta'].map((level,i)=>{
+  const buttons=densityLevels.map((level,i)=>{
     const label=document.createElement('label'),input=document.createElement('input'),text=document.createElement('span');
-    input.type='radio';input.name=key;input.value=i;input.checked=i===normalDensity[key];
+    input.type='radio';input.name=key;input.value=i;input.checked=i===(normalDensity[key]??2);
     text.textContent=level;label.append(input,text);group.append(label);
     return input;
   });
@@ -1832,7 +1885,7 @@ function setup(resize){
   $('columns').value=resize?data.nx:8;$('rows').value=resize?data.ny:8;
   $('randomForm').elements.millimetres.value=sideOf(data);
   $('newModular').checked=true;$('newNetwork').checked=true;
-  for(const {key,buttons} of densityInputs)buttons[data.density?.[key]??normalDensity[key]].checked=true;
+  for(const {key,buttons} of densityInputs)buttons[data.density?.[key]??normalDensity[key]??(data.version>=44?data.details[key]:2)].checked=true;
   $('seed').value=resize?data.seed:crypto.getRandomValues(new Uint32Array(1))[0];
   dimensions();$('generate').showModal();
 }

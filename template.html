@@ -86,6 +86,12 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #strokeStatus{position:absolute;z-index:3;top:8px;left:10px;pointer-events:none;background:#163e34;color:white;padding:7px 13px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap;box-shadow:0 2px 6px #14372a24}
 @media(max-width:760px){#strokeStatus{display:none}}
 #strokeTip{font-size:13px;margin:6px 0 10px;line-height:1.45}
+#bridgeTools{background:#f6f5eb;border:1px solid #d5dacb;border-radius:10px;padding:10px;margin:6px 0 10px;font-size:13px}
+#bridgeTools p{margin:5px 0 9px;line-height:1.45;overflow-wrap:anywhere}
+#bridgeTools:has(#goAround:enabled) p{border-left:3px dashed #ea5612;padding-left:7px}
+#bridgeTools button{width:100%;margin-top:3px}
+#localOptions #smallDensity label{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#smallDensity select{flex:0 0 98px;min-width:0}
 #paint{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%}
 #zoneBar{display:grid;gap:7px}
 #zoneBar select{width:100%;padding:7px}
@@ -783,7 +789,7 @@ body:has(#tour:not([hidden])) footer{display:none}
 <div class="estimate"><canvas id="gridPreview" aria-hidden="true" width="216" height="152"></canvas><div id="dimensions" role="status"></div></div>
 <label id="networkOption"><input id="newNetwork" type="checkbox" checked style="width:auto"> Genera rius, afluents, poblacions i vies</label>
 <div id="densityControls" hidden></div>
-<p class="densityNote" id="densityNote" hidden>Els afluents necessiten un riu principal. Amb peces modulars, el contorn clar marca els fiords i els congostos que admet el relleu.</p>
+<p class="densityNote" id="densityNote" hidden>Els afluents necessiten un riu principal. Pots ajustar els camins secundaris i els petits nuclis després a «Detalls automàtics».</p>
 </div></div>
 <p id="sizeError" role="alert"></p>
 <div class="row between"><button type="button" id="cancel">Cancel·la</button><button id="generateSubmit" class="primary">Genera el tauler</button></div></form></dialog>
@@ -868,6 +874,12 @@ body:has(#tour:not([hidden])) footer{display:none}
     <button class="primary" id="exitRiver">Acaba fora del mapa</button>
   </div>
 </div>
+<div id="bridgeTools" hidden>
+  <strong id="bridgeTitle"></strong>
+  <p id="detourHint" role="status"></p>
+  <button class="primary" id="goAround">Desvia per terra</button>
+  <button class="quiet" id="removeSpan">Retira només el pont</button>
+</div>
 <p id="strokeTip" hidden></p><div id="mapBox"><canvas id="map" aria-label="Tria una peça al tauler"></canvas><div id="touchGrid" role="group" aria-label="Peces de la conca" hidden></div></div><p id="help" role="status"></p></div>
 <button id="removeBranch" class="quiet" hidden>Retira aquest afluent</button></div></details>
 <details class="panel" name="sidebar" id="piecePanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg>Forma de la peça</summary><div class="panel-content">
@@ -905,6 +917,10 @@ body:has(#tour:not([hidden])) footer{display:none}
       <label><input type="checkbox" id="streams"> Torrents</label>
       <label><input type="checkbox" id="farms"> Masies aïllades</label>
       <label><input type="checkbox" id="paths"> Senders i ramals</label>
+      <div id="smallDensity" hidden>
+        <label>Camins secundaris<select id="pathsDensity"></select></label>
+        <label>Petits nuclis<select id="farmsDensity"></select></label>
+      </div>
       <label><input type="checkbox" id="rocks"> Roques si sobren filaments<small id="rockCount" role="status"></small></label>
       <p>Només a l’interior de cada peça, sense canviar els encaixos.</p>
     </details>

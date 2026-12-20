@@ -51,7 +51,7 @@ export function syncPlaces(b){
     if(budget)t.rockBudget=budget;else delete t.rockBudget;
     t.scale=scale;t.links=[];t.town=null;
     delete t.seaway;delete t.landings;
-    if(b.version>=43)t.noHamlets=b.density?.towns===0;
+    if(b.version>=43)t.noHamlets=b.version===43&&b.density?.towns===0;
     if(b.version>=9)t.bridges=b.bridges;
     if(b.version>=24)t.tunnels=b.tunnels;
     if(b.version>=12)t.details=b.details;

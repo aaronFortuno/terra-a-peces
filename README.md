@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.47
+# Terra a peces · Beta 0.48
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -190,7 +190,9 @@ Amb la llavor **43**, **8 × 24**, **7 cm**, escala **Continental** i densitats 
 
 A **Nou tauler → Sorpresa** tria **8 × 24**, **7 cm**, escala **Continental** i llavor **43**. L’esquema marca l’aigua en blau, els nuclis en terracota i les vies en crema. Desactiva **Genera rius, afluents, poblacions i vies** per comparar el mateix terreny sense xarxes.
 
-Ajusta **Rius**, **Afluents**, **Poblacions** i **Carreteres** per separat amb **Cap**, **Baixa**, **Normal** o **Alta**. L’esquema mostra el resultat abans de generar. Sense rius es desactiven els afluents. Canviar la hidrografia pot moure les poblacions i les carreteres per trobar terreny sec. Pots deixar poblacions sense carreteres i a l’inrevés. El JSON en conserva els ajustos.
+Ajusta **Rius**, **Afluents**, **Poblacions**, **Carreteres**, **Camins** i **Petits nuclis** per separat amb **Cap**, **Baixa**, **Normal** o **Alta**. L’esquema mostra la xarxa principal. Sense rius es desactiven els afluents. Canviar la hidrografia pot moure les poblacions i les carreteres per trobar terreny sec. Pots deixar poblacions sense carreteres i a l’inrevés. El JSON en conserva els ajustos.
+
+Als taulers nous, obre **Detalls automàtics** per canviar els camins secundaris i els petits nuclis en qualsevol moment. Només s’afegeixen on hi ha prou espai dins la peça. Baixar la densitat de camins conserva les cases, i canviar els veïnats conserva els camins. A escala local també es regulen les masies aïllades.
 
 Amb les quatre densitats normals, aquesta llavor dona quatre rius, tres afluents i dotze nuclis. Busca el pont i el túnel de F19. En altres taulers la xarxa depèn dels passos disponibles. Els rius poden sortir per una vora baixa i les poblacions poden quedar aïllades si no hi ha pas per terra. Les superfícies planes d’un curs baix poden compartir cota entre peces consecutives.
 
@@ -200,7 +202,9 @@ Els traçats es poden editar amb les mateixes eines que els manuals. En obrir un
 
 Per fer un **pont marítim**, activa **Peces modulars** i **Ponts** en un tauler nou. Amb **Vies**, toca les dues ribes o arrossega en línia recta d’una a l’altra. Cal que hi hagi una sola peça de mar al mig. Les tres peces han d’estar lliures de rius i regions especials. Amb **Esborra trams** fes el mateix gest per retirar el pont sencer. Si desactives els ponts, el traçat queda desat i reapareix quan els tornes a activar.
 
-La **P** identifica els accessos. Gira la peça i comprova les dues parelles a **Com funciona?**. Els pilars divideixen la llum en trams de fins a 12 mm amb un pas lliure d’uns 1,37 mm sobre el mar. Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. Els ponts de C13 i B14 comparteixen la riba de B13.
+La **P** identifica els accessos. Gira la peça i comprova les dues parelles a **Com funciona?**. Els pilars divideixen la llum en trams de fins a 12 mm amb un pas lliure d’uns 1,37 mm sobre el mar. Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. A C13 es manté el pont. A B14 la carretera voreja la badia per A13, A14 i A15.
+
+Selecciona la peça de mar del pont. Si hi ha pas per terra, el mapa mostra la volta en taronja. **Desvia per terra** substitueix el pont i aprofita els trams existents. **Retira només el pont** conserva les carreteres de les ribes. En un retall cal tenir les dues ribes a la vista. Els ponts dibuixats a mà es conserven fins que els editis.
 
 Amb **Detalls automàtics**, els ramals curts segueixen el pendent i busquen un indret sec i prou planer per a una masia o un veïnat. En regional i continental, cada volum representa un grup de cases. Les edificacions i els senders es poden amagar per separat. Els ramals no creuen les vores.
 
