@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.50.0-beta.1 · Carreteres arran de costa
+
+- En taulers modulars nous, una carretera pot seguir la riba al llarg de diverses peces de plana consecutives. Els accessos exteriors es mantenen al mateix lloc.
+- Les marques 4=← i 4=→ identifiquen els encaixos laterals complementaris. A Mida, escala i capes pots recuperar el traçat amb els passos centrats.
+- El generador v46 conserva la tria al JSON. Els fitxers anteriors continuen amb el seu traçat original.
+
 ## 0.49.0-beta.1 · Carreteres costaneres i camins entre veïnats
 
 - Quan hi ha una riba contínua i mar obert a l’altra banda, Sorpresa pot fer passar la carretera arran de costa dins de la mateixa peça. Selecciona-la per comparar el traçat amb un pont o una volta per les peces veïnes.

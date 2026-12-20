@@ -1,5 +1,5 @@
 import {scales,syncPlaces} from './places.js';
-import {coastSide} from './strand.js';
+import {coastSide,planCoastalRoads} from './strand.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {planMouths} from './mouth.js';
@@ -298,6 +298,7 @@ export function solve(board){
   }
   if(board.version>=29&&board.modular&&land)planMouths(board);
   if(board.version>=28&&board.modular&&land)planBeaches(board);
+  if(board.version>=46&&land)planCoastalRoads(board);
 }
 
 export function setRoutes(board,routes,fresh=false,exits=board.exits){

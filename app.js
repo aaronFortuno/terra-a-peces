@@ -439,11 +439,19 @@ function mapDraw(){
     const xy=i=>[gap+(i%nx+.5)*cell,gap+(Math.floor(i/nx)+.5)*cell];
     ctx.save();ctx.lineCap='round';
     ctx.beginPath();
-    const coasts=tiles.map(shorePath);
+    const coasts=tiles.map((t,i)=>{
+      const path=group.children[i].userData.features?.coastalPath;
+      return path?{point:s=>path[Math.round(s*24)]}:shorePath(t);
+    });
     for(const [a,b] of data.roads){
+      if(coasts[a]&&coasts[b])continue;
       const start=xy(a),end=xy(b);
       const mid=[(start[0]+end[0])/2,(start[1]+end[1])/2];
-      ctx.moveTo(...(coasts[a]?mid:start));ctx.lineTo(...(coasts[b]?mid:end));
+      const horizontal=b-a===1,offset=tiles[a].rim?.edges[horizontal?1:2].lateral;
+      if(offset)mid[horizontal?1:0]+=(offset-.5)*cell;
+      ctx.moveTo(...(coasts[a]?mid:start));
+      if(offset)ctx.lineTo(...mid);
+      ctx.lineTo(...(coasts[b]?mid:end));
     }
     for(const [i,coast] of coasts.entries()){
       if(!coast)continue;
@@ -655,7 +663,7 @@ function choose(i){
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const generator=45;
+const generator=46;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -1146,6 +1154,7 @@ function syncTools(){
   $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
   if(data.modular&&data.version>=42)$('joinText').textContent+=' La A marca un coll alpí. Combina, per exemple, 8A amb 9A.';
   if(data.modular&&data.version>=43)$('joinText').textContent+=' La P marca els accessos d’un pont marítim.';
+  if(data.modular&&data.version>=46&&data.followCoast)$('joinText').textContent+=' A la costa, uneix 4=← amb 4=→.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land;
   $('sizePanel').hidden=!data.land;
@@ -1181,6 +1190,8 @@ function syncTools(){
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+area+' · Altures i símbols exagerats';
     if(data.version>=9)$('extent').textContent+=' · '+landscapesByScale[data.scale].description;
     $('bridges').checked=data.bridges??data.version>=8;
+    $('followCoast').parentElement.hidden=data.version<46||!data.modular;
+    $('followCoast').checked=!!data.followCoast;
     $('tunnels').parentElement.hidden=data.version<24;
     $('tunnels').checked=!!data.tunnels;
     $('localOptions').hidden=data.version<12||data.version<23&&data.scale!=='local';
@@ -1336,6 +1347,7 @@ $('rocks').onchange=()=>editPlaces(b=>{
   else delete b.rocks;
 });
 $('tunnels').onchange=()=>editPlaces(b=>{b.tunnels=$('tunnels').checked});
+$('followCoast').onchange=()=>editPlaces(b=>{b.followCoast=$('followCoast').checked});
 $('bridges').onchange=()=>editPlaces(b=>{
   if(b.version>=9){b.bridges=$('bridges').checked;return}
   b.version=$('bridges').checked?8:7;

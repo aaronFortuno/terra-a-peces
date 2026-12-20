@@ -1,6 +1,6 @@
 import {crossings,approach,alignMouths,fitAbutments,seaDeck} from './bridges.js';
 import {localFeatures} from './details.js';
-import {shorePath} from './strand.js';
+import {shorePath,coastalLane} from './strand.js';
 import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
 import {settings} from './filaments.js';
@@ -101,7 +101,7 @@ function port(d,n,t,z,wet){
     // independentment del gir de cadascuna de les dues peces.
     const edge=t.rim.edges[d],out=t.hydro.segments.at(-1)?.[1];
     const downstream=out&&[out[1]-t.r,1-out[0]+t.c,1-out[1]+t.r,out[0]-t.c][d]===0;
-    const f=edge.river===null?.5:downstream===(d<2)?.25:.75;
+    const f=edge.lateral??(edge.river===null?.5:downstream===(d<2)?.25:.75);
     const x=horizontal?Math.round(f*n):(1+dx)*n/2,y=horizontal?(1+dy)*n/2:Math.round(f*n);
     return [x,y,z[y*(n+1)+x]];
   }
@@ -228,7 +228,7 @@ function roads(t,n,z,wet,mask,ports,hub,profile,verge,at,coast){
   const pitch=(t.side??50)/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
   const [u,v,h]=hub,plans=[];
-  const approachToSea=coast||t.landings&&t.bridges&&t.rim;
+  const approachToSea=coast&&t.seaway||t.landings&&t.bridges&&t.rim;
   for(const [p,[x,y,start]] of ports.entries()){
     const far=t.links[p]===1||t.links[p]===2;
     const curve=coast?q=>coast.point(far?1-q/2:q/2).map(x=>x*n):arm(t,n,p,ports[p],hub);
@@ -425,12 +425,13 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
     const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=profileFor(t),ports=t.links.map(d=>port(d,n,t,z,wet));
-    const coast=shorePath(t);
+    const lane=coastalLane(t,n,wet,z);
+    const coast=lane??shorePath(t);
     const hub=coast?[...coast.point(.5).map(x=>x*n),6.35]:
       !t.seaway&&(ports.length||t.town)?junction(n,z,wet,ports,t):null;
     const native=t.tunnels&&ports.length&&!t.seaway&&n>=60?z.slice():null;
     const plans=t.seaway&&!coast?seaDeck(t,n,z,wet,mask,verge,at,profile.road):ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at,coast):[];
-    if(coast||t.landings&&t.bridges&&t.rim){
+    if(coast&&t.seaway||t.landings&&t.bridges&&t.rim){
       // Desa la màscara abans de bolcar els canvis a la graella comuna.
       const sample=samples[index],filled=wet.map((w,k)=>!w&&water[at(k)]);
       samples[index]=(u,v)=>{
@@ -449,6 +450,7 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
       const {sample,...info}=localFeatures(t,n,z,wet,mask,verge,at,samples[index],primary);
       samples[index]=sample;features[index]=info;
     }
+    if(lane)(features[index]??={}).coastalPath=Array.from({length:25},(_,j)=>lane.point(j/24));
     if(native)tunnels.push(...findTunnels(n,t.side,at,native,z,wet,mask,primary,plans));
     for(let k=0;k<z.length;k++){
       const a=at(k);

@@ -2287,5 +2287,59 @@ for(const scale of ['local','regional','continental']){
   assert(geometry(t).bridges.length>0);
   assert.deepEqual(deserialize(serialize(b)),b);
 }
+// Carreteres consecutives de costa. Els dos extrems continuen sent
+// intercanviables amb v45. Només les juntes internes són laterals.
+{
+  const b=landscape('random',8,24,43,'mixed',46,'regional',70);
+  const old=landscape('random',8,24,43,'mixed',45,'regional',70);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(b.roads,old.roads);
+  assert.deepEqual(b.land,old.land);
+  assert.deepEqual(b.routes,old.routes);
+  assert.deepEqual(stl(b.tiles[105]),stl(old.tiles[105]));
+  const passages=[];
+  for(const i of [83,113]){
+    const [a,c]=[i,i+8].map(j=>geometry(b.tiles[j]));
+    const [u,v]=[i,i+8].map(j=>geometry(old.tiles[j]));
+    const wet=g=>g.water.slice(0,(g.nx+1)**2);
+    assert.deepEqual(wet(a),wet(u));assert.deepEqual(wet(c),wet(v));
+    assert.deepEqual(a.rim[0],u.rim[0]);assert.deepEqual(c.rim[2],v.rim[2]);
+    assert(fits(a.rim,c.rim,0,2)&&fits(c.rim,a.rim,0,0));
+    assert(!fits(a.rim,v.rim,0,2));
+    const code=edgeCode(a.rim[2]);
+    assert.equal(code,i===83?'4=→':'4=←');
+    assert.equal(mate(code),edgeCode(c.rim[0]));
+    assert.equal(mate(mate(code)),code);
+    for(const g of [a,c]){
+      for(const [x,y] of g.features[0].coastalPath){
+        const k=Math.round(y*g.nx)*(g.nx+1)+Math.round(x*g.nx);
+        assert(!g.water[k]&&g.built[k]===1);
+        assert(Math.abs(g.positions[3*k+2]-6.73)<.001);
+      }
+    }
+    passages.push(a.rim);
+  }
+  assert(fits(passages[0],passages[1],2,2));
+  for(const t of [b.tiles[113],b.tiles[121],region(b,105,1,3)]){
+    check(t);for(const part of printParts(t,defaults(8)))checkPart(part);
+  }
+  b.followCoast=false;solve(b);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  for(const i of [83,91,113,121])assert.deepEqual(stl(b.tiles[i]),stl(old.tiles[i]));
+  // Cinc peces de plana amb mar al nord, sense ponts ni vies automàtiques.
+  const strip=landscape('random',7,4,91,'continent',46,'regional',50,false);
+  strip.land.fill(1);strip.land.fill(0,0,7);strip.summits={};
+  strip.roads=Array.from({length:6},(_,i)=>[7+i,8+i]);solve(strip);
+  const run=strip.tiles.slice(8,13).map(t=>geometry(t));
+  assert(run.every(g=>g.features[0]?.coastalPath));
+  for(let i=1;i<run.length;i++){
+    const a=run[i-1].rim,c=run[i].rim;
+    assert(fits(a,c,0,1)&&fits(c,a,0,3));
+    assert.equal(edgeCode(a[1]),'4=←');
+    assert.equal(edgeCode(c[3]),'4=→');
+  }
+  strip.roads.splice(2,1);solve(strip);
+  assert(!strip.tiles[9].rim.edges[1].lateral&&!strip.tiles[10].rim.edges[3].lateral);
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

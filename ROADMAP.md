@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.49
+## Què es pot combinar a la beta 0.50
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,6 +28,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Carreteres arran de costa · 0.50
+
+- El generador v46 busca trams consecutius de plana amb dos accessos oposats i la mateixa orientació del mar. Aproxima la via a la riba sense modificar l’aigua. Conserva els passos existents als extrems, a les cruïlles i als ponts.
+- Entre dues planes aptes, el pas lateral ocupa un quart o tres quarts de la vora. Les marques complementàries **4=←** i **4=→** permeten girar i combinar peces. Desactivar l’opció recupera el traçat anterior. El JSON conserva la tria.
+- Control digital de Sorpresa 8 × 24, llavor 43 i peces de 70 mm. Les 352 unions encaixen en tots dos sentits a cada escala. A escala regional la distància lateral mitjana de la via al mar baixa de 52,5 a 41,0 mm a B15–B16 i de 71,4 a 60,2 mm a D11–D12. S’han mesurat 112 seccions per peça. Queda pendent la prova física.
 
 ## Pas costaner i camins entre veïnats · 0.49
 

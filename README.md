@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.49
+# Terra a peces · Beta 0.50
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -67,6 +67,7 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 | 8A | 9A | Coll alpí entre muntanya i alta muntanya |
 | 4= | 4= | Carretera de plana |
 | 4=P | 4=P | Accés a un pont marítim en una vora de plana |
+| 4=← | 4=→ | Carretera costanera amb pas lateral a un quart de la vora |
 | 4↓ | 4↑ | Sortida i entrada d’un riu de plana |
 | 4↓1 | 4↑1 | Riu de plana prop del mar |
 | 7↓7 | 7↑7 | Riu de muntanya a una cota més alta |
@@ -199,6 +200,10 @@ Amb les quatre densitats normals, aquesta llavor dona quatre rius, tres afluents
 Els traçats es poden editar amb les mateixes eines que els manuals. En obrir un JSON es respecten les edicions, fins i tot si s’han esborrat totes les vies o conques. Redimensionar conserva les xarxes existents i deixa el terreny afegit per editar a mà.
 
 ## Connecta poblacions
+
+Als taulers modulars nous, **Mida, escala i capes → Carreteres arran de costa** està activat per defecte. Si una carretera travessa diverses peces de plana amb mar al mateix costat, pot acostar-se a la riba sense tornar al centre a cada junta. Les entrades i sortides del conjunt es conserven. Per recuperar els passos centrats, desactiva l’opció. Els taulers desats amb versions anteriors conserven el traçat original.
+
+Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. Segueix la carretera de B14 fins al poble de B17. Si ja tens la impressió de la 0.49, pots conservar B14 i B17 i canviar B15 i B16 juntes. L’altra parella és D11 i D12. Gira les peces fins que coincideixin **4=←** i **4=→**. Una carretera centrada **4=** no encaixa amb un pas lateral.
 
 Per fer un **pont marítim**, activa **Peces modulars** i **Ponts** en un tauler nou. Amb **Vies**, toca les dues ribes o arrossega en línia recta d’una a l’altra. Cal que hi hagi una sola peça de mar al mig. Les tres peces han d’estar lliures de rius i regions especials. Amb **Esborra trams** fes el mateix gest per retirar el pont sencer. Si desactives els ponts, el traçat queda desat i reapareix quan els tornes a activar.
 

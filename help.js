@@ -61,7 +61,8 @@ function diagram({data,active,tiles,id},d){
   $('seamProfile').setAttribute('points','0,88 '+points.join(' ')+' 260,88');
   $('seamLeft').textContent=mm(a[1]/10000);
   $('seamRight').textContent=mm(a.at(-2)/10000);
-  $('edgeHint').textContent=edge.marine?'La P marca l’accés d’un pont marítim. Busca una altra vora amb P i el número complementari.':
+  $('edgeHint').textContent=edge.lateral?'La fletxa indica a quin costat passa la carretera. Uneix 4=← amb 4=→.':
+    edge.marine?'La P marca l’accés d’un pont marítim. Busca una altra vora amb P i el número complementari.':
     edge.pass?'Les dues crestes es troben al coll de '+mm(passHeight)+'.':
     edge.flow?'La fletxa de sortida ↓ ha de trobar una entrada ↑ a la mateixa cota.':
     code.includes('=')?'La carretera ha de continuar pel mateix punt de la vora.':

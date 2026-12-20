@@ -70,6 +70,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
   if(version>=24)board.tunnels=true;
+  if(version>=46)board.followCoast=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=44){
     for(const k of ['paths','farms']){
@@ -199,6 +200,10 @@ export function restoreLandscape(raw,context=false){
      !Array.isArray(land)||land.length!==nx*ny||!land.every(n=>[0,1,2,3].includes(n))||
      !Array.isArray(tiles)||tiles.length!==nx*ny)throw Error('Tauler invàlid');
   if(raw.version>=7)Object.assign(b,{scale:raw.scale,roads:raw.roads,towns:raw.towns});
+  if(raw.version>=46){
+    if(typeof raw.followCoast!=='boolean')throw Error('Opció de carretera costanera invàlida');
+    b.followCoast=raw.followCoast;
+  }
   if(raw.version>=9){
     if(typeof raw.bridges!=='boolean')throw Error('Opció de ponts invàlida');
     b.bridges=raw.bridges;
