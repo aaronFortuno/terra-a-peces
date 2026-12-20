@@ -31,6 +31,8 @@ Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers
 
 ## Camps i codis generatius · 0.51
 
+- Safates S1. Els separadors d’1, 1,5 i 2 mm mantenen el buit i la geometria de les papallones. Les 144 combinacions de dimensions, jocs i gruixos passen els controls digitals. Cal confirmar la continuïtat de la vora fina al laminador i la resistència després d’imprimir.
+
 - Sorpresa 8 × 24, llavor 43, peces de 70 mm i quatre filaments. Es generen 45 parcel·les locals en sis peces i 113 de regionals en 21 peces. Les 352 unions de cada escala encaixen en tots dos sentits. Queda pendent la prova física dels solcs i dels gravats.
 - El diccionari de la v47 es defineix a `piece-code.js`. Cal conservar l’ordre de l’alfabet, les sèries, els intervals, les opcions i el generador d’aquesta revisió. El control de referència és **FV2F7**. Els 576 STL de la prova a tres escales s’han reproduït a partir del codi sense inventari.
 - Les edicions lliures poden superar l’espai del gravat. El codi portàtil TP1 inclou el context comprimit. La referència local de sis signes diferencia posicions d’un mateix tauler. Si coincideix en més d’un lot, el taller ofereix les alternatives.

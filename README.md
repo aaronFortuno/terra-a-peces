@@ -309,7 +309,15 @@ A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a t
 
 Si el tauler té peces de 50 mm, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.
 
-El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm i el pas entre centres és de 52,4 mm. Les divisions interiors tenen 2 mm de gruix i les vores exteriors, 1 mm. Dues vores en contacte sumen 2 mm. Entre dues tessel·les centrades queden 2,4 mm comptant el joc. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34 mm permet empènyer la peça des de sota. **Combina safates amb el mateix joc**, perquè canviant-lo també canvia el pas de les ranures.
+El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm. Tria el **Gruix del separador** a part del joc. Dues vores exteriors juntes sumen el gruix triat. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34 mm permet empènyer la peça des de sota. **Combina safates amb el mateix separador i joc** perquè coincideixin els centres de les ranures. Amb vores de 0,5 mm comprova al laminador que la paret quedi contínua.
+
+| Separador | Vora exterior | Entre peces centrades amb joc de 0,2 mm | Safata 2 × 2 |
+| --- | --- | --- | --- |
+| 1 mm | 0,5 mm | 1,4 mm | 102,8 × 102,8 mm |
+| 1,5 mm | 0,75 mm | 1,9 mm | 103,8 × 103,8 mm |
+| 2 mm (inicial) | 1 mm | 2,4 mm | 104,8 × 104,8 mm |
+
+Mides amb el separador inicial de 2 mm
 
 | Cel·les | Mida exterior amb 0,2 mm de joc per banda |
 | --- | --- |

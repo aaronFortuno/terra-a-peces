@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {tray,butterfly,flexKey,flexPlate,gaps,mm,testPlate,trayKit,traySize,floor,depth} from './tray.js';
+import {tray,butterfly,flexKey,flexPlate,gaps,dividers,mm,testPlate,trayKit,traySize,floor,depth} from './tray.js';
 import {binarySTL} from './mesh.js';
 import {sideOf} from './sizes.js';
 
@@ -14,20 +14,25 @@ export function bindTrays(save,current){
   }
   for(const j of gaps)gap.add(new Option(mm(j)+' mm',j));
   gap.value='0.2';
-  const values=()=>[+columns.value,+rows.value,+gap.value];
+  const separation=$('trayDivider');
+  for(const d of dividers)separation.add(new Option(mm(d)+' mm · vores de '+mm(d/2)+' mm',d));
+  separation.value='2';
+  const values=()=>[+columns.value,+rows.value,+gap.value,+separation.value];
   const flexible=()=>$('trayKey').value==='flex';
   let view,preview;
   function update(){
     const size=traySize(...values());
-    const {cols,rows,width,height,pitch,gap}=size;
+    const {cols,rows,width,height,pitch,gap,divider,wall}=size;
     const {board,index,objects}=current(),side=sideOf(board);
     const fits=side===50&&cols<=board.nx&&rows<=board.ny;
     $('trayFill').hidden=!fits||view!=='trayAbove';
     const fill=fits&&view==='trayAbove'&&$('trayTiles').checked;
     for(const id of views)$(id).setAttribute('aria-pressed',String(id===view));
     $('traySize').innerHTML='Mida exterior d’una safata<strong>'+mm(width)+' × '+mm(height)+' × 7 mm</strong>'+
-      cols*rows+(cols*rows===1?' cel·la':' cel·les')+' de '+mm(50+2*gap)+' mm · Pas de '+mm(pitch)+' mm';
+      cols*rows+(cols*rows===1?' cel·la':' cel·les')+' de '+mm(50+2*gap)+' mm · Pas de '+mm(pitch)+' mm<br>'+
+      mm(divider+2*gap)+' mm entre peces centrades, amb el joc inclòs.';
     const warnings=[];
+    if(divider===1)warnings.push('Revisa al laminador que la vora de 0,5 mm sigui contínua.');
     if(side!==50)warnings.push('El tauler actual té peces de '+side+' mm. Aquesta safata només admet peces de 50 mm.');
     if(Math.max(width,height)>200)warnings.push('Supera els 200 mm. Comprova l’espai útil de la placa.');
     $('trayNotice').hidden=!warnings.length;
@@ -40,16 +45,16 @@ export function bindTrays(save,current){
     const caption=flex?'A (taronja) a l’esquerra, 0,06 mm de ressalt. B (verd) a la dreta, 0,12 mm. Conserva la disposició de l’STL.':
       'Amb les papallones al davant, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.';
     $('trayCaption').textContent=view==='trayTest'?caption:
-      view==='trayAbove'?'Separadors de 2 mm i vores d’1 mm. Empeny les peces pel forat de sota per treure-les.':
-      view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb el mateix joc de tessel·la.':
-      'Dues safates vistes per sota, amb '+(n===1?'una papallona':n+' papallones')+' en taronja. Les vores juntes sumen 2 mm.';
+      view==='trayAbove'?'Separadors de '+mm(divider)+' mm i vores de '+mm(wall)+' mm. Empeny les peces pel forat de sota per treure-les.':
+      view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb el mateix joc i separador.':
+      'Dues safates vistes per sota, amb '+(n===1?'una papallona':n+' papallones')+' en taronja. Les vores juntes sumen '+mm(divider)+' mm.';
     const pieces=[];
     if(fill){
       const x=Math.min(index%board.nx,board.nx-cols),y=Math.min(Math.floor(index/board.nx),board.ny-rows);
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)pieces.push(objects[(y+r)*board.nx+x+c]);
       const address=(u,v)=>String.fromCharCode(65+u)+(v+1);
       const range=address(x,y)+(pieces.length===1?'':'–'+address(x+cols-1,y+rows-1));
-      $('trayCaption').textContent=range+' · Peces centrades amb '+mm(2+2*gap)+' mm entre elles. El ZIP de la safata no inclou les tessel·les.';
+      $('trayCaption').textContent=range+' · Peces centrades amb '+mm(divider+2*gap)+' mm entre elles. El ZIP de la safata no inclou les tessel·les.';
     }
     if(preview)preview.show(size,view,pieces,flex);
     else $('trayCaption').textContent='No s’ha pogut obrir el visor 3D. Pots descarregar els STL igualment.';
@@ -61,14 +66,15 @@ export function bindTrays(save,current){
     update();
   };
   for(const id of views)$(id).onclick=()=>{view=id;update()};
-  for(const field of [columns,rows,gap,$('trayTiles')])field.onchange=update;
+  for(const field of [columns,rows,gap,separation,$('trayTiles')])field.onchange=update;
   $('trayKey').onchange=()=>{view='trayTest';update()};
   $('traySample').onclick=()=>flexible()?save(binarySTL(flexPlate()),'prova-flex-A-B.stl'):
-    save(binarySTL(testPlate(+gap.value)),'prova-encaix.stl');
+    save(binarySTL(testPlate(+gap.value,+separation.value)),'prova-encaix-'+separation.value+'mm.stl');
   $('closeTray').onclick=()=>dialog.close();
   dialog.onclose=()=>{preview?.dispose();preview=null};
   $('trayDownload').onclick=()=>{
-    const {bytes,name}=trayKit(...values(),flexible());
+    const [cols,rows,gap,divider]=values();
+    const {bytes,name}=trayKit(cols,rows,gap,flexible(),divider);
     save(bytes,name);
   };
 }
@@ -122,17 +128,17 @@ function trayPreview(host){
   }
   const observer=new ResizeObserver(fit);observer.observe(host);
   return {
-    show({cols,rows,gap,pitch,width:w,height:h},view,pieces,flex){
+    show({cols,rows,gap,divider,pitch,width:w,height:h},view,pieces,flex){
       clear();
       group.position.z=view==='trayTest'&&flex?3.5-1.2:0;
       if(view==='trayTest'){
         group.rotation.x=0;
-        const plate=flex?flexPlate():testPlate(gap);
+        const plate=flex?flexPlate():testPlate(gap,divider);
         if(flex){
           add(plate.subarray(0,plate.length/2),0xff9a32,-14,-14);
           add(plate.subarray(plate.length/2),0x449a83,-14,-14);
         }else{
-          const end=2*tray(1,1,gap).length;
+          const end=2*tray(1,1,gap,divider).length;
           add(plate.subarray(0,end),0x65a18a,-pitch-2.5,-(pitch+17)/2);
           add(plate.subarray(end),0xff9a32,-pitch-2.5,-(pitch+17)/2);
         }
@@ -140,7 +146,7 @@ function trayPreview(host){
         fit();return;
       }
       const under=view!=='trayAbove',join=view==='trayJoin',across=w<=h;
-      const points=tray(cols,rows,gap);
+      const points=tray(cols,rows,gap,divider);
       group.rotation.x=under?Math.PI:0;
       if(join){
         add(points,0x68a48a,across?-w:-w/2,across?-h/2:-h);

@@ -1,5 +1,9 @@
 # Historial de versions de Terra a peces
 
+## 0.51.1-beta.1 · Separadors de safata
+
+- Tria separadors d’1, 1,5 o 2 mm. Cada vora exterior fa la meitat del gruix triat. El visor i el ZIP mostren la distància entre peces amb el joc inclòs.
+
 ## 0.51.0-beta.1 · Camps de conreu i codis de peça
 
 - Parcel·les amb solcs a les planes locals i regionals quan hi cap el filament de sorra. Pots desactivar-les a Detalls automàtics.

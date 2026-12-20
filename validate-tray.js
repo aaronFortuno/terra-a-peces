@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {unzipSync} from 'fflate';
-import {tray,traySize,butterfly,trayKit,testPlate,gaps,fits,floor,lip,depth,wall,divider,radius} from './tray.js';
+import {tray,traySize,butterfly,trayKit,testPlate,gaps,fits,floor,lip,depth,dividers,radius} from './tray.js';
 import {binarySTL} from './mesh.js';
 import {flexKey,flexPlate,preloads} from './tray.js';
 
@@ -27,9 +27,9 @@ function check(bytes){
   return {vertices,volume};
 }
 
-for(const gap of gaps)for(let cols=1;cols<=4;cols++)for(let rows=1;rows<=4;rows++){
-  const {width:w,height:h,pitch}=traySize(cols,rows,gap);
-  const {vertices,volume}=check(binarySTL(tray(cols,rows,gap)));
+for(const divider of dividers)for(const gap of gaps)for(let cols=1;cols<=4;cols++)for(let rows=1;rows<=4;rows++){
+  const {width:w,height:h,pitch,wall}=traySize(cols,rows,gap,divider);
+  const {vertices,volume}=check(binarySTL(tray(cols,rows,gap,divider)));
   const approx=(a,b)=>Math.abs(a-b)<.00002;
   for(const [k,max] of [w,h,7].entries()){
     assert.equal(Math.min(...vertices.map(v=>v[k])),0);
@@ -39,6 +39,9 @@ for(const gap of gaps)for(let cols=1;cols<=4;cols++)for(let rows=1;rows<=4;rows+
   const expected=w*h*(floor+lip)-cols*rows*(hole*floor+(50+2*gap)**2*lip)-2*(cols+rows)*6*(6+3.3)*depth;
   assert(Math.abs(volume-expected)<.04);
   assert(approx(pitch-2*gap-50,divider)&&divider===2*wall);
+  for(const [axis,len] of [[0,cols],[1,rows]])for(let i=0;i<len;i++)
+    for(const edge of [i*pitch+wall,(i+1)*pitch-wall])
+      assert(vertices.some(v=>approx(v[axis],edge)&&approx(v[2],floor+lip)));
   for(const [axis,len,across] of [[0,cols,h],[1,rows,w]])for(const side of [0,across]){
     for(let i=0;i<len;i++){
       const center=(i+.5)*pitch;
@@ -61,9 +64,17 @@ for(const j of fits){
   }
 }
 assert.throws(()=>tray(5,1));assert.throws(()=>tray(2,2,-.1));assert.throws(()=>butterfly(0));
-for(const gap of gaps){
-  const {pitch}=traySize(1,1,gap);
-  const {vertices}=check(binarySTL(testPlate(gap)));
+assert.throws(()=>tray(2,2,.2,0));
+for(const divider of dividers)for(const gap of gaps){
+  const {pitch}=traySize(1,1,gap,divider);
+  const {vertices}=check(binarySTL(testPlate(gap,divider)));
+  for(const flexible of [true,false]){
+    const files=unzipSync(trayKit(2,2,gap,flexible,divider).bytes);
+    const file=Object.keys(files).find(k=>k.startsWith('safata-'));
+    assert.deepEqual(files[file],binarySTL(tray(2,2,gap,divider)));
+    if(flexible)assert.deepEqual(files['prova-safata-1x1.stl'],binarySTL(tray(1,1,gap,divider)));
+    else assert.deepEqual(files['prova-encaix.stl'],binarySTL(testPlate(gap,divider)));
+  }
   const pieces=Array.from({length:5},()=>[]);
   for(const [x,y,z] of vertices){
     const i=y>=17?Number(x>pitch+2.5):3+Math.round((x-pitch-2.5)/20);
@@ -120,4 +131,4 @@ for(const [x,y,z] of plate.vertices){
   parts[col*2+row].push(x-16*col,y-16*row,z);
 }
 for(const [i,part] of parts.entries())checkFlex(binarySTL(Float32Array.from(part)),preloads[Math.floor(i/2)]);
-console.log('Safates S1 · 48 formats, 3 papallones rígides, 2 de flexibles i placa A/B correctes');
+console.log('Safates S1 · 144 formats, 3 papallones rígides, 2 de flexibles i placa A/B correctes');
