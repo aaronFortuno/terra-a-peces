@@ -31,7 +31,7 @@ import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
 import {resizeLandscape,growLandscape,reuseIndices} from './resize.js';
-import {boardActions} from './board-actions.js';
+import {boardActions,growthEdges} from './board-actions.js';
 const $=id=>document.getElementById(id);
 const originalLegend=$('legend').innerHTML;
 const symbols=[null,new T.Color('#fff1cc'),new T.Color('#c3643f')];
@@ -210,7 +210,7 @@ function fit(reset=false){
     const look=new T.Vector3(.26,-1,1.05).normalize(),right=new T.Vector3().crossVectors(camera.up,look).normalize();
     const up=new T.Vector3().crossVectors(look,right),tan=Math.tan(camera.fov*Math.PI/360);
     let distance=0;
-    for(const a of [-x/2,x/2+extraX])for(const b of [-y/2-extraY,y/2])for(const z of [-8,solo?28:20]){
+    for(const a of [-x/2-extraX,x/2+extraX])for(const b of [-y/2-extraY,y/2+extraY])for(const z of [-8,solo?28:20]){
       const corner=new T.Vector3(a,b,z);
       distance=Math.max(distance,corner.dot(look)+1.08*Math.max(Math.abs(corner.dot(right))/aspect,Math.abs(corner.dot(up)))/tan);
     }
@@ -931,17 +931,17 @@ function remapMeshes(previous){
   });
   return changed;
 }
-function enlarge(nx,ny){
-  const next=growLandscape(data,nx,ny);
+function enlarge(nx,ny,west=0,north=0){
+  const next=growLandscape(data,nx,ny,west,north);
   actions.dismiss();
-  const index=Math.floor(active/data.nx)*nx+active%data.nx;
+  const index=(Math.floor(active/data.nx)+north)*nx+active%data.nx+west;
   if(solo)preview(false);
   $('message').textContent='';
   applyBasin(next,index);
 }
-for(const [button,dx,dy] of [[$('addRow'),0,1],[$('addColumn'),1,0]]){
-  button.onclick=()=>{
-    try{enlarge(data.nx+dx,data.ny+dy)}
+for(const {button,dx,dy} of growthEdges){
+  $(button).onclick=()=>{
+    try{enlarge(data.nx+Math.abs(dx),data.ny+Math.abs(dy),Math.max(0,-dx),Math.max(0,-dy))}
     catch(e){$('message').textContent=e.message;draw()}
   };
 }
@@ -1056,10 +1056,10 @@ function syncTools(){
     $('boardSize').hidden=data.version<17;
     $('boardSummary').textContent=data.nx+' × '+data.ny+' peces';
     $('growBoard').hidden=data.version<23;
-    for(const [key,dx,dy,hint] of [['addRow',0,1,'Afegeix una fila a baix'],['addColumn',1,0,'Afegeix una columna a la dreta']]){
-      const error=sizeError(data.nx+dx,data.ny+dy);
-      $(key).disabled=!!error;
-      $(key).title=error||hint;
+    for(const {button,id,dx,dy} of growthEdges){
+      const error=sizeError(data.nx+Math.abs(dx),data.ny+Math.abs(dy));
+      $(button).disabled=!!error;
+      $(button).title=error||$(id).title;
     }
     $('sideLength').value=sideOf(data);
     $('extent').textContent='1:'+(km*20000).toLocaleString('ca')+' · '+fmt(span*data.nx)+' × '+fmt(span*data.ny)+' km · Altures i símbols exagerats';

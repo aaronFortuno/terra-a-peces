@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.40
+# Terra a peces · Beta 0.41
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -101,9 +101,9 @@ Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la
 
 El taller s’obre a **Illa**. També pots explorar **Conca**, **Llac alpí** i **Terrasses**, obrir un JSON o prémer **Nou tauler**. Els taulers que crees o obres queden a **El meu tauler**. Desa’l abans de substituir-lo.
 
-Acosta el punter al costat est o sud del tauler. Passa per sobre del **+** per veure la franja grisa en perspectiva i fes clic per afegir-la. Amb el dit, toca primer una peça de la vora per mostrar el botó. També pots obrir **Mida, escala i capes → Amplia el tauler** i triar **+ Fila** o **+ Columna** amb el teclat.
+Acosta el punter a qualsevol dels quatre costats del tauler. Passa per sobre del **+** per veure la franja grisa en perspectiva i fes clic per afegir-la. Amb el dit, toca primer una peça de la vora. A les cantonades podràs triar entre dos costats. Amb el teclat, obre **Mida, escala i capes → Amplia el tauler** i tria **Nord**, **Sud**, **Oest** o **Est**.
 
-La franja nova continua el relleu de la vora amb variants pròpies. Les peces mantenen les coordenades i només es refan les malles afectades. Si un riu sortia per aquella vora, en els taulers nous el prolonguem a la cota de sortida. Pots desfer l’ampliació i també afegir més d’una fila o columna alhora amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
+La franja nova continua el relleu de la vora amb variants pròpies. Si un riu sortia per aquella vora, es prolonga a la mateixa cota. Afegir una fila al nord i una columna a l’oest mou A1 a B2 i en conserva la geometria. El JSON d’un tauler ampliat desa l’origen i requereix la beta 0.41 o posterior. Pots desfer l’ampliació o afegir diverses files al sud i columnes a l’est amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
 
 **Canvia la mida** també permet reduir el tauler. Si el retall talla una via, una conca o un nucli, cal ajustar-los primer. Els desguassos s’han de mantenir a la vora.
 

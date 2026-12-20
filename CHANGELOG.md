@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.41.0-beta.1 · Creix pels quatre costats
+
+- Acosta’t a qualsevol vora i passa per sobre del + per veure on anirà la nova fila o columna. Amb el dit, toca una peça de la vora.
+- Les peces conserven la forma encara que canviï la numeració. Els rius que sortien per aquella vora continuen fins al límit nou.
+- També pots triar el costat a «Amplia el tauler», desfer el canvi i desar el resultat per continuar un altre dia.
+
 ## 0.40.0-beta.1 · Edició directa
 
 - Toca una peça al visor per provar variants amb les fletxes. Prem el codi per editar-ne la forma o afegir-hi una població.

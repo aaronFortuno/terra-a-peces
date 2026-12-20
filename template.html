@@ -73,7 +73,7 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 @media(max-width:360px){#basinTools #paintOptions svg{display:none}}
 #basinTools #paintOptions button{font-size:12px;min-height:34px;padding:2px 3px;gap:4px;overflow-wrap:anywhere}
 #basinTools #paintOptions svg{width:19px;height:16px}
-#growBoard{display:flex;gap:8px;margin-top:8px}
+#growBoard{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
 #growBoard button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:4px 8px;font-size:13px}
 #growBoard svg{stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round}
 #touchGrid.drawing{touch-action:none;user-select:none}
@@ -592,6 +592,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   <svg id="boardOverlay" aria-hidden="true"><g id="growStrip"></g><polygon id="tileOutline"/></svg>
   <button id="growEast" class="growAction" hidden title="Afegeix una columna a l’est" aria-label="Afegeix una columna a l’est">+</button>
   <button id="growSouth" class="growAction" hidden title="Afegeix una fila al sud" aria-label="Afegeix una fila al sud">+</button>
+  <button id="growWest" class="growAction" hidden title="Afegeix una columna a l’oest" aria-label="Afegeix una columna a l’oest">+</button>
+  <button id="growNorth" class="growAction" hidden title="Afegeix una fila al nord" aria-label="Afegeix una fila al nord">+</button>
   <div id="tileActions" hidden role="group" aria-label="Variants de la peça">
     <button id="quickPrev" aria-label="Variant anterior" title="Variant anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
     <button id="quickIndex" title="Edita la peça" aria-live="polite"></button>
@@ -678,8 +680,10 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 <div id="scalePanel" hidden>
   <div id="boardSize"><div class="row between"><strong id="boardSummary"></strong><button id="resizeBoard">Canvia la mida</button></div>
   <details class="more" id="growOptions"><summary>Amplia el tauler</summary><div id="growBoard" hidden>
-    <button id="addRow"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="16" height="8" rx="1"/><path d="M10 2v8M2 14h16v4H2Z"/></svg>+ Fila</button>
-    <button id="addColumn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="8" height="16" rx="1"/><path d="M2 10h8M14 2h4v16h-4Z"/></svg>+ Columna</button>
+    <button id="addNorth" aria-label="Afegeix una fila al nord">↑ Nord</button>
+    <button id="addRow" aria-label="Afegeix una fila al sud">↓ Sud</button>
+    <button id="addWest" aria-label="Afegeix una columna a l’oest">← Oest</button>
+    <button id="addColumn" aria-label="Afegeix una columna a l’est">→ Est</button>
   </div>
   </details><button class="quiet" id="undoGrowth" hidden>Desfés l’ampliació</button>
   <div class="row between" id="tileControl"><label for="sideLength">Costat de la tessel·la</label><select id="sideLength"><option value="50">5 cm</option><option value="60">6 cm</option><option value="70">7 cm</option></select></div></div>

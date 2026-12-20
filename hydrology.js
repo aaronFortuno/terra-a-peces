@@ -84,11 +84,15 @@ function topology(board){
     const n=nodes.get(+key);
     if(!n||String(n.i)!==key||n.next||!exitSides(board,n.i).includes(exit?.side)||
       !['valley','low'].includes(exit.mode))throw Error('Sortida fora del mapa invàlida');
-    if(board.version>=34&&exit.tail!==undefined){
+    if((board.version>=34||board.frame)&&exit.tail!==undefined){
       const path=routes.find(p=>p.at(-1)===n.i);
       if(!Number.isInteger(exit.tail)||exit.tail<1||exit.tail>path.length-2)
         throw Error('Prolongació de riu invàlida');
       for(const i of path.slice(-exit.tail))nodes.get(i).extension=true;
+      if(board.frame&&exit.added!==undefined){
+        if(!Number.isInteger(exit.added)||exit.added<1||exit.added>exit.tail)throw Error('Extensió invàlida.');
+        for(const i of path.slice(-exit.added))nodes.get(i).added=true;
+      }
     }
     n.exit=exit;
   }
@@ -111,10 +115,13 @@ function width(n){
   const flow=.011*length+.019*descent*length+.011*Math.log2(n.count);
   return Math.min(.069,.0126+scales[n.scale].river*flow);
 }
-function port(n,nx){
+function port(n,nx,frame){
   const i=n.i,j=n.next.i;
   // Desplaçament lateral d'un nombre enter de mostres de la malla.
-  const shift=((i*17+j*31)%17-8)/80;
+  // El desplaçament depenia de l'índex lineal antic. El primer tram
+  // afegit reprèn la sortida centrada que ja tenia la peça exterior.
+  const key=frame?(Math.floor(j/nx)+frame.y)*frame.stride+j%nx+frame.x:j;
+  const shift=n.next.added?0:(((key*31%17+17)%17)-8)/80;
   return [(cx(i,nx)+cx(j,nx))/2+(Math.abs(i-j)===nx?shift:0),
           (cy(i,nx)+cy(j,nx))/2+(Math.abs(i-j)===1?shift:0),n.bottom,width(n)];
 }
@@ -128,6 +135,7 @@ export function solve(board){
   const nodes=topology(board),{nx,land}=board;
   for(const [i,t] of board.tiles.entries()){
     const n=nodes.get(i);
+    if(board.frame)t.frame=board.frame;
     if(board.version>=23)t.side=board.side;
     if(board.version>=17)t.summit=board.summits?.[i]??null;
     if(board.version>=6)t.forest=board.forest;
@@ -188,6 +196,7 @@ export function solve(board){
   }
   const level=n=>{
     const {exit,floor,high}=n.root;
+    if(n.added&&n.rank===0)return floor;
     if(board.autoNetwork)return Math.round((floor+n.rank)*100)/100;
     return Math.round((floor+n.rank*Math.min(exit?1:3,(21.5-floor)/high))*100)/100;
   };
@@ -207,7 +216,7 @@ export function solve(board){
       n.port=[cx(n.i,nx)+dx/2,cy(n.i,nx)+dy/2,n.bottom,standard?halfWidth(n.bottom):width(n)];
     }
     if(n.next){
-      n.port=port(n,nx);
+      n.port=port(n,nx,board.frame);
       if(board.modular){
         n.port[0]=(cx(n.i,nx)+cx(n.next.i,nx))/2;
         n.port[1]=(cy(n.i,nx)+cy(n.next.i,nx))/2;
@@ -219,6 +228,8 @@ export function solve(board){
   const anchors=[];
   for(const n of nodes.values()){
     const t=board.tiles[n.i],h=t.hydro;
+    // Una unió que abans sortia del mapa conserva la tangent de sortida.
+    if(n.next?.added&&n.inputs.length>1)h.formerExit=true;
     const x=cx(n.i,nx),y=cy(n.i,nx);
     const mid=n.inputs.length?Math.round((n.top+n.bottom)*50)/100:n.top;
     const neck=board.version>=18&&(pondSizes[t.kind]||t.kind==='tarn');
@@ -236,7 +247,9 @@ export function solve(board){
     }
     if(starts.length===1&&!h.pool)h.segments=[[starts[0],end]];
     else h.segments=[...starts.map(a=>[a,center]),[center,end]];
-    if(n.next||n.exit)anchors.push([x,y,mid]);
+    // Els trams afegits continuen la llera sense remodelar el vessant que
+    // ja existia a l'altre costat. Mantenim els ancoratges dels JSON antics.
+    if((n.next||n.exit)&&!n.added)anchors.push([x,y,mid]);
   }
   if(board.version>=19)joinLakes(board);
   // El terreny acompanya la llera fins i tot quan el curs torna cap a l'oest.

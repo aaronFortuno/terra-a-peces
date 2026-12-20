@@ -196,7 +196,7 @@ export function reaches(t,profile=t.revision>=9?landscapesByScale[t.scale]:null)
           const sign=hash(phase,i)<0?-1:1;
           const offset=(s,d)=>[a[0]+s*dx-dy*d/length,a[1]+s*dy+dx*d/length];
           via=[offset(.29,sign*amount),offset(.55,-sign*amount*.8),offset(.8,-sign*amount*.25)];
-          if(t.kind==='confluencia'&&i<courses(t).length-1){
+          if(t.kind==='confluencia'&&!t.hydro.formerExit&&i<courses(t).length-1){
             // La tangent de l'afluent ja apunta aigües avall abans de la unió.
             const [start,end]=courses(t).at(-1);
             const ux=end[0]-start[0],uy=end[1]-start[1];

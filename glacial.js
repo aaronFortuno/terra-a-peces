@@ -17,7 +17,8 @@ export function validForm(version,level,form){
 }
 const phase=t=>t.variant*2.39+17*t.c+3*t.r+t.seed%37;
 export function lakeSize(t){
-  const p=phase(t),r=radii[t.scale][t.summit==='tarn'?'tarn':t.kind]*(1+.12*Math.sin(p));
+  const p=phase(t.frame?{...t,c:t.c+t.frame.x,r:t.r+t.frame.y}:t);
+  const r=radii[t.scale][t.summit==='tarn'?'tarn':t.kind]*(1+.12*Math.sin(p));
   return [r,Math.max(.022,r*(.5+.11*Math.cos(3*p)))];
 }
 const mix=(a,b,k)=>a+(b-a)*k;

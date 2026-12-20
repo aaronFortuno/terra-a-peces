@@ -1,13 +1,20 @@
+export const growthEdges=[
+  {id:'growEast',button:'addColumn',dx:1,dy:0},
+  {id:'growSouth',button:'addRow',dx:0,dy:1},
+  {id:'growWest',button:'addWest',dx:-1,dy:0},
+  {id:'growNorth',button:'addNorth',dx:0,dy:-1}
+];
+
 // Capa d'edició en píxels. Només es projecten les cantonades a la pantalla.
 // Les previsualitzacions no formen part de les malles ni de l'exportació.
 export function boardActions(stage,project,rim,edit){
   const $=id=>document.getElementById(id);
   const strip=$('growStrip'),bar=$('tileActions'),outline=$('tileOutline');
-  const edges=[$('growEast'),$('growSouth')];
+  const edges=growthEdges.map(({id})=>$(id));
   const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
   const position=(node,x,y)=>node.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
   let selected=false,near=null,preview=null,model;
-  const buttons=[$('addColumn'),$('addRow')];
+  const buttons=growthEdges.map(({button})=>$(button));
   function showStrip(i){
     if(preview===i)return;
     preview=i;
@@ -15,8 +22,9 @@ export function boardActions(stage,project,rim,edit){
     if(i===null||!model||!model.canGrow||buttons[i].disabled)return;
     const {nx,ny,cell}=model;
     const nodes=[];
-    for(let n=0;n<(i?nx:ny);n++){
-      const points=cell(i?n:nx,i?ny:n,4);
+    const {dx,dy}=growthEdges[i];
+    for(let n=0;n<(dy?nx:ny);n++){
+      const points=cell(dx<0?-1:dx>0?nx:n,dy<0?-1:dy>0?ny:n,4);
       if(points.some(p=>!p))continue;
       const polygon=document.createElementNS(strip.namespaceURI,'polygon');
       polygon.setAttribute('points',points.join(' '));
@@ -52,12 +60,14 @@ export function boardActions(stage,project,rim,edit){
     const visible=p=>p&&p[0]>=0&&p[0]<=w&&p[1]>=0&&p[1]<=h;
     const sides=edges.map((_,i)=>{
       if(!canGrow||buttons[i].disabled)return null;
-      const a=coord(i?0:nx,i?ny:0,4),b=coord(nx,ny,4);
-      const m=coord(i?nx/2:nx,i?ny:ny/2,4),outside=coord(i?nx/2:nx+1,i?ny+1:ny/2,4);
+      const {dx,dy}=growthEdges[i],x=(1+dx)*nx/2,y=(1+dy)*ny/2;
+      const a=coord(dx?x:0,dy?y:0,4),b=coord(dx?x:nx,dy?y:ny,4);
+      const m=coord(x,y,4),outside=coord(x+dx,y+dy,4);
       if(!a||!b||!visible(m)||!outside)return null;
-      const dx=outside[0]-m[0],dy=outside[1]-m[1],l=Math.hypot(dx,dy)||1;
-      const center=[clamp(m[0]+dx*23/l,20,w-20),clamp(m[1]+dy*23/l,20,h-20)];
-      return {a,b,center,touch:selected&&(i?r===ny-1:c===nx-1)};
+      const vx=outside[0]-m[0],vy=outside[1]-m[1],l=Math.hypot(vx,vy)||1;
+      const center=[clamp(m[0]+vx*23/l,20,w-20),clamp(m[1]+vy*23/l,20,h-20)];
+      const touch=selected&&(dx?c===(dx<0?0:nx-1):r===(dy<0?0:ny-1));
+      return {a,b,center,touch};
     });
     model={nx,ny,cell,canGrow,edges:sides};
     display(near);

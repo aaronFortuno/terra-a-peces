@@ -1,4 +1,5 @@
 import {surprise,surpriseRegions} from './surprise.js';
+import {worldTile,readFrame} from './coordinates.js';
 import {mouthSurface} from './mouth.js';
 import {coastalDetail,shoreNames} from './coast.js';
 import {populate,normalDensity,readDensity} from './networks.js';
@@ -171,6 +172,7 @@ export function landformsExample(){
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
   const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false,normalDensity,false);
+  if(raw.frame)b.frame=readFrame(raw.frame);
   if(raw.version>=26&&style==='mixed'){
     if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');
     if(raw.autoNetwork)b.autoNetwork=true;
@@ -219,6 +221,7 @@ export function restoreLandscape(raw){
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
     t.variant=variant;t.kind=kind;
+    if(b.frame&&tiles[i].singleBeach===true)t.singleBeach=true;
     if(raw.version>=28&&tiles[i].shore!==undefined){
       const {shore}=tiles[i];
       if(typeof shore!=='string'||!Object.hasOwn(shoreNames,shore))throw Error('Forma de costa invàlida');
@@ -347,6 +350,7 @@ function alpine(t,u,v,z){
 // Interpolació comuna a banda i banda de cada unió. El soroll és global i
 // s'atenua prop dels centres per conservar les decisions de l'editor.
 export function landscapeSampler(t){
+  t=worldTile(t);
   const {near,anchors,segments,fan}=t.hydro;
   const detailFactor=t.scale?scales[t.scale].relief:1;
   const base=t.revision>=9?landscapesByScale[t.scale]:null;

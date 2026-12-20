@@ -9,6 +9,7 @@ import {cover} from './cover.js';
 import {refine} from './refine.js';
 import {rimOf,edgeCode,legacyCode} from './fits.js';
 import {opening,engrave} from './engrave.js';
+import {worldTile} from './coordinates.js';
 const {fround}=Math;
 // One centred half-socket per side. The butterfly spans two adjacent tiles.
 export function region(data,index,cols,rows,groove=false){
@@ -29,7 +30,8 @@ export function regions(data,cols,rows,groove=false){
 
 // Mateixes posicions, diagonals i parets per a la impressió i el visor.
 export function geometry(input,n=intervals(input),lower=0){
-  const {tiles=[input],cols=1,rows=1,groove=false}=input;
+  const {tiles:pieces=[input],cols=1,rows=1,groove=false}=input;
+  const tiles=pieces.map(worldTile);
   const side=sideOf(input),half=side/2;
   const notch=[[0,0],[half-3.3,0],[half-6,6],[half+6,6],[half+3.3,0],[side,0]];
   const width=cols*side,height=rows*side,nx=cols*n,ny=rows*n,stride=nx+1;

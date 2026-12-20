@@ -20,7 +20,10 @@ export function finishBoard(b,forest,colors){
 export function serialize(data) {
   if(data.version>=5){
     const {tiles,...settings}=data;
-    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore})=>({kind,variant,shore}))},null,2);
+    // Els lectors que desconeixen l'origen no han de reconstruir una
+    // maqueta diferent en silenci. Preservem la revisió exacta del relleu.
+    if(data.frame){settings.generator=data.version;settings.version=37}
+    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore,singleBeach})=>({kind,variant,shore,singleBeach}))},null,2);
   }
   const {colors,forest,...base}=data;
   const finish=colors?{version:1,colors,forest}:undefined;
@@ -30,6 +33,11 @@ export function serialize(data) {
 
 export function deserialize(text) {
   const raw = JSON.parse(text);
+  if(raw?.version===37){
+    if(!raw.frame||!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>36)
+      throw Error('Versió de relleu incompatible.');
+    raw.version=raw.generator;
+  }else if(raw?.frame!==undefined)throw Error('Origen del tauler incompatible.');
   if(Number.isInteger(raw?.version)&&raw.version>=5&&raw.version<=36&&raw.format===format&&
     (raw.version>=23?Number.isInteger(raw.side):raw.side===side)){
     const b=restoreLandscape(raw);

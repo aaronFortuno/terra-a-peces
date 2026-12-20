@@ -27,7 +27,10 @@ export function planBeaches(board){
     const d=t.hydro.shoreSide;
     if(d===undefined||(!(d%2)&&t.c===0))continue;
     const previous=board.tiles[i-(d%2?board.nx:1)];
-    if(previous?.hydro.shoreSide===d)t.hydro.longBeach=previous.hydro.longBeach=true;
+    if(previous?.hydro.shoreSide===d){
+      if(!t.singleBeach)t.hydro.longBeach=true;
+      if(!previous.singleBeach)previous.hydro.longBeach=true;
+    }
   }
 }
 

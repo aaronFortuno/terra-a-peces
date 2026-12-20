@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.40
+## Què es pot combinar a la beta 0.41
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,9 +28,9 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
-## Edició contextual · 0.40
+## Edició contextual · 0.41
 
-Els controls del visor segueixen la projecció de la càmera. Les variants utilitzen la mateixa operació que el selector lateral. La franja d’ampliació és una guia de mida que desapareix abans de generar les peces. Es mantenen l’origen nord-oest, la numeració i la geometria v36. Ampliar pel nord o l’oest requeriria desacoblar les coordenades de generació dels índexs de la graella.
+Els controls del visor segueixen la projecció de la càmera. Les variants utilitzen la mateixa operació que el selector lateral. La franja d’ampliació es pot projectar als quatre costats. El format v37 dels taulers ampliats conserva la revisió del generador, l’origen i l’amplada inicial de la graella. Això permet renumerar les peces sense canviar les coordenades del relleu ni els punts de pas dels rius. Els JSON anteriors continuen sent llegibles.
 
 ## Safates modulars S1 · 0.38
 
