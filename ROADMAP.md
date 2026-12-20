@@ -32,7 +32,7 @@ Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers
 ## Camps i codis generatius · 0.51
 
 - Safates S1 per a tessel·les de 50, 60 i 70 mm. Les 432 combinacions de dimensions, jocs i separadors passen els controls digitals. Les 144 safates de 50 mm conserven la geometria original. Cal comprovar la vora fina i l’ajust físic amb tessel·les de 70 mm.
-- Propera iteració. Provar un únic bloc de relleu de 2 × 2 amb ranures inferiors sobre els separadors d’1 mm. Per a peces de 70 mm amb joc de 0,2 mm, els centres de la safata disten 71,4 mm. Verificar l’entrada, la retirada i la continuïtat del relleu.
+- Pilot B1 independent del web. Executa `node prototypes/check-block.js --stl` per validar i generar a `tmp/` el marc de prova i el bloc únic A9–B10 (Sorpresa, 8 × 24, llavor 43, escala local, generador 47). Tots dos fan 141,4 mm de costat per a la safata S1 de 2 × 2 amb peces de 70 mm, separador d’1 mm i joc de 0,2 mm per banda. Les ranures inferiors de 1,4 × 3,5 mm deixen 0,3 mm lliures per sobre del separador. Pendent de provar l’entrada i la retirada del marc imprès abans d’imprimir el bloc de relleu i integrar-lo al taller.
 
 - Sorpresa 8 × 24, llavor 43, peces de 70 mm i quatre filaments. Es generen 45 parcel·les locals en sis peces i 113 de regionals en 21 peces. Les 352 unions de cada escala encaixen en tots dos sentits. Queda pendent la prova física dels solcs i dels gravats.
 - El diccionari de la v47 es defineix a `piece-code.js`. Cal conservar l’ordre de l’alfabet, les sèries, els intervals, les opcions i el generador d’aquesta revisió. El control de referència és **FV2F7**. Els 576 STL de la prova a tres escales s’han reproduït a partir del codi sense inventari.
@@ -335,6 +335,6 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 2. **Muntanya.** Vall fluvial en V, circ glacial, altiplà, congost, carena contínua i volcà. Per a cingleres verticals o balmes caldrà geometria addicional. El perfil actual admet pendents forts i una sola cota per punt.
 3. **Variació i intercanvi.** Comptabilitzar impressions parcials i diverses còpies d’una mateixa peça. Combinar lots en un sol muntatge, validar buits amb diverses veïnes i conservar disposicions lliures.
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
-5. **Safates i lots.** Validar el prototip S1 de 50 mm. Estendre’l a peces de 60 o 70 mm i reservar allotjaments sense separadors per als blocs múltiples.
+5. **Safates i lots.** Validar físicament la safata S1 amb el bloc B1 i les peces soltes.
 
-Amb costat L i joc lateral j per banda, N cel·les ocupen N × (L + 2j + 2) mm. Sense joc, 4 × 4 de 50 mm fan 208 mm i 3 × 3 de 70 mm fan 216 mm. Cal distingir el lot de peces soltes de la safata, tenir en compte separació i marge de placa i dividir el lot quan calgui.
+Amb costat L, joc lateral j per banda i separador s, N cel·les ocupen N × (L + 2j + s) mm. Amb joc de 0,2 mm i separador d’1 mm, 4 × 4 de 50 mm fan 205,6 mm i 3 × 3 de 70 mm fan 214,2 mm. Cal tenir en compte el marge de placa i dividir el lot quan calgui.
