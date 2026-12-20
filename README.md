@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.39
+# Terra a peces · Beta 0.40
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -13,6 +13,10 @@ En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra
 - **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL.
 
 ## Dibuixa sobre la maqueta
+
+Toca una peça al visor o al mapa lateral. Les fletxes que apareixen al costat de la peça canvien la variant sense modificar les vores compartides. El codi del centre obre **Forma de la peça**. En una peça sense variants només veuràs el codi. Toca fora del tauler o prem **Esc** per apartar aquests controls.
+
+Els tres botons del visor permeten tornar a la perspectiva, mirar el tauler des de dalt i separar les peces. Per imprimir, tria **Tot el tauler** o **Peça o bloc**. A **Agrupa en blocs** pots ajuntar diverses tessel·les abans de descarregar el conjunt.
 
 Tria **Edita el paisatge → Pinzell**. La paleta mostra les 12 formes dels taulers actuals. Tria **Mar** i toca les peces una a una per obrir una badia. El ressaltat anticipa la peça que canviarà. En vermell, la peça està protegida. Pots moure la paleta pel títol en pantalles grans. En pantalles petites la trobaràs sota el visor. **Desfés** recupera el darrer canvi i **Fet** o **Esc** tanquen la paleta.
 
@@ -97,7 +101,9 @@ Les peces modulars noves d’1 × 1 porten gravats de 0,4 mm de profunditat a la
 
 El taller s’obre a **Illa**. També pots explorar **Conca**, **Llac alpí** i **Terrasses**, obrir un JSON o prémer **Nou tauler**. Els taulers que crees o obres queden a **El meu tauler**. Desa’l abans de substituir-lo.
 
-A **Mida, escala i capes**, **+ Fila** allarga el tauler per baix i **+ Columna** l’eixampla per la dreta. La franja nova continua el relleu de la vora amb variants pròpies. Les peces mantenen les coordenades i només es refan les malles afectades. Si un riu sortia per aquella vora, en els taulers nous el prolonguem a la cota de sortida. Pots desfer l’ampliació i també afegir més d’una fila o columna alhora amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
+Acosta el punter al costat est o sud del tauler. Passa per sobre del **+** per veure la franja grisa en perspectiva i fes clic per afegir-la. Amb el dit, toca primer una peça de la vora per mostrar el botó. També pots obrir **Mida, escala i capes → Amplia el tauler** i triar **+ Fila** o **+ Columna** amb el teclat.
+
+La franja nova continua el relleu de la vora amb variants pròpies. Les peces mantenen les coordenades i només es refan les malles afectades. Si un riu sortia per aquella vora, en els taulers nous el prolonguem a la cota de sortida. Pots desfer l’ampliació i també afegir més d’una fila o columna alhora amb **Canvia la mida**. El límit és de 24 per costat i 240 peces en total.
 
 **Canvia la mida** també permet reduir el tauler. Si el retall talla una via, una conca o un nucli, cal ajustar-los primer. Els desguassos s’han de mantenir a la vora.
 

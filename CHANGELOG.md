@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.40.0-beta.1 · Edició directa
+
+- Toca una peça al visor per provar variants amb les fletxes. Prem el codi per editar-ne la forma o afegir-hi una població.
+- Acosta el punter a la vora est o sud i passa per sobre del signe + per veure la nova columna o fila. En pantalles tàctils, selecciona una peça de la vora.
+- El pinzell ressalta el contorn de la peça. Les opcions de blocs, proporcions i codis es despleguen quan les necessites.
+
 ## 0.39.0-beta.1 · Papallones amb aletes
 
 - Les safates S1 admeten una nova papallona amb quatre aletes flexibles i un ull per extreure-la amb pinces. Pots continuar triant les rígides.

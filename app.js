@@ -31,12 +31,28 @@ import {bambuProject,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
 import {resizeLandscape,growLandscape,reuseIndices} from './resize.js';
+import {boardActions} from './board-actions.js';
 const $=id=>document.getElementById(id);
 const originalLegend=$('legend').innerHTML;
 const symbols=[null,new T.Color('#fff1cc'),new T.Color('#c3643f')];
 const treeColor=new T.Color('#32623b');
 let ink=true;
 const scene=new T.Scene(),stage=$('scene');
+const point=new T.Vector3();
+function project(x,y,z,w,h){
+  point.set(x,y,z).project(camera);
+  return Math.abs(point.z)<=1?[(1+point.x)*w/2,(1-point.y)*h/2]:null;
+}
+const actions=boardActions(stage,project,(index,w,h)=>{
+  const obj=group.children[index],path=obj?.children[2]?.geometry.attributes.position;
+  const points=[];
+  if(path)for(let k=0;k<path.count;k+=4)
+    points.push(project(obj.position.x+path.getX(k),obj.position.y+path.getY(k),path.getZ(k),w,h));
+  return points;
+},()=>{
+  sidePanel('edit');$('piecePanel').open=true;
+  $('piecePanel').querySelector('summary').focus({preventScroll:true});
+});
 const perspective=new T.PerspectiveCamera(36,1,.25,16000);
 const orthographic=new T.OrthographicCamera(-1,1,1,-1,.25,16000);
 let camera=perspective,controls;
@@ -169,6 +185,11 @@ const draw=()=>{
   renderer.render(scene,camera);
   cameraRight.setFromMatrixColumn(camera.matrixWorld,0);
   projectAlerts();
+  if(!data||building||exporting||solo||trial||matching||zoning||roadEdit||draft||(painting&&hovered==null)){
+    actions.reset();return;
+  }
+  const length=sideOf(data);
+  actions.render(data,active,length+(spread?6:0),length,!!data.land&&data.version>=23&&!painting,hovered);
 };
 function fit(reset=false){
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
@@ -177,7 +198,10 @@ function fit(reset=false){
   const length=sideOf(data),pitch=length+(spread?6:0);
   const x=pair?(trial.side%2?2:1)*length:solo?solo.userData.cols*length:data.nx*pitch;
   const y=pair?(trial.side%2?1:2)*length:solo?solo.userData.rows*length:data.ny*pitch;
-  const aspect=w/h,half=Math.max(x/aspect,y)*.56;
+  const expandable=!solo&&!trial&&data.land&&data.version>=23;
+  const extraX=expandable&&!sizeError(data.nx+1,data.ny)?pitch:0;
+  const extraY=expandable&&!sizeError(data.nx,data.ny+1)?pitch:0;
+  const aspect=w/h,half=Math.max(x*.56/aspect,y*.56,(x/2+extraX)*1.02/aspect,(y/2+extraY)*1.02);
   Object.assign(orthographic,{top:half,bottom:-half,left:-half*aspect,right:half*aspect});
   perspective.aspect=aspect;
   camera.updateProjectionMatrix();
@@ -186,7 +210,7 @@ function fit(reset=false){
     const look=new T.Vector3(.26,-1,1.05).normalize(),right=new T.Vector3().crossVectors(camera.up,look).normalize();
     const up=new T.Vector3().crossVectors(look,right),tan=Math.tan(camera.fov*Math.PI/360);
     let distance=0;
-    for(const a of [-x/2,x/2])for(const b of [-y/2,y/2])for(const z of [-8,solo?28:20]){
+    for(const a of [-x/2,x/2+extraX])for(const b of [-y/2-extraY,y/2])for(const z of [-8,solo?28:20]){
       const corner=new T.Vector3(a,b,z);
       distance=Math.max(distance,corner.dot(look)+1.08*Math.max(Math.abs(corner.dot(right))/aspect,Math.abs(corner.dot(up)))/tan);
     }
@@ -633,6 +657,7 @@ function buildTiles(indices,append,finish){
 function init(key,restored){
   cancelStroke();
   if(building)return;
+  actions.dismiss();
   matching=false;trial=null;matches=[];
   zoning=false;corner=rect=null;
   if(draft)stopDrawing();
@@ -693,6 +718,7 @@ canvas.onpointerup=e=>{
   if(solo||trial||building||exporting||!origin||Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>5)return;
   const i=hitTile(e);
   if(i!=null)pick(i);
+  else{actions.dismiss();draw()}
 };
 function drawingMode(){
   if(solo||trial||building||exporting)return null;
@@ -702,14 +728,13 @@ function drawingMode(){
 }
 function drawingTools(){
   const tool=drawingMode()?.tool;
+  if(tool||painting||zoning||matching)actions.dismiss();
   grid.classList.toggle('drawing',!!tool);
   $('scene').classList.toggle('drawing',!!tool);
   grid.classList.toggle('painting',painting);
   stage.classList.toggle('painting',painting);
-  $('strokeTip').hidden=!tool&&!painting;
-  $('strokeTip').textContent=painting?'Tria una forma i toca una peça al visor o al mapa. El vermell indica que està protegida.':
-    tool==='road'?'Arrossega per unir peces de terra. Pots esborrar trams amb el mateix gest.':
-    'Arrossega des de la capçalera. Pots aixecar el dit i continuar des de l’última peça.';
+  $('strokeTip').hidden=tool!=='river';
+  $('strokeTip').textContent='Arrossega o toca les peces per traçar el riu.';
 }
 // Pinta només la vista mentre es mou el punter. Les malles i els
 // materials d’impressió no canvien fins a validar el gest complet.
@@ -856,10 +881,7 @@ function updateHelp(){
   if(data.land){
     $('help').textContent=painting&&data.version>=33?brushHint():
       painting?(data.version>=18?'Pinta una vall, un circ o un estany sobre la muntanya. Si hi passa un riu, l’estany hi desguassa.':data.version>=17?'Toca una peça per pintar-la. El pic i la cresta conserven els encaixos de l’alta muntanya.':'Tria el terreny i toca les peces al mapa o al visor. Els cursos existents queden protegits.'):
-      tab==='openRelief'&&!history.length?'Explora el fiord de B1 a E3 i segueix el riu pel congost entre F5 i C5.':
-      !data.land.includes(0)?'Dibuixa un riu fins a la vora. Allà podràs fer-lo sortir del mapa a la cota de la vall o com a curs baix.':
-      !data.routes.length?'Prem «Nou riu» per arribar al mar o sortir del mapa per un lateral.':
-      data.scale?(data.modular&&data.version>=33?'Tria «Regió» per fer un fiord o un congost. ':'')+'Per afegir un nucli, obre «Forma de la peça».':'Tria una desembocadura per fer-hi un delta o un estuari. Cada nou riu conserva els altres cursos.';
+      '';
     mapDraw();return;
   }
   $('editor').hidden=!$('edit').checked;
@@ -911,6 +933,7 @@ function remapMeshes(previous){
 }
 function enlarge(nx,ny){
   const next=growLandscape(data,nx,ny);
+  actions.dismiss();
   const index=Math.floor(active/data.nx)*nx+active%data.nx;
   if(solo)preview(false);
   $('message').textContent='';
@@ -919,7 +942,7 @@ function enlarge(nx,ny){
 for(const [button,dx,dy] of [[$('addRow'),0,1],[$('addColumn'),1,0]]){
   button.onclick=()=>{
     try{enlarge(data.nx+dx,data.ny+dy)}
-    catch(e){$('help').textContent=e.message}
+    catch(e){$('message').textContent=e.message;draw()}
   };
 }
 function applyBasin(next,index,record=true,note=''){
@@ -1307,7 +1330,7 @@ function brushHint(){
   switch(brushes.value){
     case 'fluvial':return 'Toca una peça amb riu per seguir la llera. Sense riu, hi haurà una vall seca.';
     case 'volcano':case 'plateau':return 'Toca una peça de terra. A «Forma de la peça» pots provar altres variants amb les mateixes vores.';
-    default:return 'Tria el relleu i toca una peça al mapa o al visor. Pots desfer el canvi quan acabis.';
+    default:return 'Toca una peça per pintar-la. El vermell indica que està protegida.';
   }
 }
 function setPaint(on){
@@ -1360,7 +1383,7 @@ function pick(i){
   if(painting){
     clearHover();commitStroke(dab(i));return;
   }
-  if(!draft){choose(i);return}
+  if(!draft){actions.select();choose(i);return}
   const {routes,path}=draft;
   if(!allowed(i)){
     $('help').textContent='Tria una peça marcada en taronja. Cal avançar per un costat, sense repetir peces.';
@@ -1435,6 +1458,9 @@ function change(delta){
   t.kind=$('type').value;replace(active);choose(active);
 }
 $('type').onchange=()=>change(0);$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]')){actions.dismiss();draw()}
+});
 $('spread').onclick=()=>{spread=!spread;place();guide3d();fit()};
 $('angle').onclick=()=>pose(false);$('top').onclick=()=>pose(true);
 function showInk(on){
@@ -1771,7 +1797,7 @@ function batchInfo(){
   $('batchMarkRow').hidden=x*y===1;
   const plan=currentPlan(),plates=plan?.plates??plateLayout(data,x,y).length;
   if(!exporting)$('threeMF').textContent=(plan?.lots.length>1?'ZIP · '+plan.lots.length+' 3MF · ':'3MF Bambu Studio · ')+plates+(plates===1?' placa':' plaques');
-  if(!exporting)$('all').textContent=x*y===1?'Tauler per peces · ZIP':'Tauler per blocs · ZIP';
+  if(!exporting)$('all').textContent=x*y===1?'STL per peces · ZIP':'STL per blocs · ZIP';
   mapDraw();
 }
 $('threeMF').onclick=async()=>{
@@ -1782,6 +1808,7 @@ $('threeMF').onclick=async()=>{
   const copy=structuredClone(data),name=title(),btn=$('threeMF');
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   exporting=btn.disabled=$('all').disabled=true;
+  actions.reset();
   try{
     const blob=await bambuProject(copy,x,y,groove,(p,n,i,count)=>{
       btn.textContent='Placa '+p+' de '+n+(count>1?' · Peça '+i+' de '+count:'');
@@ -1791,13 +1818,14 @@ $('threeMF').onclick=async()=>{
   }catch(err){
     $('message').textContent='No s’ha pogut preparar el 3MF. Prova blocs més petits.';
     console.error(err);
-  }finally{exporting=false;btn.disabled=$('all').disabled=!!draft;batchInfo()}
+  }finally{exporting=false;btn.disabled=$('all').disabled=!!draft;batchInfo();draw()}
 };
 $('all').onclick=async()=>{
   const btn=$('all'),copy=structuredClone(data),files={},name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   const parts=regions(copy,x,y,groove);
   exporting=true;btn.disabled=$('threeMF').disabled=true;
+  actions.reset();
   try{
     for(const [i,area] of parts.entries()){
       btn.textContent='Preparant '+(i+1)+' / '+parts.length;
@@ -1810,7 +1838,7 @@ $('all').onclick=async()=>{
     if(x*y>1)files['blocs.json']=strToU8(JSON.stringify({cols:x,rows:y,groove,
       blocks:parts.map(({c,r,cols,rows})=>({c,r,cols,rows}))},null,2));
     save(zipSync(files,{level:1}),name+(x*y>1?'-blocs-'+x+'x'+y:'')+'.zip');
-  }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo()}
+  }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo();draw()}
 };
 for(const [trigger,name] of [['about','project'],['versions','historyDialog']]){
   const dialog=$(name);
@@ -1829,20 +1857,21 @@ $('copyAddress').onclick=async()=>{
   }
   setTimeout(()=>button.textContent='Copia',2200);
 };
-// En pantalles amples la capacitat de la impressora acompanya els
-// filaments. En compacte, els avisos continuen accessibles al visor.
-const wideWorkshop=matchMedia('(min-width:1240px)');
-function placePrinter(){
-  if(wideWorkshop.matches)$('outputHeader').after($('printerAnchor'));
-  else $('work').querySelector('.foot').before($('printerAnchor'));
+// En mòbil reservem l'espai central per a la maqueta.
+$('outputHeader').after($('printerAnchor'));
+const compactView=matchMedia('(max-width:760px)');
+function placeLegend(){
+  if(compactView.matches)$('paints').after($('legend'));
+  else $('size').before($('legend'));
 }
-wideWorkshop.addEventListener('change',placePrinter);
-placePrinter();
+compactView.addEventListener('change',placeLegend);
+placeLegend();
 function sidePanel(side){
   $('dock').dataset.side=side;
   $('showEdit').setAttribute('aria-pressed',String(side==='edit'));
   $('showPrint').setAttribute('aria-pressed',String(side==='print'));
   if(side==='edit')mapDraw();
+  else if(compactView.matches)$('printSide').scrollTop=0;
 }
 $('showEdit').onclick=()=>sidePanel('edit');
 $('showPrint').onclick=()=>sidePanel('print');
