@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.48
+## Què es pot combinar a la beta 0.49
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,6 +28,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Pas costaner i camins entre veïnats · 0.49
+
+- El generador v45 prova primer una carretera interior a la peça marítima quan té una vora de terra contínua i l’oposada oberta al mar. Reutilitza el perfil mixt amb carretera en tots dos accessos. Sense una riba apta, es manté la tria entre desviament i pont de la v44.
+- A Sorpresa 8 × 24, llavor 43, peces de 70 mm i escala regional, B14 connecta B13 i B15 per terra i C13 manté el pont. Canviar de variant al visor ajusta les dues ribes. Els JSON anteriors continuen amb el seu generador.
+- Els camins entre veïnats uneixen dos ramals dins de la peça. El control regional dona 6 connexions directes amb densitat normal i 17 amb densitat alta. Verificació digital, pendent de prova física.
 
 ## Densitats interiors i desviaments · 0.48
 

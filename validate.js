@@ -2251,5 +2251,41 @@ for(const scale of ['local','regional','continental']){
     check(tile);for(const part of printParts(tile,defaults(8)))checkPart(part);
   }
 }
+// La via arran de mar fa servir les dues boques de la peça. No hi ha
+// cap obertura sota la calçada ni sortides noves per les vores laterals.
+{
+  const {shorePath}=await import('./strand.js');
+  const b=landscape('random',8,24,43,'mixed',45,'regional',70);
+  const t=b.tiles[105],g=geometry(t),coast=shorePath(t);
+  assert(coast&&coast.point(.5)[0]<.35);
+  assert.equal(g.bridges.length,0);
+  assert(geometry(b.tiles[98]).bridges.length>0);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  for(const [d,j] of [97,106,113,104].entries()){
+    const r=geometry(b.tiles[j]).rim;
+    assert(fits(g.rim,r,0,d)&&fits(r,g.rim,0,(d+2)%4));
+    assert.equal(mate(edgeCode(g.rim[d])),edgeCode(r[(d+2)%4]));
+  }
+  for(let i=0;i<=g.nx;i++){
+    const [x,y]=coast.point(i/g.nx);
+    const k=Math.round(x*g.nx)+Math.round(y*g.nx)*(g.nx+1);
+    assert(!g.water[k]&&g.built[k]===1);
+    assert(Math.abs(g.positions[3*k+2]-6.73)<.001);
+  }
+  const rural=b.tiles[65],f=geometry(rural).features[0];
+  assert.equal(f.connectors.length,1);
+  for(const [x,y] of f.connectors[0])assert(Math.min(x,y,g.nx-x,g.nx-y)>4);
+  for(const farms of [0,1,2,3]){
+    const o=geometry({...rural,details:{...rural.details,farms}});
+    assert.deepEqual(o.features[0].paths,f.paths);
+    assert(fits(o.rim,geometry(rural).rim,0));
+  }
+  for(const tile of [t,b.tiles[97],b.tiles[113],rural]){
+    check(tile);for(const part of printParts(tile,defaults(8)))checkPart(part);
+  }
+  delete t.coastRoad;solve(b);
+  assert(geometry(t).bridges.length>0);
+  assert.deepEqual(deserialize(serialize(b)),b);
+}
 console.log({profiles:profiles.size,lakeSamples:area,bay:[countWater(1),countWater(15)]});
 console.log({comparisons,solids});

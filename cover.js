@@ -47,7 +47,7 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
         const z=positions[3*k+2],u=i/n,v=j/n;
         if(t.rim&&t.bridges&&(t.seaway||t.landings)){
           const sides=t.seaway?t.links:t.landings;
-          if(sides.some(d=>[v,1-u,1-v,u][d]*t.side<=8&&Math.abs((d%2?v:u)-.5)*t.side<=4)){
+          if(sides.some(d=>!t.rim.edges[d].coastalRoad&&[v,1-u,1-v,u][d]*t.side<=8&&Math.abs((d%2?v:u)-.5)*t.side<=4)){
             labels[k]=0;continue;
           }
         }

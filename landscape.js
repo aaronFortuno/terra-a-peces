@@ -233,6 +233,7 @@ export function restoreLandscape(raw,context=false){
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
     t.variant=variant;t.kind=kind;
+    if(raw.version>=45&&tiles[i].coastRoad===true)t.coastRoad=true;
     if(b.frame&&tiles[i].singleBeach===true)t.singleBeach=true;
     if(raw.version>=28&&tiles[i].shore!==undefined){
       const {shore}=tiles[i];

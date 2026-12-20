@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.49.0-beta.1 · Carreteres costaneres i camins entre veïnats
+
+- Quan hi ha una riba contínua i mar obert a l’altra banda, Sorpresa pot fer passar la carretera arran de costa dins de la mateixa peça. Selecciona-la per comparar el traçat amb un pont o una volta per les peces veïnes.
+- Els petits nuclis d’una mateixa peça poden comunicar-se directament amb camins secundaris si el terreny ho permet.
+- El generador v45 desa la tria del pas costaner. Els taulers anteriors mantenen els seus traçats.
+
 ## 0.48.0-beta.1 · Camins, veïnats i voltes per terra
 
 - Regula els camins secundaris i els petits nuclis per separat a Sorpresa o a Detalls automàtics. Les quatre densitats conserven les carreteres principals i els encaixos.

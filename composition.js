@@ -28,7 +28,7 @@ export function serialize(data) {
       settings.generator=data.version;settings.version=39;
       if(data.crop)settings.window={x:data.crop.x,y:data.crop.y,nx:data.nx,ny:data.ny};
     }else if(data.frame){settings.generator=data.version;settings.version=37}
-    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore,singleBeach})=>({kind,variant,shore,singleBeach}))},null,data.crop?0:2);
+    return JSON.stringify({format,side,...settings,tiles:tiles.map(({kind,variant,shore,singleBeach,coastRoad})=>({kind,variant,shore,singleBeach,coastRoad}))},null,data.crop?0:2);
   }
   const {colors,forest,...base}=data;
   const finish=colors?{version:1,colors,forest}:undefined;
@@ -40,7 +40,7 @@ export function deserialize(text) {
   const raw = JSON.parse(text);
   const current=raw?.version===39;
   if(current){
-    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>44||[37,39].includes(raw.generator))
+    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>45||[37,39].includes(raw.generator))
       throw Error('Versió de relleu incompatible.');
     raw.version=raw.generator;
   }else if(raw?.version===37){

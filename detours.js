@@ -1,4 +1,5 @@
 import {edgeKey} from './places.js';
+import {coastSide} from './strand.js';
 
 // Només desviem ponts amb els dos accessos dins la finestra visible.
 // Conservem les vies de les ribes, incloses les que ja fan part de la volta.
@@ -54,6 +55,10 @@ export function replaceBridge(b,m,route){
 export function preferLand(b){
   let changed=false;
   for(const [m,t] of b.tiles.entries())if(t.seaway){
+    if(coastSide(t)>=0){
+      t.coastRoad=true;changed=true;
+      continue;
+    }
     const route=landRoute(b,m);
     if(route&&route.path.length<=7&&route.cost<=7){
       replaceBridge(b,m,route);changed=true;

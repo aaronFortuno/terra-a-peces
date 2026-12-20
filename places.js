@@ -1,5 +1,6 @@
 import {crossings,approach,alignMouths,fitAbutments,seaDeck} from './bridges.js';
 import {localFeatures} from './details.js';
+import {shorePath} from './strand.js';
 import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
 import {settings} from './filaments.js';
@@ -74,7 +75,7 @@ export function syncPlaces(b){
   }
   for(const t of tiles)t.links.sort();
   if(b.version>=43)for(const [m,t] of tiles.entries()){
-    if(b.land[m]||!t.links.length)continue;
+    if(b.land[m]||!t.links.length){delete t.coastRoad;continue}
     const [d,end]=t.links,step=d===0?nx:1;
     if(t.links.length!==2||end!==d+2||!strait(b,m-step,m+step))
       throw Error('El pont necessita dues ribes oposades i una sola peça de mar lliure de rius i regions.');
@@ -223,13 +224,14 @@ function arm(t,n,p,port,hub){
 
 // Corredor de rasant suau, amb cota compartida al nus i als extrems.
 // La v7 manté els guals originals per reimprimir taulers desats.
-function roads(t,n,z,wet,mask,ports,hub,profile,verge,at){
+function roads(t,n,z,wet,mask,ports,hub,profile,verge,at,coast){
   const pitch=(t.side??50)/n,radius=profile.road/2,reach=(radius+2.6)/pitch;
   const distance=new Float32Array(z.length).fill(Infinity),grade=new Float32Array(z.length);
   const [u,v,h]=hub,plans=[];
-  const approachToSea=t.landings&&t.bridges&&t.rim;
+  const approachToSea=coast||t.landings&&t.bridges&&t.rim;
   for(const [p,[x,y,start]] of ports.entries()){
-    const curve=arm(t,n,p,ports[p],hub);
+    const far=t.links[p]===1||t.links[p]===2;
+    const curve=coast?q=>coast.point(far?1-q/2:q/2).map(x=>x*n):arm(t,n,p,ports[p],hub);
     const steps=Math.max(16,Math.ceil(Math.hypot(x-u,y-v)*2));
     // Quan la carretera creua un riu afegim la cota real dels guals al perfil.
     const samples=Array.from({length:steps+1},(_,i)=>curve(i/steps));
@@ -423,10 +425,12 @@ export function buildPlaces(tiles,positions,water,n,cols,stride,samples){
     const z=new Float32Array((n+1)**2),wet=new Uint8Array(z.length),mask=new Uint8Array(z.length);
     for(let k=0;k<z.length;k++){const a=at(k);z[k]=positions[3*a+2];wet[k]=water[a]}
     const profile=profileFor(t),ports=t.links.map(d=>port(d,n,t,z,wet));
-    const hub=!t.seaway&&(ports.length||t.town)?junction(n,z,wet,ports,t):null;
+    const coast=shorePath(t);
+    const hub=coast?[...coast.point(.5).map(x=>x*n),6.35]:
+      !t.seaway&&(ports.length||t.town)?junction(n,z,wet,ports,t):null;
     const native=t.tunnels&&ports.length&&!t.seaway&&n>=60?z.slice():null;
-    const plans=t.seaway?seaDeck(t,n,z,wet,mask,verge,at,profile.road):ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at):[];
-    if(t.landings&&t.bridges&&t.rim){
+    const plans=t.seaway&&!coast?seaDeck(t,n,z,wet,mask,verge,at,profile.road):ports.length?roads(t,n,z,wet,mask,ports,hub,profile,verge,at,coast):[];
+    if(coast||t.landings&&t.bridges&&t.rim){
       // Desa la màscara abans de bolcar els canvis a la graella comuna.
       const sample=samples[index],filled=wet.map((w,k)=>!w&&water[at(k)]);
       samples[index]=(u,v)=>{

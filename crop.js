@@ -87,7 +87,7 @@ export function solveCrop(b,solve){
   for(const [i,t] of b.tiles.entries()){
     const j=global(i),old=full.tiles[j];
     full.land[j]=b.land[i];
-    for(const key of ['kind','variant','shore','singleBeach']){
+    for(const key of ['kind','variant','shore','singleBeach','coastRoad']){
       if(key in t)old[key]=t[key];else delete old[key];
     }
     for(const name of ['towns','summits']){

@@ -39,7 +39,7 @@ export function rimOf(g,tile){
     if(tile.rim?.edges[d].midCoast)mark.midCoast=true;
     if(tile.rim?.edges[d].canyon)mark.canyon=true;
     if(tile.rim?.edges[d].pass)mark.pass=true;
-    if(tile.links?.includes(d)&&(tile.seaway||tile.landings?.includes(d)))mark.marine=true;
+    if(tile.links?.includes(d)&&(tile.seaway||tile.landings?.includes(d))&&!tile.rim?.edges[d].coastalRoad)mark.marine=true;
     if(tile.rim?.edges[d].inlet)mark.inlet=true;
     return {...mark,shape,profile:physical.length===list.length?shape:Int32Array.from(physical.flat()),flow:flow[d],level,lake};
   });

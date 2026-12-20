@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.48
+# Terra a peces · Beta 0.49
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -202,7 +202,11 @@ Els traçats es poden editar amb les mateixes eines que els manuals. En obrir un
 
 Per fer un **pont marítim**, activa **Peces modulars** i **Ponts** en un tauler nou. Amb **Vies**, toca les dues ribes o arrossega en línia recta d’una a l’altra. Cal que hi hagi una sola peça de mar al mig. Les tres peces han d’estar lliures de rius i regions especials. Amb **Esborra trams** fes el mateix gest per retirar el pont sencer. Si desactives els ponts, el traçat queda desat i reapareix quan els tornes a activar.
 
-La **P** identifica els accessos. Gira la peça i comprova les dues parelles a **Com funciona?**. Els pilars divideixen la llum en trams de fins a 12 mm amb un pas lliure d’uns 1,37 mm sobre el mar. Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. A C13 es manté el pont. A B14 la carretera voreja la badia per A13, A14 i A15.
+La **P** identifica els accessos. Gira la peça i comprova les dues parelles a **Com funciona?**. Els pilars divideixen la llum en trams de fins a 12 mm amb un pas lliure d’uns 1,37 mm sobre el mar. Prova **Sorpresa** amb 8 × 24, llavor 43, escala regional, peces de 7 cm i densitats normals. A C13 es manté el pont. A B14 la carretera es corba sobre una franja de terra dins de la mateixa peça.
+
+Amb una riba contínua a un costat i mar obert a l’altre, selecciona el pas per alternar entre **carretera costanera** i **pont**. Aquest canvi modifica també els encaixos de les dues peces d’accés. Per muntar aquesta variant de B14 calen els accessos corresponents de B13 i B15. La volta per A13, A14 i A15 continua disponible.
+
+Amb camins de densitat normal o alta, els petits nuclis d’una mateixa peça poden comunicar-se directament per un camí interior. Busca A9 i B9 al mateix tauler. Aquests camins conserven les vores i eviten aigua, edificis i pendents abruptes.
 
 Selecciona la peça de mar del pont. Si hi ha pas per terra, el mapa mostra la volta en taronja. **Desvia per terra** substitueix el pont i aprofita els trams existents. **Retira només el pont** conserva les carreteres de les ribes. En un retall cal tenir les dues ribes a la vista. Els ponts dibuixats a mà es conserven fins que els editis.
 

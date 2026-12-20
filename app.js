@@ -17,6 +17,7 @@ import {exposedCore} from './tunnel-cover.js';
 import {shoreNames} from './coast.js';
 import {normalDensity} from './networks.js';
 import {banks,landRoute,replaceBridge} from './detours.js';
+import {coastSide,shorePath} from './strand.js';
 import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceExample,regionalExample} from './landscape.js';
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
@@ -438,8 +439,22 @@ function mapDraw(){
     const xy=i=>[gap+(i%nx+.5)*cell,gap+(Math.floor(i/nx)+.5)*cell];
     ctx.save();ctx.lineCap='round';
     ctx.beginPath();
-    for(const [a,b] of data.roads){ctx.moveTo(...xy(a));ctx.lineTo(...xy(b))}
+    const coasts=tiles.map(shorePath);
+    for(const [a,b] of data.roads){
+      const start=xy(a),end=xy(b);
+      const mid=[(start[0]+end[0])/2,(start[1]+end[1])/2];
+      ctx.moveTo(...(coasts[a]?mid:start));ctx.lineTo(...(coasts[b]?mid:end));
+    }
+    for(const [i,coast] of coasts.entries()){
+      if(!coast)continue;
+      const t=tiles[i];
+      for(let j=0;j<=24;j++){
+        const [u,v]=coast.point(j/24),x=gap+(t.c+u)*cell,y=gap+(t.r+v)*cell;
+        if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+      }
+    }
     if(data.crop)for(const [i,t] of tiles.entries())for(const d of t.links){
+      if(coasts[i])continue;
       if([t.r, nx-1-t.c, ny-1-t.r, t.c][d])continue;
       const [x,y]=xy(i);
       ctx.moveTo(x,y);ctx.lineTo(x+[0,1,0,-1][d]*cell/2,y+[-1,0,1,0][d]*cell/2);
@@ -635,12 +650,12 @@ function choose(i){
       $('seedInfo').textContent='Capçalera '+mm(top)+' mm → mar '+mm(sea)+' mm';
     }
   }
-  if(t.seaway)$('name').textContent='Pont marítim';
+  if(t.seaway)$('name').textContent=shorePath(t)?'Carretera costanera':'Pont marítim';
   $('name').title=$('name').textContent;
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const generator=44;
+const generator=45;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -1107,12 +1122,17 @@ function syncTools(){
   detour=bridge?landRoute(data,active):null;
   if(bridge){
     const clipped=banks(data,active).length!==2;
-    $('bridgeTitle').textContent='Pont marítim · '+id(t);
+    const coastal=!!shorePath(t);
+    $('bridgeTitle').textContent=(coastal?'Carretera costanera':'Pont marítim')+' · '+id(t);
+    $('switchCoast').hidden=clipped||coastSide(t)<0;
+    $('switchCoast').textContent=coastal?'Substitueix-la per un pont':'Voreja la costa dins la peça';
+    $('goAround').textContent=coastSide(t)>=0?'Passa per les peces veïnes':'Desvia per terra';
+    $('removeSpan').textContent=coastal?'Retira el tram costaner':'Retira només el pont';
     $('removeSpan').disabled=clipped;
     $('goAround').disabled=!detour;
-    $('detourHint').textContent=clipped?'Cal veure les dues ribes per editar el pont.':
+    $('detourHint').textContent=clipped?'Cal veure les dues ribes per editar el pas.':
       detour?'Volta per terra de '+(detour.path.length-1)+' trams · '+detour.path.map(k=>id(data.tiles[k])).join(' → '):
-      'No hi ha cap volta per terra compatible. Si retires el pont, les ribes quedaran separades.';
+      'No hi ha cap volta per les peces veïnes. Si retires el tram, les ribes quedaran separades.';
   }
   const editing=!!draft||painting||roadEdit||zoning||matching;
   $('matchBar').hidden=!matching;
@@ -1427,8 +1447,16 @@ function changeBridge(around){
   try{replaceBridge(next,active,around?detour:null);solve(next)}
   catch(error){$('detourHint').textContent=error.message;return}
   roadStart=null;
-  applyBasin(next,active,true,around?'Carretera desviada per terra.':'Pont retirat.');
+  applyBasin(next,active,true,around?'Carretera desviada per terra.':'Tram retirat.');
 }
+$('switchCoast').onclick=()=>{
+  if(building||coastSide(data.tiles[active])<0)return;
+  editPlaces(b=>{
+    const t=b.tiles[active];
+    if(t.coastRoad)delete t.coastRoad;
+    else t.coastRoad=true;
+  });
+};
 $('goAround').onclick=()=>changeBridge(true);
 $('removeSpan').onclick=()=>changeBridge(false);
 function selectBridge(i){

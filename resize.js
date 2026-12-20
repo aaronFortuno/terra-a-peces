@@ -134,6 +134,7 @@ export function resizeLandscape(source,nx,ny,side){
     generated.land[j]=b.land[i];
     Object.assign(generated.tiles[j],{variant:t.variant,kind:t.kind});
     if(t.shore)generated.tiles[j].shore=t.shore;
+    if(t.coastRoad)generated.tiles[j].coastRoad=true;
     if(t.singleBeach)generated.tiles[j].singleBeach=true;
     delete generated.summits[j];
     if(b.summits[i])generated.summits[j]=b.summits[i];

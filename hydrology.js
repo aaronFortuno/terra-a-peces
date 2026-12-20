@@ -1,4 +1,5 @@
 import {scales,syncPlaces} from './places.js';
+import {coastSide} from './strand.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {planMouths} from './mouth.js';
@@ -275,6 +276,18 @@ export function solve(board){
       if(board.version>=15)t.engrave=board.modular&&board.engrave;
       if(board.modular)t.rim=connections(t,board);
       else delete t.rim;
+    }
+  }
+  // La calçada de costa utilitza el perfil mixt ordinari amb carretera
+  // a les dues ribes. Comptar només amb un estrep deixaria una bassa
+  // atrapada entre cada accés i la platja.
+  if(board.version>=45&&board.modular&&board.bridges)for(const [i,t] of board.tiles.entries()){
+    if(!t.coastRoad||coastSide(t)<0)continue;
+    for(const d of t.links){
+      const bank=board.tiles[i+[-nx,1,nx,-1][d]];
+      for(const edge of [t.rim.edges[d],bank.rim.edges[(d+2)%4]]){
+        edge.crest=6.35;edge.coastalRoad=true;
+      }
     }
   }
   // Una edició veïna pot tancar l’accés al mar. Conservem el pinzell

@@ -258,7 +258,7 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       }
       (features.homes??=[]).push([x,y]);
     }
-    if(plan)plan.groups.push({houses,rx,bonus});
+    if(plan)plan.groups.push({houses,rx,bonus,path});
   }
   function lay(cells,path,bonus){
     if(plan){
@@ -317,6 +317,60 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
       return;
     }
   }
+  // Enllacem els accessos dels dos veïnats, abans de les façanes. La
+  // carretera principal, les cases i les ribes no es poden travessar.
+  function connectGroups(bonusOnly){
+    const groups=plan.groups;
+    for(let i=1;i<groups.length;i++){
+      const {path,bonus}=groups[i];
+      if(bonus!==bonusOnly)continue;
+      let best;
+      for(const other of groups.slice(0,i)){
+        for(const q of [.84,.72,.61]){
+          const access=p=>p[Math.round(q*(p.length-1))];
+          const [x,y]=access(path),[u,v]=access(other.path);
+          const length=Math.hypot(u-x,v-y);
+          if(length<9||length>.6*n)continue;
+          for(const bend of [.09,-.09,.21,-.21,0]){
+            const points=[[x,y,0]];
+            for(const f of [.26,.54,.78]){
+              const a=bend*Math.sin(f*Math.PI);
+              points.push([mix(x,u,f)-a*(v-y),mix(y,v,f)+a*(u-x),0]);
+            }
+            points.push([u,v,0]);
+            const line=curve(points),nearest=trace(line),cells=[];
+            const radius=local?.56:t.scale==='continental'?.45:.49;
+            let prev=z[key(x,y)],cost=length*(1+Math.abs(bend)),ok=true;
+            for(let j=1;j<line.length&&ok;j++){
+              const [a,b]=line[j-1],[c,d]=line[j],steps=Math.ceil(Math.hypot(c-a,d-b)*2);
+              for(let s=1;s<=steps;s++){
+                const h=mix(a,c,s/steps),k=mix(b,d,s/steps),p=key(h,k);
+                const diff=Math.abs(z[p]-prev);
+                if(!inside(h,k,5)||wet[p]||primary[p]||mask[p]===2||diff>.65){ok=false;break}
+                prev=z[p];cost+=diff*2;
+              }
+            }
+            if(!ok||best&&cost>=best.cost)continue;
+            const xs=line.map(p=>p[0]),ys=line.map(p=>p[1]);
+            let fresh=0;
+            for(let b=Math.floor(Math.min(...ys))-3;b<=Math.ceil(Math.max(...ys))+3&&ok;b++)
+              for(let a=Math.floor(Math.min(...xs))-3;a<=Math.ceil(Math.max(...xs))+3;a++){
+                const [r,,,ax,ay]=nearest(a,b),d=r*pitch-radius;
+                if(d>1)continue;
+                const k=key(a,b);
+                if(wet[k]||primary[k]||mask[k]===2&&d<.1){ok=false;break}
+                if(!mask[k]){cells.push([k,d,ax,ay]);if(d<=0)fresh++}
+              }
+            if(ok&&fresh>length*.7)best={cells,line,cost};
+          }
+        }
+      }
+      if(best){
+        lay(best.cells,best.line,bonus);
+        plan.lanes.at(-1).connector=true;
+      }
+    }
+  }
   if(settings.streams){tributary();if(extra)tributary(true)}
   const dry=t.revision>=40&&t.hydro.sand;
   const rural=t.revision>=43&&primary&&t.links.length&&!t.town&&!dry&&!t.zone;
@@ -334,12 +388,14 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
     }else if(local&&!dry){farm();if(extra)farm(true)}
     if(!features.path)trail();
     if(primary&&features.path&&!features.secondPath)trail(true);
+    if(t.revision>=45)connectGroups(false);
     if(settings.paths===3||settings.farms===3){
       const before=plan.lanes.length;
       if(rural)hamlet(!!features.path,true);
       else if(local&&!dry&&!features.secondFarm)farm(!!features.farm,true);
       if(plan.lanes.length===before)trail(!!features.path,true);
     }
+    if(t.revision>=45)connectGroups(true);
     const {lanes,groups,farms}=plan,heights=z;
     plan=null;z=baseZ;mask=baseMask;
     const result={sample:features.sample,stream:features.stream,secondStream:features.secondStream};
@@ -350,9 +406,10 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
         z[k]=heights[k];mask[k]=2;
       }
     };
-    for(const [i,{cells,path,bonus}] of lanes.entries())if(keep(settings.paths,i,bonus)){
+    for(const [i,{cells,path,bonus,connector}] of lanes.entries())if(keep(settings.paths,i,bonus)){
       lay(cells);
       (result.paths??=[]).push(path);
+      if(connector)(result.connectors??=[]).push(path);
     }
     if(result.paths)[result.path,result.secondPath]=result.paths;
     for(const [i,{houses,rx,bonus}] of groups.entries())if(keep(settings.farms,i,bonus)){

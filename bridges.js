@@ -1,4 +1,5 @@
 import {sea} from './land.js';
+import {shorePath} from './strand.js';
 // Mostres del riu i de la calçada en coordenades locals de la peça.
 // Cada tauler té dues fileres de contacte en sec, una a cada extrem.
 const thickness=.96,clearance=1;
@@ -16,9 +17,10 @@ function spans(n,side){
 }
 export function withLandings(t,n,sample){
   if(!t.rim||!t.bridges||!(t.seaway||t.landings))return sample;
-  const side=t.side,open=t.seaway?spans(n,side):null;
+  const coast=shorePath(t);
+  const side=t.side,open=t.seaway&&!coast?spans(n,side):null;
   return (u,v)=>{
-    const original=sample(u,v);
+    const base=sample(u,v),original=coast?coast.surface(u,v,base):base;
     if(open){
       const vertical=t.links[0]===0;
       const s=(vertical?v:u)*n,w=Math.abs((vertical?u:v)-.5)*side;

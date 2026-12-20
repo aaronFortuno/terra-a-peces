@@ -90,6 +90,8 @@ main{background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f
 #bridgeTools p{margin:5px 0 9px;line-height:1.45;overflow-wrap:anywhere}
 #bridgeTools:has(#goAround:enabled) p{border-left:3px dashed #ea5612;padding-left:7px}
 #bridgeTools button{width:100%;margin-top:3px}
+#switchCoast[hidden]+small{display:none}
+#switchCoast+small{font-size:12px}
 #localOptions #smallDensity label{display:flex;align-items:center;justify-content:space-between;gap:4px}
 #smallDensity select{flex:0 0 98px;min-width:0}
 #paint{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%}
@@ -876,6 +878,8 @@ body:has(#tour:not([hidden])) footer{display:none}
 </div>
 <div id="bridgeTools" hidden>
   <strong id="bridgeTitle"></strong>
+  <button id="switchCoast" hidden>Voreja la costa dins la peça</button>
+  <small>Canvia també els dos accessos.</small>
   <p id="detourHint" role="status"></p>
   <button class="primary" id="goAround">Desvia per terra</button>
   <button class="quiet" id="removeSpan">Retira només el pont</button>
