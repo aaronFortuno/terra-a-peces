@@ -1,6 +1,7 @@
 import {scales} from './places.js';
 import {noise} from './water.js';
 import {woodland} from './biomes.js';
+import {sand} from './landforms.js';
 
 export const materials=['Terra i base','Aigua','Vegetació','Roca'];
 export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
@@ -8,6 +9,10 @@ export const skin=.56;
 
 export function groundType(x,y,z){
   return z<5.35?0:z<13.8?2:z>21+noise(x,y)?7:3;
+}
+export function surfaceType(t,u,v,z){
+  if(sand(t,u,v))return t.summit==='desert'&&z>9?3:0;
+  return groundType(t.c+u,t.r+v,z);
 }
 
 // A la vora d'una peça només compten les mostres de la mateixa aresta,
@@ -43,7 +48,7 @@ export function cover(tiles,positions,water,nx,ny,n,cols,built){
         const z=positions[3*k+2],h=woodland(t,i/n,j/n,z);
         if(margin)margin[k]=clearance(k,i,j,n,stride,water,built);
         canopy[k]=Math.max(0,h)*(margin?margin[k]:1);
-        labels[k]=h?4:groundType(t.c+i/n,t.r+j/n,z);
+        labels[k]=h?4:surfaceType(t,i/n,j/n,z);
       }
       continue;
     }

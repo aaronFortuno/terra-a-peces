@@ -2,7 +2,7 @@ import {scales,syncPlaces} from './places.js';
 import {syncZones} from './zones.js';
 import {connections} from './modular.js';
 import {planMouths} from './mouth.js';
-import {fjordSide} from './landforms.js';
+import {fjordSide,arid} from './landforms.js';
 import {planBeaches} from './coast.js';
 import {sea,family} from './land.js';
 import {lakeSize} from './glacial.js';
@@ -259,6 +259,14 @@ export function solve(board){
     t.hydro.anchors=anchors.filter(([x,y])=>Math.abs(t.c+.5-x)<=2&&Math.abs(t.r+.5-y)<=2);
     if(land){
       t.hydro.near=[];
+      if(arid(t.summit)&&!t.zone){
+        // Distància a la vora de la regió àrida, fins i tot a les cantonades.
+        t.hydro.sand=[];
+        for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++){
+          const other=x>=0&&x<nx&&board.tiles[y*nx+x];
+          t.hydro.sand.push(!!other&&!other.zone&&arid(other.summit));
+        }
+      }
       for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++)
         t.hydro.near.push(land[Math.min(board.ny-1,Math.max(0,y))*nx+Math.min(nx-1,Math.max(0,x))]);
       if(board.version>=15)t.engrave=board.modular&&board.engrave;

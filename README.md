@@ -1,8 +1,10 @@
-# Terra a peces · Beta 0.42
+# Terra a peces · Beta 0.43
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
 ## On és cada eina?
+
+La primera vegada pots fer una visita guiada. Per repetir-la, prem **Guia** al peu del taller.
 
 En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra i la impressió a la dreta. En pantalles més petites, usa **Edita** i **Imprimeix** per canviar de panell sense perdre la vista.
 
@@ -18,9 +20,9 @@ Toca una peça al visor o al mapa lateral. Les fletxes que apareixen al costat d
 
 Els tres botons del visor permeten tornar a la perspectiva, mirar el tauler des de dalt i separar les peces. Per imprimir, tria **Tot el tauler** o **Peça o bloc**. A **Agrupa en blocs** pots ajuntar diverses tessel·les abans de descarregar el conjunt.
 
-Tria **Edita el paisatge → Pinzell**. La paleta mostra les 12 formes dels taulers actuals. Tria **Mar** i toca les peces una a una per obrir una badia. El ressaltat anticipa la peça que canviarà. En vermell, la peça està protegida. Pots moure la paleta pel títol en pantalles grans. En pantalles petites la trobaràs sota el visor. **Desfés** recupera el darrer canvi i **Fet** o **Esc** tanquen la paleta.
+Tria **Edita el paisatge → Pinzell**. Arrossega **Mar** per obrir una badia o combina **Dunes** i **Desert rocós** per crear un paisatge àrid amb vores de plana. El ressaltat anticipa els canvis. Les peces vermelles es conserven. En pantalles grans pots moure la paleta pel títol. En pantalles petites la trobaràs sota el visor.
 
-Amb el pinzell obert, arrossegar al visor continua girant la maqueta. Per dibuixar rius i vies pots arrossegar amb el dit, el llapis o el ratolí al visor i al mapa. **Des de dalt** facilita els traços llargs. Per girar la càmera mentre dibuixes en perspectiva, comença el gest fora de la maqueta o mantén premuda la tecla de majúscules.
+Amb el pinzell obert, el botó principal pinta i la càmera deixa de girar. **Esc** durant el gest el cancel·la. En deixar anar el punter, **Desfés** recupera tota la passada. **Fet** o **Esc** tanquen la paleta. Per dibuixar relleu, rius i vies pots arrossegar amb el dit, el llapis o el ratolí al visor i al mapa. **Des de dalt** facilita els traços llargs.
 
 Amb **Nou riu**, arrossega des d’una peça de terra fins al mar. Si aixeques el dit abans, reprèn el curs des de l’última peça. A la vora també el pots fer sortir del mapa. Amb **Afluent** acaba en una llera existent o en un llac connectat. El càlcul de les cotes es fa en completar el curs.
 

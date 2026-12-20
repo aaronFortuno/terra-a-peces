@@ -1,5 +1,5 @@
 import {woodland} from './biomes.js';
-import {groundType} from './cover.js';
+import {surfaceType} from './cover.js';
 
 // Refina només les arestes que travessen la riba o una capçada. Cada aresta
 // té un sol conjunt de punts, compartit pels dos triangles i per les parets.
@@ -70,7 +70,7 @@ export function refine(grid,tiles,samples,n,cols,nx){
       let lo=0,hi=1;
       for(let j=0;j<8;j++){
         const f=(lo+hi)/2,U=(u+dx*f)/n,V=(v+dy*f)/n,h=base+f*slope;
-        if(forest?woodland(t,U,V,h):groundType(t.c+U,t.r+V,h)===labels[a])lo=f;
+        if(forest?woodland(t,U,V,h):surfaceType(t,U,V,h)===labels[a])lo=f;
         else hi=f;
       }
       const f=Math.max(.04,Math.min(.96,(lo+hi)/2)),pad=Math.min(.035,f/2,(1-f)/2);

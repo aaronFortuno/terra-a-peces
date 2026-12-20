@@ -1,5 +1,6 @@
 import {noise} from './water.js';
 import {profile as edgeElevation} from './modular.js';
+import {sand} from './landforms.js';
 
 import {landscapesByScale} from './scales.js';
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
@@ -89,6 +90,7 @@ function fringe(t,u,v,x,y,z,patch){
 }
 
 export function woodland(t,u,v,z){
+  if(sand(t,u,v))return 0;
   const margin=t.rim?Math.min(u,v,1-u,1-v):1;
   const modular=t.revision>=21&&t.rim;
   const continuous=modular||t.revision>=19&&t.rim&&t.hydro.near[4]>=2;

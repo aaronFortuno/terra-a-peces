@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.43.0-beta.1 · Dunes i pinzell continu
+
+- Arrossega el pinzell sobre el visor o el mapa. El relleu es modifica quan deixes anar el punter i pots desfer tota la passada de cop.
+- Pinta dunes i desert rocós amb vores compatibles amb les planes. Tanca el pinzell per tornar a girar la maqueta.
+- Una visita breu presenta el taller el primer cop que hi entres. La pots repetir des de «Guia» al peu de la pàgina.
+- El quadre de privadesa explica quines estadístiques recull Umami al web públic.
+
 ## 0.42.0-beta.1 · Retalls i detalls del paisatge
 
 - Passa per sobre del signe − de qualsevol vora per veure la franja que retiraràs. El signe + la recupera, també després de desar el tauler.

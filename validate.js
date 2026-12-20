@@ -13,6 +13,19 @@ import {sideOf,intervals} from './sizes.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
+import {sand} from './landforms.js';
+import {payload} from './analytics.js';
+
+// Només viatgen categories conegudes, ni fitxers ni dades del disseny.
+{
+  const page=payload('event',{url:'/?seed=12#x',referrer:'extern'});
+  assert.equal(page.url,'/');
+  assert(!('referrer' in page));
+  assert.equal(payload('identify',{name:'descarrega'}),false);
+  assert.equal(payload('event',{name:'edita_paisatge',data:{tipus:'lliure'}}),false);
+  assert.deepEqual(payload('event',{name:'descarrega',data:{tipus:'3mf',fitxer:'nom.3mf'}}),
+    {...page,name:'descarrega',data:{tipus:'3mf'}});
+}
 import {bounds,convertZone,selectionBox} from './zones.js';
 import {createHash} from 'node:crypto';
 import {sampleFor,newBoard,available,choices,lake,refresh} from './terrain.js';
@@ -1847,6 +1860,35 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   for(const i of [1,3,33,50,52,68]){
     const t=linked.tiles[i];check(t);
     for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+}
+// Les dues formes àrides comparteixen el mateix encaix que la plana.
+for(const scale of ['local','regional','continental']){
+  const b=landscape('random',4,4,43,'mixed',38,scale,50,false);
+  b.land.fill(1);b.summits={};solve(b);
+  for(const brush of ['dunes','desert']){
+    const stroke=startStroke('paint',{brush});
+    extendStroke(b,stroke,4);extendStroke(b,stroke,7);
+    const next=finishStroke(b,stroke);
+    assert.deepEqual(deserialize(serialize(next)),next);
+    for(let i=4;i<=7;i++){
+      const t=next.tiles[i],g=geometry(t);
+      assert.equal(t.summit,brush);
+      assert(fits(g.rim,geometry(b.tiles[i]).rim,0));
+      assert(!sand(t,.5,0));
+      assert.equal(sand(t,1,.5),i<7);
+      assert.equal(sand(t,0,.5),i>4);
+      assert(g.labels.includes(0));
+      if(i===5){
+        if(brush==='desert')assert(g.labels.includes(3));
+        check(t);
+        for(const part of printParts(t,defaults(8)))checkPart(part);
+      }
+      if(i<7){
+        const east=geometry(next.tiles[i+1]).rim;
+        assert(fits(g.rim,east,0,1)&&fits(east,g.rim,0,3));
+      }
+    }
   }
 }
 // Afegir franges conserva la posició, els traços i la cota de sortida.

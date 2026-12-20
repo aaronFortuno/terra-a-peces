@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.42
+## Què es pot combinar a la beta 0.43
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,12 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Paisatges àrids i pinzell · 0.43
+
+Les formes opcionals `dunes` i `desert` aprofiten la cota de plana dels taulers amb generador 38. Només s’apliquen quan es pinten. Es mantenen les vores i la geometria de les llavors ja desades. El gest complet es valida en deixar anar el punter.
+
+La guia es pot repetir al peu del taller. Només el domini públic activa Umami. Els esdeveniments admeten categories tancades d'escala, eina, format i recorregut, sense dades del tauler.
 
 ## Retalls i detalls del paisatge · 0.42
 

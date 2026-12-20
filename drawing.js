@@ -2,7 +2,7 @@ import {startStroke,extendStroke} from './strokes.js';
 
 // Un únic gest a la vegada. Capturem el punter abans d’OrbitControls
 // només si comença damunt d’una peça amb una eina de dibuix activa.
-export function bindDrawing({canvas,grid,board,mode,hit,preview,commit}){
+export function bindDrawing({canvas,grid,board,mode,hit,begin,preview,commit}){
   let drag=null,skipClick=false;
   grid.addEventListener('click',e=>{
     if(skipClick&&e.detail)e.stopImmediatePropagation();
@@ -35,6 +35,7 @@ export function bindDrawing({canvas,grid,board,mode,hit,preview,commit}){
       const i=index(e,surface);
       if(i==null)return;
       e.stopImmediatePropagation();e.preventDefault();
+      begin?.();
       skipClick=surface===grid;
       surface.setPointerCapture(e.pointerId);
       drag={surface,id:e.pointerId,board:board(),stroke:startStroke(options.tool,options)};

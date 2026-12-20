@@ -1,6 +1,6 @@
 import {checkPaint,applyPaint} from './landscape.js';
 import {alpineNames} from './glacial.js';
-import {reliefNames} from './landforms.js';
+import {reliefNames,arid} from './landforms.js';
 import {canLink,edgeKey} from './places.js';
 import {canAdd,finished,connectShore,setRoutes,solve} from './hydrology.js';
 
@@ -23,7 +23,7 @@ export function between(nx,a,b,usable=()=>true){
 
 function formAt(board,i,brush){
   const summit=Object.hasOwn(alpineNames,brush)?brush:null;
-  const level=summit==='fjord'?0:Object.hasOwn(reliefNames,summit)?Math.max(1,board.land[i]):
+  const level=summit==='fjord'?0:arid(summit)?1:Object.hasOwn(reliefNames,summit)?Math.max(1,board.land[i]):
     ['valley','cirque','tarn'].includes(summit)?Math.max(2,board.land[i]):summit?3:Number(brush);
   return {level,summit};
 }

@@ -6,7 +6,10 @@ import {startStroke,extendStroke,finishStroke} from './strokes.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {board,sea} from './land.js';
 import {newBoard,choices,names,levels,heights,refresh,profiles,available,directions,keys} from './terrain.js';
-import {fjordSide,reliefNames} from './landforms.js';
+import {fjordSide,reliefNames,sand} from './landforms.js';
+import {track} from './analytics.js';
+import {setupTour} from './tour.js';
+import {worldTile} from './coordinates.js';
 import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
 import {shoreNames} from './coast.js';
@@ -231,7 +234,7 @@ function pose(plan=false){
   camera.up.set(0,0,1);camera.position.set(0,-.00001,800);camera.zoom=1;
   controls=new OrbitControls(camera,renderer.domElement);
   controls.target.set(0,0,8);
-  controls.enableRotate=!plan;controls.minZoom=.65;controls.maxZoom=Math.max(8,data.nx,data.ny);
+  controls.enableRotate=!plan&&!painting;controls.minZoom=.65;controls.maxZoom=Math.max(8,data.nx,data.ny);
   controls.maxPolarAngle=solo?Math.PI-.001:1.48;
   controls.addEventListener('change',draw);
   $('angle').setAttribute('aria-pressed',String(!plan));$('top').setAttribute('aria-pressed',String(plan));
@@ -415,9 +418,11 @@ function mapDraw(){
   map.width=z*2;map.height=Math.round(h*2);map.style.height=h+'px';ctx.scale(2,2);
   for(const [i,t] of tiles.entries()){
     const {water,positions}=group.children[i].userData,x=gap+t.c*cell,y=gap+t.r*cell,n=large?16:32;
+    const dry=t.hydro?.sand&&worldTile(t);
     for(let v=0;v<n;v++)for(let u=0;u<n;u++){
       const step=intervals(t),k=Math.round((v+.5)*step/n)*(step+1)+Math.round((u+.5)*step/n),height=positions[3*k+2];
       ctx.fillStyle=water[k]&&(!draft||draft.routes.length||coast(i,data))?'#419ab4':height<4.96?'#eed097':height<8?'#89ae70':height<13?'#507e57':height<22?'#998773':'#dfdac8';
+      if(dry&&!water[k]&&sand(dry,(u+.5)/n,(v+.5)/n))ctx.fillStyle=t.summit==='desert'&&height>9?'#998773':'#e4b272';
       ctx.fillRect(x+u*cell/n,y+v*cell/n,cell/n+.6,cell/n+.6);
     }
     ctx.lineWidth=1;ctx.strokeStyle='#ffffffa0';ctx.strokeRect(x,y,cell,cell);
@@ -732,6 +737,7 @@ canvas.onpointerup=e=>{
 };
 function drawingMode(){
   if(solo||trial||building||exporting)return null;
+  if(painting)return {tool:'paint',brush:brushes.value};
   if(roadEdit)return {tool:'road',erase:$('roadMode').value==='erase'};
   if(draft)return {tool:'river',draft};
   return null;
@@ -810,12 +816,14 @@ function showStroke(s){
     }
   };
   if(terrain){
-    highlight(s.last,s.blocked.size?'#df694c':color);
+    for(const i of s.changes.keys())highlight(i,color);
+    for(const i of s.blocked)highlight(i,'#df694c');
+    highlight(s.last,color);
   }else showPath(s.path,color);
-  const n=s.path.length;
+  const n=terrain?s.changes.size:s.path.length;
   status.hidden=false;
-  status.textContent=terrain?id(data.tiles[s.last])+' · '+(s.blocked.size?'Peça protegida':label):
-    label+' · '+n+(n===1?' peça':' peces');
+  status.textContent=terrain&&n+s.blocked.size<=1?id(data.tiles[s.last])+' · '+(s.blocked.size?'Peça protegida':label):
+    label+' · '+n+(n===1?' peça':' peces')+(s.blocked.size?' · 🔒 '+s.blocked.size:'');
   if(innerWidth<=760){
     savedSize??=$('size').textContent;
     $('size').textContent=status.textContent;
@@ -828,6 +836,7 @@ function commitStroke(s){
   let next;
   try{next=finishStroke(data,s)}
   catch(error){$('help').textContent=error.message;return}
+  if(next)track('edita_paisatge',s.tool);
   if(s.tool==='river'){
     if(next){stopDrawing();applyBasin(next,s.path[0]);return}
     draft.path=s.path;updateDraft();
@@ -844,7 +853,8 @@ function commitStroke(s){
     if(note)$('help').textContent=note;
   }
 }
-const cancelStroke=bindDrawing({canvas,grid,board:()=>data,mode:drawingMode,hit:hitTile,preview:showStroke,commit:commitStroke});
+const cancelStroke=bindDrawing({canvas,grid,board:()=>data,mode:drawingMode,hit:hitTile,
+  begin:()=>{start=null;clearHover()},preview:showStroke,commit:commitStroke});
 const brushes=createPalette($('paintBar'),stage,$('toolbox'),()=>{clearHover();updateHelp()});
 let hovered=null;
 function clearHover(){
@@ -1368,12 +1378,14 @@ function brushHint(){
   switch(brushes.value){
     case 'fluvial':return 'Toca una peça amb riu per seguir la llera. Sense riu, hi haurà una vall seca.';
     case 'volcano':case 'plateau':return 'Toca una peça de terra. A «Forma de la peça» pots provar altres variants amb les mateixes vores.';
-    default:return 'Toca una peça per pintar-la. El vermell indica que està protegida.';
+    case 'dunes':case 'desert':return 'Arrossega per pintar sorra amb vores de plana. Les peces vermelles es conserven.';
+    default:return 'Toca una peça o arrossega per pintar-ne unes quantes. Les vermelles estan protegides.';
   }
 }
 function setPaint(on){
-  clearHover();
+  cancelStroke();clearHover();
   painting=on;
+  controls.enableRotate=!on&&camera===perspective;
   if(on&&solo)preview(false);
   $('coastTools').hidden=on||!data.land;
   $('drawRiver').hidden=$('tributary').hidden=on;
@@ -1799,6 +1811,7 @@ $('randomForm').onsubmit=e=>{
       if((x<data.nx||y<data.ny)&&!confirm('Es perdran les peces que quedin fora del tauler. Vols retallar-lo?'))return;
     }else if(needsConfirmation('personal')&&!confirm('Vols substituir el tauler personal? Es perdran els canvis sense desar.'))return;
     $('generate').close();init('random',next);
+    if(!resizing)track('genera_tauler',next.scale);
   }catch(err){$('sizeError').textContent=err.message}
 };
 $('reset').onclick=()=>{
@@ -1806,6 +1819,7 @@ $('reset').onclick=()=>{
     init(tab,original(data,tab));
 };
 function save(bytes,name){
+  track('descarrega',name.split('.').at(-1).toLowerCase());
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 bindTrays(save,()=>({board:data,index:active,objects:group.children}));
@@ -1942,6 +1956,7 @@ for(const panel of document.querySelectorAll('aside>.panel')){
     }
     if(!panel.open)return;
     if(panel.id==='boardPanel')mapDraw();
+    if($('tour').open)return;
     if(matchMedia('(max-width:760px),(max-height:520px)').matches){
       const bar=panel.parentElement;
       if(bar.id==='printSide')bar.scrollTop=0;
@@ -1950,3 +1965,4 @@ for(const panel of document.querySelectorAll('aside>.panel')){
   });
 }
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);
+setupTour($,sidePanel,()=>painting||draft||roadEdit||zoning||matching);

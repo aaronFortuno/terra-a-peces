@@ -4,7 +4,19 @@ const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const mix=(a,b,k)=>a+(b-a)*k;
 const margin=(u,v)=>Math.min(u,v,1-u,1-v);
 const across=[1,5,7,3];
-export const reliefNames={volcano:'Volcà',plateau:'Altiplà',fluvial:'Vall fluvial en V',gorge:'Congost',fjord:'Fiord'};
+export const reliefNames={volcano:'Volcà',plateau:'Altiplà',fluvial:'Vall fluvial en V',gorge:'Congost',fjord:'Fiord',dunes:'Dunes',desert:'Desert rocós'};
+export const arid=form=>form==='dunes'||form==='desert';
+
+// La sorra s'acosta a les vores sense canviar el perfil modular de plana.
+export function sand(t,u,v){
+  const near=t.hydro?.sand;
+  if(!near)return false;
+  const x=u<.5?0:2,y=v<.5?0:6,a=Math.min(u,1-u),b=Math.min(v,1-v);
+  if(a>.19&&b>.19)return true;
+  const d=Math.min(near[3+x]?1:a,near[1+y]?1:b,near[x+y]?1:Math.hypot(a,b));
+  const X=t.c+u,Y=t.r+v,p=t.seed%17;
+  return d>.092+.036*Math.sin(X*14+Y*9+p)+.027*Math.cos(X*7-Y*17-p);
+}
 
 // Distància des de la riba en fraccions de peça. La cota de referència
 // segueix el curs resolt, inclosos els revolts i les confluències.
@@ -41,6 +53,21 @@ export function fjordSide(t){
 export function reliefProfile(t,noise){
   if(t.zone||!Object.hasOwn(reliefNames,t.summit))return null;
   const p=t.variant*2.39+17*t.c+3*t.r+t.seed%37;
+  if(arid(t.summit)){
+    const angle=.48+.36*Math.sin(p),c=Math.cos(angle),s=Math.sin(angle);
+    return (u,v,z)=>{
+      const w=smooth((margin(u,v)-.025)/.16);
+      if(!w)return z;
+      const x=u*c+v*s,y=v*c-u*s;
+      const n=noise(x*6+p,y*6),bend=.058*Math.sin(7*y+p)+.022*n;
+      const phase=21*(x+bend)+p;
+      const crest=.5+.5*Math.sin(phase+.54*Math.sin(phase));
+      const dune=6.6+(.95+.42*Math.cos(8*y-p))*2.2*crest+.33*n;
+      if(t.summit==='dunes')return mix(z,dune,w);
+      const rock=smooth((noise(x*3+p,y*3)+.25*n-.14)*3);
+      return mix(z,6.8+.65*n+rock*(4.7+n)+.32*crest,w);
+    };
+  }
   const dx=.055*Math.sin(p),dy=.05*Math.cos(3*p);
   if(t.summit==='fjord'){
     const side=fjordSide(t);

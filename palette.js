@@ -12,6 +12,8 @@ const forms=[
   ['volcano','Volcà','M0 20L8 13L12 6H21L25 13L32 20V22H0Z','M12 6L16 10L21 6Z','#af644a'],
   ['plateau','Altiplà','M0 18L6 15L10 6H24L27 14L32 19V22H0Z','M9 9H24','#ae8551'],
   ['fluvial','Vall fluvial en V','M0 5H4L16 18L29 5H32V22H0Z','M4 5L16 18L29 5','#84905c'],
+  ['dunes','Dunes','M0 15Q10 1 17 12Q26 6 32 14V22H0Z','M4 17Q13 7 22 17M13 18Q24 10 30 16','#d29a43'],
+  ['desert','Desert rocós','M0 18L6 15L9 5H14L17 16L21 15L23 9H27L30 17L32 18V22H0Z','M9 8H14M23 12H27M5 19H26','#b07049'],
 ];
 
 export function createPalette(panel,stage,anchor,change){
@@ -67,7 +69,7 @@ export function createPalette(panel,stage,anchor,change){
       for(const button of buttons){
         const key=button.dataset.brush;
         const required=key.length===1?0:['peak','ridge'].includes(key)?17:
-          ['valley','cirque','tarn'].includes(key)?18:33;
+          ['valley','cirque','tarn'].includes(key)?18:['dunes','desert'].includes(key)?38:33;
         button.hidden=!(version>=required);
       }
       if(selected.hidden)select(buttons[3]);
