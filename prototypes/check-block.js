@@ -8,6 +8,7 @@ import {sides} from '../sizes.js';
 import {blockSize,trayBlock} from '../tray-block.js';
 
 const size=blockSize();
+assert.equal(size.gap,.1);assert.equal(size.divider,1);
 const near=(x,y)=>assert(Math.abs(x-y)<.00002,`${x} ≠ ${y}`);
 function check(bytes,top,size){
   const {side,width,depth,pitch,gap,divider}=size;
@@ -86,6 +87,6 @@ for(const [name,input] of [['marc',null],['bloc',sample]]){
   check(bytes,input&&surface(geometry(input)),size);
   if(process.argv.includes('--stl')){
     mkdirSync('tmp',{recursive:true});
-    writeFileSync(`tmp/${name}-B1-2x2-70mm-separador-1mm.stl`,bytes);
+    writeFileSync(`tmp/${name}-B1-2x2-70mm-separador-1mm-joc-${size.gap}mm.stl`,bytes);
   }
 }

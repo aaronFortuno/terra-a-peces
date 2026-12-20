@@ -22,11 +22,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import {Zip,ZipDeflate,strToU8,ZipPassThrough} from 'fflate';
-import {planAMS} from './ams.js';
+import {planAMS,coverage,choosePalette,validCapacity,defaultCapacity} from './ams.js';
+import {skin} from './cover.js';
+import {fittedGeometry} from './tray-block.js';
 import {regions} from './mesh.js';
 import {printParts} from './print-parts.js';
 import {serialize} from './composition.js';
-import {printProfile} from './filaments.js';
+import {printProfile,protectedTypes,keepSand,namesFor} from './filaments.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 function writeMesh(xml,part,id,index){
   xml.push(`<object id="${id}" name="${esc(part.name)}" type="model" pid="1" pindex="${index}"><mesh><vertices>`);
@@ -91,7 +93,31 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   put('composicio.json',strToU8(serialize(board)));
   archive.end();return new Blob(chunks,{type:'application/zip'});
 }
-async function project(board,plates,profile,onProgress){
+// Un sol conjunt de bobines per a tota la regió. El recompte es fa sobre
+// la malla unida, que pot tenir colors diferents dels de les peces soltes.
+export async function bambuBlock(board,area,size,capacity=defaultCapacity,limit=true,confirmColors=()=>true){
+  if(!validCapacity(capacity))throw Error('Capacitat de la impressora invàlida.');
+  const source=printProfile(board);
+  let profile=source;
+  const lower=source.colors.length===1?0:skin;
+  let prepared=fittedGeometry(area,size,lower);
+  if(source.auto){
+    const {count,beach}=coverage(prepared,lower);
+    const priorities=protectedTypes(board,source).slice(0,capacity);
+    const choice=choosePalette(count,source,priorities,beach&&keepSand(board,source),!limit,capacity);
+    const slots=choice.selected.sort((a,b)=>a-b);
+    profile={colors:slots.map(i=>source.colors[i]),assignments:choice.assignments.map(i=>slots.indexOf(i)),base:slots.indexOf(choice.base)};
+    profile.names=namesFor(profile);
+    if(slots.length===1)prepared=fittedGeometry(area,size);
+  }
+  if(profile.colors.length>capacity&&!confirmColors(profile.colors.length))return null;
+  const name=code(area.tiles[0])+'-'+code(area.tiles.at(-1))+' B1';
+  const offset=(bed-size.width)/2;
+  const fit={model:'B1',c:area.c,r:area.r,cols:2,rows:2,groove:area.groove,...size,colors:profile.colors,assignments:profile.assignments,base:profile.base??profile.assignments[0]};
+  return project(board,[[{area,x:offset,y:offset,name,prepared}]],profile,()=>{},fit);
+}
+
+async function project(board,plates,profile,onProgress,fit){
   const {colors,names}=profile;
   const chunks=[],zip=new Zip((err,bytes)=>{if(err)throw err;chunks.push(bytes)});
   function entry(name){
@@ -101,7 +127,21 @@ async function project(board,plates,profile,onProgress){
   const put=(name,bytes)=>entry(name).push(bytes,true);
   for(const [name,bytes] of Object.entries(headers))put(name,bytes);
   put('Metadata/composicio.json',strToU8(serialize(board)));
-  put('Metadata/project_settings.config',strToU8(JSON.stringify({printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())})));
+  if(fit)put('Metadata/bloc.json',strToU8(JSON.stringify(fit)));
+  const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())};
+  // Bambu Studio 2.9 necessita les llistes de perfils i purgues completes
+  // en importar per CLI. Els identificadors buits deixen triar el perfil local.
+  if(fit)Object.assign(config,{
+    printable_height:'256',different_settings_to_system:Array(colors.length+2).fill(''),
+    print_settings_id:'',printer_model:'',printer_settings_id:'',
+    filament_settings_id:colors.map(()=>''),filament_ids:colors.map(()=>''),
+    filament_type:colors.map(()=>'PLA'),filament_diameter:colors.map(()=>'1.75'),nozzle_diameter:['0.4'],
+    wipe_tower_x:['15'],wipe_tower_y:['220'],
+    flush_volumes_vector:Array(colors.length*2).fill('140'),
+    flush_volumes_matrix:colors.flatMap((_,i)=>colors.map((_,j)=>i===j?'0':'280')),
+    version:'02.09.02.65'
+  });
+  put('Metadata/project_settings.config',strToU8(JSON.stringify(config)));
   const stream=entry('3D/3dmodel.model');
   let lines=[];
   const flush=()=>{stream.push(strToU8(lines.join('\n')+'\n'),false);lines=[]};
@@ -115,11 +155,11 @@ async function project(board,plates,profile,onProgress){
   let next=2,instance=1;
   for(const [i,blocks] of plates.entries()){
     const instances=[];
-    for(const [j,{area,x,y,name,local,localBase}] of blocks.entries()){
+    for(const [j,{area,x,y,name,local,localBase,prepared}] of blocks.entries()){
       await onProgress(i+1,plates.length,j+1,blocks.length);
       const ids=[],parts=[];
       const current=local?{colors,names,assignments:local,base:localBase}:profile;
-      for(const part of printParts(area,current)){
+      for(const part of printParts(area,current,prepared)){
         const id=next++;
         writeMesh(xml,part,id,part.id);
         parts.push(bambuPart(part,id,part.id+1));ids.push(id);

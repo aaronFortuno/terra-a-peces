@@ -32,7 +32,7 @@ Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers
 ## Camps i codis generatius · 0.51
 
 - Safates S1 per a tessel·les de 50, 60 i 70 mm. Les 432 combinacions de dimensions, jocs i separadors passen els controls digitals. Les 144 safates de 50 mm conserven la geometria original. Cal comprovar la vora fina i l’ajust físic amb tessel·les de 70 mm.
-- Bloc B1 al taller. A **Peça o bloc**, el format de 2 × 2 per a safata exporta una malla STL amb ranures creuades. El marc de prova comparteix l’ajust del bloc. `node prototypes/check-block.js --stl` reprodueix el cas de referència A9–B10 (Sorpresa, 8 × 24, llavor 43, escala local, generador 47). Pendents la prova física i l’extensió a lots i 3MF.
+- Bloc B1 al taller (0.53). A **Peça o bloc**, el format de 2 × 2 per a safata exporta un STL monocrom o un 3MF multicolor amb ranures creuades. El marc de prova comparteix l’ajust del bloc. `node prototypes/check-block.js --stl` i `node validate-block.js` reprodueixen el cas A9–B10 (Sorpresa, 8 × 24, llavor 43, escala local, generador 47). Bambu Studio ha laminat el bloc de 70 mm per tessel·la en una placa amb quatre filaments. Pendents l’encaix físic i l’extensió a lots.
 
 - Sorpresa 8 × 24, llavor 43, peces de 70 mm i quatre filaments. Es generen 45 parcel·les locals en sis peces i 113 de regionals en 21 peces. Les 352 unions de cada escala encaixen en tots dos sentits. Queda pendent la prova física dels solcs i dels gravats.
 - El diccionari de la v47 es defineix a `piece-code.js`. Cal conservar l’ordre de l’alfabet, les sèries, els intervals, les opcions i el generador d’aquesta revisió. El control de referència és **FV2F7**. Els 576 STL de la prova a tres escales s’han reproduït a partir del codi sense inventari.
@@ -337,4 +337,4 @@ La conca fixa de la beta 0.3 es recupera amb les cotes originals. Dibuixar-hi un
 4. **Impressió i paisatge.** Comprovar al laminador la cobertura de color en vessants abruptes, la torre de purga i els encaixos de les peces soltes. Estudiar ponts oblics i entre peces, accessos de les masies i altres formes d’arbre.
 5. **Safates i lots.** Validar físicament la safata S1 amb el bloc B1 i les peces soltes.
 
-Amb costat L, joc lateral j per banda i separador s, N cel·les ocupen N × (L + 2j + s) mm. Amb joc de 0,2 mm i separador d’1 mm, 4 × 4 de 50 mm fan 205,6 mm i 3 × 3 de 70 mm fan 214,2 mm. Cal tenir en compte el marge de placa i dividir el lot quan calgui.
+Amb costat L, joc lateral j per banda i separador s, N cel·les ocupen N × (L + 2j + s) mm. Amb joc de 0,1 mm i separador d’1 mm, 4 × 4 de 50 mm fan 204,8 mm i 3 × 3 de 70 mm fan 213,6 mm. Cal tenir en compte el marge de placa i dividir el lot quan calgui.

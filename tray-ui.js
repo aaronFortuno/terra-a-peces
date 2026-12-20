@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {tray,butterfly,flexKey,flexPlate,gaps,dividers,mm,testPlate,trayKit,traySize,floor,depth} from './tray.js';
+import {tray,butterfly,flexKey,flexPlate,gaps,dividers,mm,testPlate,trayKit,traySize,floor,depth,defaultGap,defaultDivider} from './tray.js';
 import {binarySTL} from './mesh.js';
 import {sideOf,sides} from './sizes.js';
 
@@ -13,10 +13,10 @@ export function bindTrays(save,current,refreshBlock){
     field.value='2';
   }
   for(const j of gaps)gap.add(new Option(mm(j)+' mm',j));
-  gap.value='0.2';
+  gap.value=String(defaultGap);
   const separation=$('trayDivider');
   for(const d of dividers)separation.add(new Option(mm(d)+' mm · vores de '+mm(d/2)+' mm',d));
-  separation.value='2';
+  separation.value=String(defaultDivider);
   // El taller i la safata comparteixen el mateix ajust físic. Si es canvia
   // al diàleg, refem la vista del bloc una sola vegada en tancar-lo.
   const blockGap=$('blockGap'),blockDivider=$('blockDivider');

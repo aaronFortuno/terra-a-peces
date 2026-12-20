@@ -36,7 +36,7 @@ import {palette,skin} from './cover.js';
 import {landscapesByScale} from './scales.js';
 import {coverage,planAMS,validCapacity,defaultCapacity,maxCapacity} from './ams.js';
 import {categories,defaults,settings,automatic,namesFor,keepSand} from './filaments.js';
-import {bambuProject,plateLayout} from './bambu.js';
+import {bambuProject,bambuBlock,plateLayout} from './bambu.js';
 import {finishBoard,serialize,deserialize,sameBoard} from './composition.js';
 import {sideOf,intervals,kmPerTile,perPlate,sizeError} from './sizes.js';
 import {resizeLandscape,growLandscape,cropLandscape,reuseIndices} from './resize.js';
@@ -209,13 +209,13 @@ const draw=()=>{
     actions.reset();return;
   }
   const length=sideOf(data);
-  actions.render(data,active,length+(spread?6:0),length,!!data.land&&data.version>=23&&!painting,hovered);
+  actions.render(data,active,boardPitch(),length,!!data.land&&data.version>=23&&!painting,hovered);
 };
 function fit(reset=false){
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
   renderer.setSize(w,h);
   const pair=trial&&trial.side>=0;
-  const length=sideOf(data),pitch=length+(spread?6:0);
+  const length=sideOf(data),pitch=boardPitch();
   const x=pair?(trial.side%2?2:1)*length:solo?solo.userData.cols*length:data.nx*pitch;
   const y=pair?(trial.side%2?1:2)*length:solo?solo.userData.rows*length:data.ny*pitch;
   const expandable=!solo&&!trial&&data.land&&data.version>=23;
@@ -255,8 +255,11 @@ function pose(plan=false){
   $('angle').setAttribute('aria-pressed',String(!plan));$('top').setAttribute('aria-pressed',String(plan));
   fit(true);
 }
+function boardPitch(){
+  return trial?sideOf(data):spread?sideOf(data)+6:fitSize().pitch;
+}
 function place(){
-  const half=sideOf(data)/2,pitch=2*half+(spread&&!trial?6:0);
+  const half=sideOf(data)/2,pitch=boardPitch();
   for(const [i,tile] of data.tiles.entries()){
     const obj=group.children[i],side=trial?.side??-1,other=trial?.index;
     const selected=i===active||i===other;
@@ -365,7 +368,7 @@ function appearance(){
   const dims=solo?.userData;
   $('size').textContent=solo?fmt(dims.width??dims.cols*sideOf(data))+' × '+fmt(dims.width??dims.rows*sideOf(data))+' mm'+(dims.width?' · Bloc per a safata':' · Gira per veure la base'):
     trial?'Prova d’encaix · El tauler original es conserva':
-    data.tiles.length+' peces · '+data.nx*sideOf(data)/10+' × '+data.ny*sideOf(data)/10+' cm';
+    data.tiles.length+' peces · '+fmt(data.nx*fitSize().pitch/10)+' × '+fmt(data.ny*fitSize().pitch/10)+' cm amb safata';
   draw();
 }
 function dispose(obj){obj.traverse(child=>child.geometry?.dispose());}
@@ -570,6 +573,9 @@ function preview(on,reset=false){
   const size=fittedBlock()?fitSize():null;
   $('blockError').hidden=true;
   $('blockFit').hidden=!size;
+  $('block3mf').hidden=!size;
+  $('one').classList.toggle('primary',!size);
+  syncBlockPrint();
   $('blockBase').hidden=!size;
   $('blockBase').textContent='Veure la base';
   const t=data.tiles[active],range=id(area.tiles[0])+'–'+id(area.tiles.at(-1));
@@ -1798,6 +1804,7 @@ function syncPriorities(profile,plan,item){
   $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
 }
 function syncMaterials(){
+  syncBlockPrint();
   const profile=settings(data),{colors,assignments}=profile,count=colors.length;
   const plan=currentPlan(),item=plan?.tileColors[active],prefix=plan?'C':'F';
   syncPriorities(profile,plan,item);
@@ -2052,9 +2059,40 @@ function save(bytes,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
-  if(fittedBlock())preview(!!solo);
+  place();guide3d();fit();
+  if(fittedBlock())preview(!!solo);else appearance();
 });
-const fitName=s=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.stl';
+const fitName=(s,ext='stl')=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.'+ext;
+function syncBlockPrint(){
+  const auto=!!settings(data).auto;
+  $('blockLimitRow').hidden=!fittedBlock()||!auto||slotsAvailable>=categories.length;
+  $('blockLimitText').textContent='Limita el bloc a '+filamentLabel(slotsAvailable);
+  $('block3mf').disabled=exporting||!!draft;
+}
+function blockName(area,size,ext){
+  return title()+'-'+id(area.tiles[0])+'-'+id(area.tiles.at(-1))+(area.groove?'-solc':'')+'-'+fitName(size,ext);
+}
+$('block3mf').onclick=async()=>{
+  if(exporting||draft||!fittedBlock())return;
+  const btn=$('block3mf'),label=btn.textContent;
+  const area=selection(),size=fitSize(),name=blockName(area,size,'3mf');
+  const limit=$('blockLimit').checked,capacity=slotsAvailable;
+  $('blockError').hidden=true;
+  exporting=btn.disabled=$('threeMF').disabled=$('all').disabled=true;
+  btn.textContent='Preparant el bloc…';
+  try{
+    const snapshot=structuredClone({board:data,area});
+    await new Promise(resolve=>setTimeout(resolve,30));
+    const blob=await bambuBlock(snapshot.board,snapshot.area,size,capacity,limit,
+      n=>confirm('El bloc necessita '+filamentLabel(n)+' i la impressora en pot gestionar '+capacity+'. Vols continuar?'));
+    if(blob)save(blob,name);
+  }catch(err){blockError(err)}
+  finally{
+    exporting=false;btn.textContent=label;
+    $('threeMF').disabled=$('all').disabled=!!draft;
+    syncBlockPrint();draw();
+  }
+};
 $('blockFrame').onclick=()=>{
   const size=fitSize();
   save(trayBlock(null,size),'marc-'+fitName(size));
@@ -2081,7 +2119,7 @@ $('one').onclick=()=>{
   if(fittedBlock()){
     const size=fitSize();
     $('blockError').hidden=true;
-    try{save(trayBlock(area,size),title()+'-'+id(tiles[0])+'-'+id(tiles.at(-1))+(area.groove?'-solc':'')+'-'+fitName(size))}
+    try{save(trayBlock(area,size),blockName(area,size,'stl'))}
     catch(err){blockError(err)}
     return;
   }

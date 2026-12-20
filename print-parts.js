@@ -7,13 +7,13 @@ import {categories,defaults,typesFor,namesFor} from './filaments.js';
 // tenen colors diferents, dividim l'aresta per la meitat. Als punts triples
 // afegim el baricentre. Així dues taques del mateix color no s'uneixen
 // únicament per una aresta vertical.
-export function* printParts(area,profile=defaults()){
+export function* printParts(area,profile=defaults(),prepared){
   if(profile.colors.length===1){
-    const g=geometry(area);
+    const g=prepared??geometry(area);
     yield core({...g,...surface(g)},0);
     return;
   }
-  const g=geometry(area,undefined,skin);
+  const g=prepared??geometry(area,undefined,skin);
   const {assignments,names=namesFor(profile)}=profile;
   const coreMesh=g.vault?.core?surface({...g,deck:{vertices:[],faces:[],contacts:new Set()}}):null;
   yield core(coreMesh?{...g,...coreMesh}:g,profile.base??assignments[0]);

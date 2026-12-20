@@ -1,16 +1,24 @@
 // Bloc B1 per a la safata S1. La peça i el marc comparteixen la base.
 import {geometry, surface, binarySTL} from './mesh.js';
 import {sideOf} from './sizes.js';
-import {traySize,lip} from './tray.js';
+import {traySize,lip,defaultGap,defaultDivider} from './tray.js';
 
-export function blockSize(side=70, gap=.2, divider=1){
+export function blockSize(side=70, gap=defaultGap, divider=defaultDivider){
   const {pitch}=traySize(2,2,gap,divider,side);
-  return {side,gap,divider,pitch,width:side+pitch,slot:pitch-side,depth:lip+.3};
+  return {side,gap,divider,pitch,width:side+pitch,slot:divider+2*gap,depth:lip+.3};
 }
 
 // El marc de prova conserva el perímetre, les quatre potes i les entrades
 // dels dos solcs. El bloc complet encreua els solcs també al centre.
 export function blockGeometry(block, size){
+  if(!block)return fittedGeometry(null,size);
+  const g=fittedGeometry(block,size);
+  return {...surface(g),walls:g.walls};
+}
+
+// Ajusta les coordenades abans de repartir els triangles en materials.
+// La pell, el nucli, els ponts i les voltes comparteixen la projecció B1.
+export function fittedGeometry(block,size,lower=0){
   const {side,pitch,width:w,depth}=size;
   const frame=!block;
   if(!frame&&(block.cols!==2||block.rows!==2||sideOf(block)!==side))
@@ -43,9 +51,16 @@ export function blockGeometry(block, size){
 
   // Absorbeix l'espai entre peces només a la banda central. Manté la
   // posició dels enllaços als punts mitjans i totes les cotes del relleu.
-  const {positions:p,indices}=surface(geometry(block));
+  const g=geometry(block,undefined,lower),p=g.positions;
   const project=t=>Math.fround(t+(pitch-side)*Math.max(0,Math.min(1,(t-side+5)/10)));
   const rims=[[],[],[],[]],m=2*side;
+  for(const patch of [g.deck,g.vault]){
+    if(!patch)continue;
+    const v=patch.vertices;
+    for(let i=0;i<v.length;i+=3){
+      v[i]=project(Math.fround(v[i]));v[i+1]=project(Math.fround(v[i+1]));
+    }
+  }
   for(let k=0;k<p.length;k+=3){
     const x=p[k],y=p[k+1],a=[project(x),project(y),p[k+2]];
     p[k]=a[0];p[k+1]=a[1];
@@ -72,7 +87,8 @@ export function blockGeometry(block, size){
       }else{tri(lower[a],mid[b+1],mid[b]);b++}
     }
   }
-  return {positions:p,indices,walls:Float32Array.from(out)};
+  g.walls=Float32Array.from(out);
+  return g;
 }
 
 export function trayBlock(block=null,size=blockSize()){

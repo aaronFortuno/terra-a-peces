@@ -7,8 +7,9 @@ import {strToU8,zipSync} from 'fflate';
 // divisòria. El joc de la peça i el de la clau són independents.
 export const dividers=[1,1.5,2],floor=3.8,lip=3.2,depth=2.6;
 export const gaps=[.1,.2,.3],fits=[.05,.15,.25];
+export const defaultGap=gaps[0],defaultDivider=dividers[0];
 const throat=3.3,tip=6,reach=6,slope=(tip-throat)/reach;
-export function traySize(cols,rows,gap=.2,divider=2,side=50){
+export function traySize(cols,rows,gap=defaultGap,divider=defaultDivider,side=50){
   if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=4)||!gaps.includes(gap)||!dividers.includes(divider)||!sides.includes(side))
     throw Error('Mida o joc de safata invàlids.');
   // Mateixa franja de suport de 8 mm sota cada peça i mateixes ranures S1.
@@ -42,7 +43,7 @@ function solid(){
   return {tri,cap,band,mesh:()=>Float32Array.from(pts)};
 }
 
-export function tray(cols,rows,gap=.2,divider=2,side=50){
+export function tray(cols,rows,gap=defaultGap,divider=defaultDivider,side=50){
   const {pitch,wall,radius,width:w,height:h}=traySize(cols,rows,gap,divider,side);
   const {tri,cap,band,mesh}=solid();
   const outline=rect(0,0,w,h),base=[],holes=[];
@@ -155,7 +156,7 @@ const label=j=>j.toFixed(2).replace('.','-');
 
 // Cinc cossos separats en un sol STL. El marge de 5 mm deixa espai
 // entre les dues bases. Les claus van ordenades de més justa a més ampla de joc.
-export function testPlate(gap,divider=2,side=50){
+export function testPlate(gap=defaultGap,divider=defaultDivider,side=50){
   const {pitch}=traySize(1,1,gap,divider,side);
   const sample=tray(1,1,gap,divider,side);
   const parts=[sample,sample,...fits.map(butterfly)];
@@ -171,7 +172,7 @@ export function testPlate(gap,divider=2,side=50){
   return points;
 }
 
-export function trayKit(cols,rows,gap=.2,flex=false,divider=2,side=50){
+export function trayKit(cols,rows,gap=defaultGap,flex=false,divider=defaultDivider,side=50){
   const {width,height,pitch,wall}=traySize(cols,rows,gap,divider,side);
   const files={},name='safata-S1-'+cols+'x'+rows+'-'+side+'mm-joc-'+label(gap)+(divider===2?'':'-separador-'+label(divider));
   const info=`Separadors de ${mm(divider)} mm i vores de ${mm(wall)} mm. Amb les peces centrades queden ${mm(divider+2*gap)} mm entre elles.

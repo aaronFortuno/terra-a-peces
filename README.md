@@ -18,7 +18,7 @@ En pantalles de 1.240 píxels o més, el taller d’edició queda a l’esquerra
 - **Forma de la peça** permet triar variants i poblacions o editar la regió seleccionada.
 - **Mida, escala i capes** controla les dimensions, l’escala, la vegetació, els ponts, els túnels i els detalls locals.
 - **Encaixos i inventari** permet provar peces compatibles i gestionar el mode modular.
-- **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL.
+- **Colors i materials** configura la impressora i els filaments. A **Descarrega** pots preparar **Tot el tauler** en 3MF o ZIP, o **Peça o bloc** en STL i, per als blocs de safata de 2 × 2, també en 3MF multicolor.
 
 ## Dibuixa sobre la maqueta
 
@@ -309,9 +309,13 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 A **Descarrega → Peça o bloc**, tria **2 × 2 · Amb ranures per a safata**. Toca una tessel·la del tauler per moure el quadrat ressaltat. La peça triada marca la cantonada superior esquerra sempre que hi hagi espai. **Veure la base** mostra les dues ranures creuades. **Torna al tauler** permet triar una altra regió.
 
-El bloc pren la mida de les tessel·les del tauler. Els selectors de separador i joc estan sincronitzats amb **Safates modulars** durant la sessió. Si ja tens la safata impresa, comprova tots dos valors. Per a peces de 70 mm, separador d’1 mm i joc de 0,2 mm per banda, el bloc fa 141,4 × 141,4 mm i les ranures fan 1,4 mm d’ample i 3,5 mm de fondària. Pots imprimir el **Marc de prova** per comprovar l’encaix abans de gastar filament en el relleu.
+El bloc pren la mida de les tessel·les del tauler. Els selectors de separador i joc estan sincronitzats amb **Safates modulars** durant la sessió. Si ja tens la safata impresa, comprova tots dos valors. Per a peces de 70 mm, separador d’1 mm i joc de 0,1 mm per banda, el bloc fa 141,2 × 141,2 mm i les ranures fan 1,2 mm d’ample i 3,5 mm de fondària. Pots imprimir el **Marc de prova** per comprovar l’encaix abans de gastar filament en el relleu.
 
-El bloc B1 es descarrega com un únic STL monocrom. Les ranures inferiors són independents del solc superior opcional. L’opció 2 × 2 ordinària i els lots de tot el tauler conserven la base amb encaixos de papallona.
+**Descarrega el bloc · 3MF** crea una sola peça en una placa, amb els filaments assignats als volums corresponents. En mode automàtic, el taller calcula una paleta comuna per a les quatre tessel·les i la limita a la capacitat de la impressora (quatre filaments inicialment). Pots desmarcar aquest límit. En mode manual es respecten les assignacions. Si se supera la capacitat, el taller et demana confirmació. El fitxer conserva el tauler a `Metadata/composicio.json` i les dimensions, la selecció i la paleta a `Metadata/bloc.json`.
+
+A Bambu Studio, obre el 3MF com a projecte, selecciona el perfil de la teva impressora i revisa els filaments i les purgues. La placa de referència és de 256 × 256 mm, amb PLA d’1,75 mm, broquet de 0,4 mm i una purga inicial de 280 mm³ entre colors. Recalcula-la per a les bobines que faràs servir.
+
+També pots descarregar l’STL monocrom. Les ranures inferiors són independents del solc superior opcional. L’opció 2 × 2 ordinària i els lots de tot el tauler conserven la base amb encaixos de papallona.
 
 ### Preparar la safata
 
@@ -319,15 +323,15 @@ A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a t
 
 Si la mida coincideix amb la del tauler, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.
 
-El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4, 60,4 o 70,4 mm. Tria el **Gruix del separador** a part del joc. Dues vores exteriors juntes sumen el gruix triat. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34, 44 o 54 mm permet empènyer la peça des de sota. **Combina safates amb la mateixa mida de peça, separador i joc** perquè coincideixin els centres de les ranures. Amb vores de 0,5 mm comprova al laminador que la paret quedi contínua.
+El joc inicial és de 0,1 mm per banda. Cada buit fa 50,2, 60,2 o 70,2 mm. Tria el **Gruix del separador** a part del joc. Dues vores exteriors juntes sumen el gruix triat. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34, 44 o 54 mm permet empènyer la peça des de sota. **Combina safates amb la mateixa mida de peça, separador i joc** perquè coincideixin els centres de les ranures. Amb vores de 0,5 mm comprova al laminador que la paret quedi contínua.
 
-| Separador | Vora exterior | Entre peces centrades amb joc de 0,2 mm | Safata 2 × 2 per a peces de 5 / 6 / 7 cm |
+| Separador | Vora exterior | Entre peces centrades amb joc de 0,1 mm | Safata 2 × 2 per a peces de 5 / 6 / 7 cm |
 | --- | --- | --- | --- |
-| 1 mm | 0,5 mm | 1,4 mm | 102,8 / 122,8 / 142,8 mm de costat |
-| 1,5 mm | 0,75 mm | 1,9 mm | 103,8 / 123,8 / 143,8 mm de costat |
-| 2 mm (inicial) | 1 mm | 2,4 mm | 104,8 / 124,8 / 144,8 mm de costat |
+| 1 mm (inicial) | 0,5 mm | 1,2 mm | 102,4 / 122,4 / 142,4 mm de costat |
+| 1,5 mm | 0,75 mm | 1,7 mm | 103,4 / 123,4 / 143,4 mm de costat |
+| 2 mm | 1 mm | 2,2 mm | 104,4 / 124,4 / 144,4 mm de costat |
 
-Amb tessel·les de 7 cm, separador d’1 mm i joc de 0,2 mm per banda, una safata de 3 × 3 ocupa 214,2 × 214,2 mm. Per a plaques de 200 × 200 mm imprimeix mòduls de 2 × 2 o més petits. Les papallones mantenen les dimensions originals.
+Amb tessel·les de 7 cm, separador d’1 mm i joc de 0,1 mm per banda, una safata de 3 × 3 ocupa 213,6 × 213,6 mm. Per a plaques de 200 × 200 mm imprimeix mòduls de 2 × 2 o més petits. Les papallones mantenen les dimensions originals.
 
 ### Papallona flexible F1 · Prova inicial
 
@@ -343,10 +347,10 @@ La unió vertical depèn de la fricció. Evita aixecar les safates carregades. L
 
 1. Obre **prova-encaix.stl** del ZIP al 100 %. Són cinc cossos separats. Conserva la disposició i comprova els ponts sobre les ranures al laminador. Amb les dues safates d’1 × 1 al darrere, les papallones tenen 0,05, 0,15 i 0,25 mm de joc d’esquerra a dreta.
 2. Ajunta les safates cap per avall i prova la papallona central. Si balla, prova l’esquerra. Si costa d’entrar, prova la dreta. Treu-la abans de separar les safates. Les papallones són petites i cal supervisió adulta.
-3. Gira el conjunt sobre la taula. Comprova que queda pla i que les tessel·les es poden posar i treure. Si cal, modifica el joc lateral de la tessel·la a 0,1 o 0,3 mm i repeteix la prova.
+3. Gira el conjunt sobre la taula. Comprova que queda pla i que les tessel·les es poden posar i treure. Si cal, modifica el joc lateral de la tessel·la a 0,2 o 0,3 mm i repeteix la prova.
 4. Imprimeix la safata final i una papallona per cada parella de ranures en contacte. Revisa la mida útil de la placa. Una safata de 4 × 4 supera els 200 mm.
 
-La prova digital comprova el tancament, el volum, les dimensions i les ranures de cada costat. Encara cal comprovar físicament l’ajust i el desgast. Els blocs que agrupen diverses tessel·les no admeten els separadors del prototip S1.
+La prova digital comprova el tancament, el volum, les dimensions i les ranures de cada costat. Encara cal comprovar físicament l’ajust i el desgast. Per ocupar quatre cel·les amb una sola peça, selecciona el bloc B1 amb ranures i el mateix joc i separador que a la safata.
 
 ## Desenvolupament
 

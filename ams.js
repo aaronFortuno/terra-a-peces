@@ -6,7 +6,7 @@ import {perPlate,sideOf} from './sizes.js';
 export const defaultCapacity=4,maxCapacity=16;
 export const validCapacity=n=>Number.isInteger(n)&&n>=1&&n<=maxCapacity;
 
-export function coverage(g){
+export function coverage(g,lower=0){
   const count=Array(8).fill(0);
   const types=typesFor(g);
   for(const type of types)count[type]++;
@@ -15,7 +15,7 @@ export function coverage(g){
   const stride=g.nx+1;
   let beach=false;
   if(count[0]&&count[1])for(let i=0;i<stride*(g.ny+1);i++){
-    if(!g.water[i]||Math.abs(g.positions[3*i+2]-sea)>.001)continue;
+    if(!g.water[i]||Math.abs(g.positions[3*i+2]+lower-sea)>.001)continue;
     if((i%stride&&types[i-1]===0)||(i%stride<g.nx&&types[i+1]===0)||
        (i>=stride&&types[i-stride]===0)||(i<stride*g.ny&&types[i+stride]===0)){
       beach=true;break;

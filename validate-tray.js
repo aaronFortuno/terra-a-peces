@@ -124,9 +124,10 @@ function checkFlex(bytes,delta){
   }
 }
 assert.throws(()=>flexKey(0));
-const flex=unzipSync(trayKit(2,2,.2,true).bytes);
+assert.deepEqual(tray(2,2),tray(2,2,.1,1));
+const flex=unzipSync(trayKit(2,2,.2,true,2).bytes);
 for(const name of ['safata-S1-2x2-50mm-joc-0-20.stl','prova-safata-1x1.stl'])
-  assert.deepEqual(flex[name],binarySTL(name.startsWith('prova')?tray(1,1):tray(2,2)));
+  assert.deepEqual(flex[name],binarySTL(name.startsWith('prova')?tray(1,1,.2,2):tray(2,2,.2,2)));
 checkFlex(flex['A-flex-006.stl'],.06);
 checkFlex(flex['B-flex-012.stl'],.12);
 assert.deepEqual(flex['prova-flex-A-B.stl'],binarySTL(flexPlate()));
