@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.37.0-beta.1 · Fiords i congostos a Sorpresa
+
+- Amb peces modulars, «Sorpresa» busca una costa muntanyosa oberta al mar per al fiord i un tram de riu entre vessants per al congost. Es respecten les vies, els nuclis i les desembocadures.
+- El resum de «Nou tauler» mostra quins accidents hi caben. Un cop generat el paisatge, «Explora els accidents…» permet acostar-s’hi.
+- Als passos de mar entre ribes de diferent altura, el gravat F identifica el perfil del fiord i es conserva la cota de tots dos extrems.
+
 ## 0.36.0-beta.1 · Edició, impressió i grans formes del relleu
 
 - En pantalles amples, edita a l’esquerra i prepara la impressió a la dreta. En pantalles petites, alterna entre «Edita» i «Imprimeix».

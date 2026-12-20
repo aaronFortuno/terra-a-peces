@@ -197,6 +197,12 @@ function drainage(board,solidsToo){
   const index=(x,y)=>Math.round(y*resolution)*width+Math.round(x*resolution);
   for(const t of board.tiles){
     const g=geometry(t);
+    if(t.zone?.kind==='fjord'&&t.revision>=36){
+      // L'extrem interior també ha d'arribar al mar per la malla real.
+      const {x,y,w,h,side,lane}=t.zone;
+      const cx=x+[lane,.5,lane,w-.5][side],cy=y+[h-.5,lane,.5,lane][side];
+      if(t.c===Math.floor(cx)&&t.r===Math.floor(cy))ports.add(index(cx,cy));
+    }
     if(solidsToo)check(t);
     for(let j=0;j<=resolution;j++)for(let i=0;i<=resolution;i++){
       const local=j*(resolution+1)+i,k=(t.r*resolution+j)*width+t.c*resolution+i;
@@ -1744,7 +1750,7 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   assert.deepEqual(deserialize(serialize({...b,print:profile})).print,profile);
   assert.throws(()=>deserialize(serialize({...b,print:{...profile,preserve:0}})));
   const current=landscape('island');
-  assert.equal(current.version,35);
+  assert.equal(current.version,36);
   drainage(current,false);checkNetwork(current);
   for(const t of current.tiles.filter(t=>t.links.length)){
     const g=geometry(t);
@@ -1929,6 +1935,56 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     if(t.zone){
       check(t);
       for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+  }
+}
+{
+  // Sorpresa v36. La mateixa xarxa i el mateix perímetre a cada regió.
+  const make=(v,network=true,modular=true)=>landscape('random',8,24,43,'mixed',v,'continental',70,network,normalDensity,modular);
+  const before=make(35),b=make(36);
+  assert.deepEqual(before.zones,[]);
+  assert.deepEqual(deserialize(serialize(before)),before);
+  assert.deepEqual(b.zones,[
+    {x:2,y:21,w:2,h:3,kind:'fjord'},{x:6,y:10,w:2,h:3,kind:'gorge'}
+  ]);
+  assert.equal(serialize(b),serialize(make(36)));
+  assert.deepEqual(deserialize(serialize(b)),b);
+  for(const key of ['land','routes','roads','towns','exits','summits'])assert.deepEqual(b[key],before[key]);
+  assert.deepEqual(make(36,true,false).zones,[]);
+  assert(!make(36,false).zones.some(z=>z.kind==='gorge'));
+  const empty=b.zones.reduce((world,z)=>convertZone(world,z,'original'),b);
+  assert.deepEqual(deserialize(serialize(empty)),empty);
+  drainage(b,false);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  let joints=0;
+  for(const [i,t] of b.tiles.entries()){
+    const old=before.tiles[i];
+    for(const k of ['top','bottom'])assert.equal(t.hydro[k],old.hydro[k]);
+    if(t.zone){
+      assert(!t.town&&!t.links.length);
+      check(t);
+      for(const p of printParts(t,defaults(8)))checkPart(p);
+    }
+    for(const [d,j] of [[1,t.c===b.nx-1?-1:i+1],[2,i+b.nx]])if(rims[j]){
+      const e=(d+2)%4,a=rims[i],c=rims[j];
+      assert(fits(a,c,0,d)&&fits(c,a,0,e),'Sorpresa '+i+' / '+j);
+      assert.equal(mate(edgeCode(a[d])),edgeCode(c[e]));
+      if(t.zone?.kind!==b.tiles[j].zone?.kind)assert.deepEqual(t.rim.edges[d],old.rim.edges[d]);
+      joints++;
+    }
+  }
+  assert.equal(joints,352);
+  assert(edgeCode(rims[171][2]).endsWith('F'));
+  assert(edgeCode(rims[86][2]).endsWith('G'));
+  for(const [w,h] of [[8,24],[24,8],[8,8],[4,4]])for(let seed=0;seed<8;seed++){
+    const world=landscape('random',w,h,seed,'mixed',36,'regional',60);
+    assert.deepEqual(deserialize(serialize(world)),world);
+    for(const z of world.zones){
+      const ids=world.tiles.flatMap((t,i)=>t.zone?.kind===z.kind?[i]:[]);
+      assert.equal(ids.length,z.w*z.h);
+      assert(ids.filter(i=>world.land[i]>=2).length>=2);
+      if(z.kind==='fjord')assert(!ids.some(i=>world.tiles[i].hydro.segments.length));
+      else assert(world.routes.some(p=>p.some((i,k)=>k&&ids.includes(i)&&ids.includes(p[k-1]))));
     }
   }
 }

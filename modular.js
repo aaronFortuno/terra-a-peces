@@ -56,6 +56,9 @@ export function connections(t){
     const canyon=inside&&zone.kind==='gorge'&&river!==null;
     const crest=canyon?Math.max(16,river+5):river!==null?Math.max(6.35,river+1.15):levels[center];
     const edge={a:levels[a],b:levels[b],crest,road,river,islet:d===isle};
+    // Dues ribes de cotes diferents, amb mar entre elles. Una costa
+    // ordinària només té una riba i submergiria el vèrtex més baix.
+    if(t.revision>=36&&crest<sea&&a&&b&&a!==b)edge.inlet=true;
     if(canyon)edge.canyon=true;
     // Un únic pas centrat i reversible per a totes les vores mixtes.
     // Les especials conserven el port que requereixen les altres capes.
@@ -74,7 +77,7 @@ export function profile(edge,q){
     return sea+Math.min(.8,depth*11)+(land-sea-.8)*smooth((depth-.073)/.24);
   }
   if(islet)return levels[0]+4.2*smooth((.34-dist)/.25)+((q<.5?a:b)-levels[0])*smooth((dist-.34)/.16);
-  if(crest===levels[0]&&a!==b)return mix(Math.max(a,b),crest,smooth((a>b?q:1-q)/.137));
+  if(crest===levels[0]&&a!==b&&!edge.inlet)return mix(Math.max(a,b),crest,smooth((a>b?q:1-q)/.137));
   // Secció reversible. La punta de cada costat sempre arriba a la
   // mateixa cota encara que la peça es giri un quart de volta.
   const blend=smooth((dist-.115)/.385);

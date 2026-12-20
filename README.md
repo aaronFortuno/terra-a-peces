@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.36
+# Terra a peces · Beta 0.37
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -165,6 +165,10 @@ Amb **Sorpresa** i la configuració de la llavor 43 indicada a sota, compara els
 
 ### Xarxes automàtiques a Sorpresa
 
+Amb **Peces modulars**, el generador reserva com a màxim un fiord i un congost si hi ha espai. Un fiord necessita mar obert i un massís a la costa. Un congost aprofita un tram continu de riu entre muntanyes. Sense xarxes encara pot aparèixer un fiord. Les regions es marquen amb un contorn clar a l’esquema i es poden desfer individualment des de **Regió → Recupera el terreny original**.
+
+Amb la llavor **43**, **8 × 24**, **7 cm**, escala **Continental** i densitats normals, obre **Explora els accidents…** per veure el fiord C22–D24 i el congost G11–H13. Els passos de fiord amb dues ribes de terra a cotes desiguals afegeixen **F** al codi. Per exemple, 5F encaixa amb 6F. Els passos fluvials del congost duen **G**. Les composicions v35 i anteriors conserven les seves regions en obrir-les.
+
 A **Nou tauler → Sorpresa** tria **8 × 24**, **7 cm**, escala **Continental** i llavor **43**. L’esquema marca l’aigua en blau, els nuclis en terracota i les vies en crema. Desactiva **Genera rius, afluents, poblacions i vies** per comparar el mateix terreny sense xarxes.
 
 Ajusta **Rius**, **Afluents**, **Poblacions** i **Carreteres** per separat amb **Cap**, **Baixa**, **Normal** o **Alta**. L’esquema mostra el resultat abans de generar. Sense rius es desactiven els afluents. Canviar la hidrografia pot moure les poblacions i les carreteres per trobar terreny sec. Pots deixar poblacions sense carreteres i a l’inrevés. El JSON en conserva els ajustos.
@@ -251,7 +255,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 Amb Node 24 i pnpm 11, executa `pnpm install --frozen-lockfile`, `pnpm test` i `pnpm build`. Obre `docs/index.html` en un navegador amb WebGL 2. El document és autònom i també funciona fora de línia. GitHub Pages publica la carpeta `docs` de `main`.
 
-- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v35. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v35. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
+- `land.js` conserva la geometria original v1. `terrain.js` defineix els altres taulers i els perfils compartits. `hydrology.js` valida els traçats i calcula les conques v4 a v36. `landscape.js` genera els paisatges editables i recupera les composicions v5 a v36. `water.js` genera els cursos i les làmines d’aigua. `glacial.js` defineix el relleu glacial i les ribes dels estanys. `lake.js` resol els llacs modulars i els seus codis de connexió. `terraces.js` agrupa les peces i segueix el desguàs entre llacs.
 - `scales.js` i `biomes.js` defineixen els perfils de paisatge i la vegetació. `sizes.js` i `resize.js` gestionen el format i el canvi de dimensions. `filaments.js` i `ams.js` comparteixen les assignacions entre el visor i el 3MF.
 - `tunnels.js` identifica els desmunts profunds i connecta la volta amb els marges de la calçada.
 - `refine.js` subdivideix els marges de les vies, les ribes i les cobertes. `layers.js` comparteix el retall per capes entre visor i 3MF. `mesh.js` construeix els sòlids i escriu STL binari.

@@ -1021,7 +1021,7 @@ function syncTools(){
   const regions=(data.zones??[]).filter(z=>z.kind==='fjord'||z.kind==='gorge');
   $('findForm').hidden=editing||!formTiles.length&&!regions.length;
   if(!$('findForm').hidden)$('findForm').replaceChildren(new Option('Explora els accidents…',''),new Option('Tot el tauler','all'),
-    ...regions.map(z=>new Option(zoneTypes[z.kind]+' · '+z.w+' × '+z.h,z.y*data.nx+z.x)),
+    ...regions.map(z=>new Option(zoneTypes[z.kind]+' · '+id(data.tiles[z.y*data.nx+z.x])+'–'+id(data.tiles[(z.y+z.h-1)*data.nx+z.x+z.w-1]),z.y*data.nx+z.x)),
     ...formTiles.map(i=>new Option(id(data.tiles[i])+' · '+reliefNames[data.tiles[i].summit],i)));
   $('zoneBar').hidden=!zoning;
   $('riverActions').hidden=!!draft||zoning||matching||painting;
@@ -1073,8 +1073,8 @@ function editPlaces(change,index=active){
 $('modular').onchange=()=>{
   try{
     editPlaces(b=>{
-      b.version=35;if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
-      for(const tile of b.tiles)tile.revision=35;
+      b.version=Math.max(35,b.version);if(b.autoNetwork)b.density??={...normalDensity};b.side??=50;b.tunnels??=true;b.summits??={};b.modular=$('modular').checked;b.engrave??=true;
+      for(const tile of b.tiles)tile.revision=b.version;
     });
   }catch(error){$('modular').checked=!!data.modular;$('help').textContent=error.message}
 };
@@ -1590,7 +1590,7 @@ $('mark').onchange=()=>preview(true);
 for(const key of [...Object.keys(examples),'personal'])$(key).onclick=()=>{if(tab!==key)init(key)};
 function original(b,key){
   if(examples[key])return examples[key]();
-  if(b.land)return landscape(b.preset,b.nx,b.ny,b.seed,b.style,b.version,b.scale,sideOf(b),!!b.autoNetwork,b.density);
+  if(b.land)return landscape(b.preset,b.nx,b.ny,b.seed,b.style,b.version,b.scale,sideOf(b),!!b.autoNetwork,b.density,b.modular);
   return b.version>=2?newBoard(b.preset,b.seed,b.version):board(b.nx===8);
 }
 function needsConfirmation(key){
@@ -1616,7 +1616,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,35,$('newScale').value,side,$('newNetwork').checked,densityValues());
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,36,$('newScale').value,side,$('newNetwork').checked,densityValues(),$('newModular').checked);
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];
@@ -1629,6 +1629,18 @@ function sketchNetwork(ctx,b,step){
     ctx.fillStyle=['#60a8bd','#91b677','#a38d6e','#665951'][h];
     ctx.fillRect(x(i)-step/2,y(i)-step/2,step-.5,step-.5);
   });
+  for(const z of b.zones){
+    const start=z.y*nx+z.x,left=x(start)-step/2,top=y(start)-step/2;
+    ctx.strokeStyle='#fffcde';ctx.lineWidth=1.3;
+    ctx.strokeRect(left+.5,top+.5,z.w*step-1,z.h*step-1);
+    if(z.kind!=='fjord')continue;
+    const {side,lane,length,branch,fork}=b.tiles[start].zone;
+    const point=(s,q)=>[left+step*[q,z.w-s,q,s][side],top+step*[s,q,z.h-s,q][side]];
+    ctx.strokeStyle='#60a8bd';ctx.lineWidth=Math.max(2,step*.3);ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(...point(0,lane));ctx.lineTo(...point(length-.5,lane));
+    if(branch){ctx.moveTo(...point(fork,lane));ctx.lineTo(...point(fork,lane+branch))}
+    ctx.stroke();
+  }
   function lines(paths,color,width){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.lineCap='round';
     for(const path of paths){
@@ -1671,6 +1683,7 @@ function dimensions(){
     const count=(n,label)=>n+' '+label+(n===1?'':'s');
     $('dimensions').append(document.createElement('br'),count(rivers,'riu')+' · '+count(sketch.routes.length-rivers,'afluent')+' · '+count(Object.keys(sketch.towns).length,'nucli'),document.createElement('br'),count(sketch.roads.length,'tram')+' de carretera');
   }
+  if(sketch?.zones.length)$('dimensions').append(document.createElement('br'),sketch.zones.map(z=>zoneTypes[z.kind]).join(' · '));
   $('sizeNote').textContent=(resizing?'Es conserven les edicions dins del nou contorn. ':'')+
     (x*y>144?'Tauler gran. Pot trigar més a carregar. ':'')+'Amb peces més grans hi cap més territori i més detall a la mateixa escala.';
 }
@@ -1713,7 +1726,6 @@ $('randomForm').onsubmit=e=>{
       enlarge(x,y);$('generate').close();return;
     }
     const next=resizing?resizeLandscape(data,x,y,side):newLandscape(x,y,side);
-    if(!resizing&&!$('newModular').checked){next.modular=false;solve(next)}
     if(resizing&&tab==='personal'){
       if((x<data.nx||y<data.ny)&&!confirm('Es perdran les peces que quedin fora del tauler. Vols retallar-lo?'))return;
     }else if(needsConfirmation('personal')&&!confirm('Vols substituir el tauler personal? Es perdran els canvis sense desar.'))return;

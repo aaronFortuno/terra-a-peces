@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.36
+## Què es pot combinar a la beta 0.37
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -27,6 +27,10 @@ El selector de formes permet canviar l’interior amb les mateixes vores. Inclou
 Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues, tres o quatre peces comparteix una sola base. Té una mitja ranura de papallona per cada costat exterior de tessel·la, amb fondària de 2,6 mm. Un solc superior opcional de 0,3 mm ressegueix les divisions internes i s’atura abans del perímetre. Les proves de malla no acrediten l’ajust físic.
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
+
+## Regions automàtiques a Sorpresa · 0.37
+
+El generador v36 situa el fiord i el congost després de les xarxes. Es desen com a regions editables i es recuperen del JSON sense tornar a triar candidats. El control de 8 × 24, 70 mm, escala continental i llavor 43 comprova les 352 unions en tots dos sentits, els codis complementaris, el desguàs i els sòlids de les dues regions. Queda pendent provar físicament les juntes 5F i 6F.
 
 ## Taller i grans accidents · 0.36
 

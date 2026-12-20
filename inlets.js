@@ -27,7 +27,7 @@ export function fjordPlan(b,z,open){
       if(!best||best.score<score)best={side,length,width,lane,score};
     }
   }
-  if(!best)throw Error('Inclou una peça de mar obert a un extrem i allarga la selecció cap a terra almenys tres peces.');
+  if(!best)return null;
   const {side,length,width,lane}=best;
   const branch=width>=3?(lane<=width/2?1:-1):0;
   return {side,length,lane,branch,fork:Math.floor(length*.48)+.5};

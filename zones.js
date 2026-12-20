@@ -60,6 +60,7 @@ export function syncZones(b){
       // La sortida ha d'arribar al mar sense travessar el rectangle.
       const land=b.land.map((h,i)=>contains(region,b.tiles[i],b.nx)?2:h);
       inlet=fjordPlan(b,region,ocean({...b,land}));
+      if(!inlet)throw Error('Inclou una peça de mar obert a un extrem i allarga la selecció cap a terra almenys tres peces.');
     }
     if(gorge&&!b.routes.some(path=>path.some((i,k)=>k>0&&contains(region,b.tiles[i],b.nx)&&contains(region,b.tiles[path[k-1]],b.nx))))
       throw Error('Inclou almenys dues peces consecutives d’un mateix riu.');

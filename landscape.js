@@ -1,4 +1,4 @@
-import {surprise} from './surprise.js';
+import {surprise,surpriseRegions} from './surprise.js';
 import {mouthSurface} from './mouth.js';
 import {coastalDetail,shoreNames} from './coast.js';
 import {populate,normalDensity,readDensity} from './networks.js';
@@ -57,7 +57,7 @@ function validateSize(nx,ny,seed,version,side){
   if(sizeError(nx,ny)||!sides.includes(side)||version<23&&(nx>12||ny>12||side!==50)||
     !Number.isInteger(seed)||seed<0||seed>4294967295)throw Error('Mida o llavor invàlida');
 }
-export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=35,scale='regional',side=50,autoNetwork=true,density=normalDensity){
+export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version=36,scale='regional',side=50,autoNetwork=true,density=normalDensity,modular=version>=21){
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side);
@@ -70,7 +70,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(version>=24)board.tunnels=true;
   if(version>=12)board.details={streams:true,farms:true,paths:true};
   if(version>=13)board.zones=[];
-  if(version>=14)board.modular=version>=21;
+  if(version>=14)board.modular=modular;
   if(version>=15)board.engrave=true;
   const kinds={};
   if(preset==='island'){
@@ -113,6 +113,10 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     populate(board);
   }
   solve(board);
+  if(version>=36&&style==='mixed'&&board.modular){
+    board.zones=surpriseRegions(board,landscapeSampler);
+    if(board.zones.length)solve(board);
+  }
   return board;
 }
 
@@ -166,7 +170,7 @@ export function landformsExample(){
 
 export function restoreLandscape(raw){
   const {preset,nx,ny,seed,style,land,tiles,routes}=raw;
-  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false);
+  const b=landscape(preset,nx,ny,seed,style,raw.version,raw.scale,raw.side,false,normalDensity,false);
   if(raw.version>=26&&style==='mixed'){
     if(raw.autoNetwork!==undefined&&typeof raw.autoNetwork!=='boolean')throw Error('Opció de xarxes invàlida');
     if(raw.autoNetwork)b.autoNetwork=true;
