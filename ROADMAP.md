@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.43
+## Què es pot combinar a la beta 0.44
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -28,13 +28,19 @@ Les peces individuals fan 50, 60 o 70 mm de costat. Un bloc rectangular de dues,
 
 Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers nous, la v3 substitueix les ondulacions periòdiques de la vora natural per irregularitats a diverses escales. Un mateix parell de cotes continua tenint un perfil intercanviable. Guarda el JSON, especialment si has editat una illa aleatòria.
 
+## Regions àrides · 0.44
+
+El generador 40 conserva el format de fitxer 39. La llavor tria un clima compartit entre escales. Després de situar la xarxa i les formes regionals, Sorpresa busca grups de plana interior amb un mínim de quatre peces connectades per costats. El nucli creix fins a onze peces i reserva espai per a dunes i roca. Cada peça conserva les connexions de plana i es pot repintar per separat.
+
+Control de 8 × 24 amb llavor 43, costat de 70 mm i roques actives. Les escales local, regional i continental donen respectivament 9, 7 i 4 peces àrides. La comprovació és digital.
+
 ## Guia interactiva · 0.43.1
 
 La guia permet practicar al tauler i reconeix les accions fetes. El pas 5 agrupa la mida física i l’escala. La guia es pot tancar sense descartar traços pendents.
 
 ## Paisatges àrids i pinzell · 0.43
 
-Les formes opcionals `dunes` i `desert` aprofiten la cota de plana dels taulers amb generador 38. Només s’apliquen quan es pinten. Es mantenen les vores i la geometria de les llavors ja desades. El gest complet es valida en deixar anar el punter.
+Les formes opcionals `dunes` i `desert` aprofiten la cota de plana. Amb el generador 38 només s’apliquen quan es pinten. Es mantenen les vores i la geometria de les llavors ja desades. El gest complet es valida en deixar anar el punter.
 
 La guia es pot repetir al peu del taller. Només el domini públic activa Umami. Els esdeveniments admeten categories tancades d'escala, eina, format i recorregut, sense dades del tauler.
 

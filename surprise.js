@@ -2,6 +2,49 @@ import {noise} from './water.js';
 import {ocean} from './ocean.js';
 import {fjordPlan} from './inlets.js';
 
+// La xarxa i les formes regionals tenen prioritat. Les zones seques són
+// pinzellades de plana ordinàries, editables i sense encaixos nous.
+export function placeDeserts({nx,ny,tiles,land,seed,summits}){
+  // Una plana també pot ser humida. La llavor conserva el clima a les tres escales.
+  if(noise((seed%65521)*.61,3.8)<.1)return 0;
+  const free=new Set(),adj=[],dry=[];
+  for(const [i,t] of tiles.entries()){
+    const h=t.hydro;
+    if(land[i]!==1||summits[i]||t.zone||t.town||t.links.length||
+       h.near.includes(0)||h.segments.length||h.mouth||h.fan||h.pool)continue;
+    free.add(i);
+    const {c,r}=t;
+    adj[i]=[i-nx,i+nx,...(c?[i-1]:[]),...(c+1<nx?[i+1]:[])];
+    dry[i]=noise(c*.32+seed%421,r*.32+seed%307)-.09*h.near.filter(z=>z>1).length;
+  }
+  const regions=[];
+  for(const first of free){
+    const cells=[first];
+    free.delete(first);
+    for(const i of cells)for(const j of adj[i])if(free.delete(j))cells.push(j);
+    if(cells.length>=4)regions.push(cells);
+  }
+  const budget=Math.max(1,Math.floor(nx*ny/180));
+  const selected=regions.sort((a,b)=>b.length-a.length).slice(0,budget);
+  for(const cells of selected){
+    // Partim del nucli més compacte i creixem per costats, mai en diagonal.
+    const score=i=>adj[i].filter(j=>adj[j]).length+dry[i];
+    const start=cells.reduce((a,b)=>score(a)>=score(b)?a:b);
+    const patch=new Set(),front=new Set([start]);
+    const limit=Math.min(11,Math.max(4,Math.round(nx*ny/22)));
+    const priority=i=>adj[i].filter(j=>patch.has(j)).length+.25*score(i)+dry[i];
+    while(front.size&&patch.size<limit){
+      const i=[...front].reduce((a,b)=>priority(a)>=priority(b)?a:b);
+      front.delete(i);patch.add(i);
+      for(const j of adj[i])if(adj[j]&&!patch.has(j))front.add(j);
+    }
+    // Dunes a la plana oberta, roca cap als contraforts.
+    const order=[...patch].sort((a,b)=>dry[b]-dry[a]);
+    order.forEach((i,k)=>{summits[i]=k<Math.round(order.length*.6)?'dunes':'desert'});
+  }
+  return selected.length;
+}
+
 // Els camps es mesuren en peces. En un format llarg hi caben més
 // regions, en comptes d'estirar una sola serralada de punta a punta.
 export function surprise({nx,ny,seed,side,scale}){

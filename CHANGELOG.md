@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.44.0-beta.1 · Deserts a Sorpresa
+
+- En climes secs, Sorpresa combina dunes i desert rocós en regions d’interior de quatre peces o més. El croquis de Nou tauler les mostra abans de generar el relleu.
+- Obre «Exemples» a la capçalera per explorar sis paisatges, inclòs «Dunes i desert», i tornar al teu tauler.
+- Els taulers desats conserven el relleu i les edicions anteriors.
+
 ## 0.43.1-beta.1 · Aprèn practicant
 
 - La visita guiada et proposa vuit accions al tauler real. Pots provar-les, desfer edicions, saltar passos o sortir de la guia sense perdre la feina.

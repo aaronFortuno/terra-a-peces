@@ -24,7 +24,7 @@ export function serialize(data) {
     const {tiles,...settings}=sourceOf(data);
     // Els lectors que desconeixen l'origen no han de reconstruir una
     // maqueta diferent en silenci. Preservem la revisió exacta del relleu.
-    if(data.crop||data.rocks||data.version===38){
+    if(data.crop||data.rocks||data.version>=38){
       settings.generator=data.version;settings.version=39;
       if(data.crop)settings.window={x:data.crop.x,y:data.crop.y,nx:data.nx,ny:data.ny};
     }else if(data.frame){settings.generator=data.version;settings.version=37}
@@ -40,7 +40,7 @@ export function deserialize(text) {
   const raw = JSON.parse(text);
   const current=raw?.version===39;
   if(current){
-    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>38||raw.generator===37)
+    if(!Number.isInteger(raw.generator)||raw.generator<23||raw.generator>40||[37,39].includes(raw.generator))
       throw Error('Versió de relleu incompatible.');
     raw.version=raw.generator;
   }else if(raw?.version===37){

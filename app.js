@@ -624,7 +624,14 @@ function choose(i){
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const boards=new Map(),examples={island:()=>landscape('island',8,8,1,'mixed',38),basin:()=>landscape('basin',6,4,1,'mixed',38),openTerraces:()=>terraceExample(38),openMassif:()=>glacialExample(38),openRelief:()=>regionalExample(38)};
+const boards=new Map(),examples={
+  island:()=>landscape('island',8,8,1,'mixed',38),
+  basin:()=>landscape('basin',6,4,1,'mixed',38),
+  openTerraces:()=>terraceExample(38),
+  openMassif:()=>glacialExample(38),
+  openRelief:()=>regionalExample(38),
+  openDesert:()=>landscape('random',8,8,43,'mixed',40)
+};
 const fmt=n=>n.toLocaleString('ca',{maximumFractionDigits:2});
 const tabFor=key=>examples[key]?key:'personal';
 let tab,building=false;
@@ -689,6 +696,7 @@ function init(key,restored){
   const firstTown=data.tiles.findIndex(t=>t.town);
   active=data.land?(data.routes[0]?.at(-1)??0):preset==='alpine'||preset==='basin'?0:large?6:1;
   if(tab==='openRelief'&&data.tiles.some(t=>t.summit==='volcano'))active=data.tiles.findIndex(t=>t.summit==='volcano');
+  else if(tab==='openDesert'&&data.tiles.some(t=>t.hydro.sand))active=data.tiles.findIndex(t=>t.hydro.sand);
   else if(data.scale)active=firstTown>=0?firstTown:Math.max(0,data.land.findIndex(Boolean));
   $('message').textContent='';
   if(solo){scene.remove(solo);dispose(solo);solo=null}
@@ -1677,7 +1685,22 @@ function inspect(on){
 $('isolate').onclick=()=>inspect(!solo);
 $('block').onchange=()=>inspect(true);
 $('mark').onchange=()=>preview(true);
-for(const key of [...Object.keys(examples),'personal'])$(key).onclick=()=>{if(tab!==key)init(key)};
+const picker=$('examplePicker');
+$('pickExample').onclick=()=>{
+  picker.showModal();
+  picker.querySelector('.info-body').scrollTop=0;
+};
+$('closeExamples').onclick=()=>picker.close();
+picker.onclick=e=>{
+  if(e.target!==picker)return;
+  const {left,right,top,bottom}=picker.getBoundingClientRect();
+  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)picker.close();
+};
+for(const key of [...Object.keys(examples),'personal'])$(key).onclick=()=>{
+  picker.close();
+  if(tab!==key)init(key);
+  else tour?.('examples');
+};
 function original(b,key){
   if(examples[key])return examples[key]();
   if(b.land)return landscape(b.preset,b.nx,b.ny,b.seed,b.style,b.version,b.scale,sideOf(b),!!b.autoNetwork,b.density,b.modular);
@@ -1706,7 +1729,7 @@ function densityValues(){
   return Object.fromEntries(densityInputs.map(({key,buttons})=>[key,buttons.findIndex(input=>input.checked)]));
 }
 function newLandscape(x,y,side){
-  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,38,$('newScale').value,side,$('newNetwork').checked,densityValues(),$('newModular').checked);
+  return landscape('random',x,y,$('seed').valueAsNumber,$('style').value,40,$('newScale').value,side,$('newNetwork').checked,densityValues(),$('newModular').checked);
 }
 let resizing=false;
 const inputs=()=>[$('columns').valueAsNumber,$('rows').valueAsNumber,+$('randomForm').elements.millimetres.value];
@@ -1716,7 +1739,8 @@ function sketchNetwork(ctx,b,step){
   const x=i=>(216-nx*step)/2+(i%nx+.5)*step;
   const y=i=>(152-ny*step)/2+(Math.floor(i/nx)+.5)*step;
   land.forEach((h,i)=>{
-    ctx.fillStyle=['#60a8bd','#91b677','#a38d6e','#665951'][h];
+    const form=b.summits?.[i];
+    ctx.fillStyle=form==='dunes'?'#f1cb79':form==='desert'?'#c88045':['#60a8bd','#91b677','#a38d6e','#665951'][h];
     ctx.fillRect(x(i)-step/2,y(i)-step/2,step-.5,step-.5);
   });
   for(const z of b.zones){
@@ -1774,6 +1798,8 @@ function dimensions(){
     $('dimensions').append(document.createElement('br'),count(rivers,'riu')+' · '+count(sketch.routes.length-rivers,'afluent')+' · '+count(Object.keys(sketch.towns).length,'nucli'),document.createElement('br'),count(sketch.roads.length,'tram')+' de carretera');
   }
   if(sketch?.zones.length)$('dimensions').append(document.createElement('br'),sketch.zones.map(z=>zoneTypes[z.kind]).join(' · '));
+  const dry=sketch?.tiles.filter(t=>t.hydro.sand).length;
+  if(dry)$('dimensions').append(document.createElement('br'),dry+' peces de dunes i desert');
   $('sizeNote').textContent=(resizing?'Es conserven les edicions dins del nou contorn. ':'')+
     (x*y>144?'Tauler gran. Pot trigar més a carregar. ':'')+'Amb peces més grans hi cap més territori i més detall a la mateixa escala.';
 }

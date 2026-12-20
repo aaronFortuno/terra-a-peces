@@ -225,8 +225,9 @@ export function localFeatures(t,n,z,wet,mask,verge,at,source,primary){
     }
   }
   if(settings.streams){tributary();if(extra)tributary(true)}
-  if(local&&settings.farms){farm();if(extra)farm(true)}
-  if(settings.paths&&(local||primary)){
+  const dry=t.revision>=40&&t.hydro.sand;
+  if(local&&settings.farms&&!dry){farm();if(extra)farm(true)}
+  if(settings.paths&&((local&&!dry)||primary)){
     trail();
     if(natural&&primary&&features.path)trail(true);
   }

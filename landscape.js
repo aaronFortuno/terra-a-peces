@@ -1,4 +1,4 @@
-import {surprise,surpriseRegions} from './surprise.js';
+import {surprise,surpriseRegions,placeDeserts} from './surprise.js';
 import {worldTile,readFrame} from './coordinates.js';
 import {mouthSurface} from './mouth.js';
 import {coastalDetail,shoreNames} from './coast.js';
@@ -118,6 +118,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
     board.zones=surpriseRegions(board,landscapeSampler);
     if(board.zones.length)solve(board);
   }
+  if(version>=40&&style==='mixed'&&!context&&placeDeserts(board))solve(board);
   return board;
 }
 

@@ -54,17 +54,24 @@ export function reliefProfile(t,noise){
   if(t.zone||!Object.hasOwn(reliefNames,t.summit))return null;
   const p=t.variant*2.39+17*t.c+3*t.r+t.seed%37;
   if(arid(t.summit)){
-    const angle=.48+.36*Math.sin(p),c=Math.cos(angle),s=Math.sin(angle);
+    // Mateixa fase del vent en coordenades de món, també després de retallar.
+    const shared=t.revision>=40;
+    const wind=shared ? .48+.32*Math.sin(t.seed) : .48+.36*Math.sin(p);
+    const c=Math.cos(wind),s=Math.sin(wind);
+    const phaseOffset=shared?t.seed%37:p;
     return (u,v,z)=>{
-      const w=smooth((margin(u,v)-.025)/.16);
+      const m=margin(u,v);
+      const w=shared?smooth((m-.012)/(.093+.03*Math.sin(11*u+16*v+p))):smooth((m-.025)/.16);
       if(!w)return z;
-      const x=u*c+v*s,y=v*c-u*s;
-      const n=noise(x*6+p,y*6),bend=.058*Math.sin(7*y+p)+.022*n;
-      const phase=21*(x+bend)+p;
+      const U=shared?t.c+u:u,V=shared?t.r+v:v;
+      const x=U*c+V*s,y=V*c-U*s;
+      const n=noise(x*6+phaseOffset,y*6),bend=.058*Math.sin(7*y+phaseOffset)+.022*n;
+      const phase=21*(x+bend)+phaseOffset;
       const crest=.5+.5*Math.sin(phase+.54*Math.sin(phase));
-      const dune=6.6+(.95+.42*Math.cos(8*y-p))*2.2*crest+.33*n;
+      const dune=6.6+(.95+.42*Math.cos(8*y-phaseOffset))*2.2*crest+.33*n;
       if(t.summit==='dunes')return mix(z,dune,w);
-      const rock=smooth((noise(x*3+p,y*3)+.25*n-.14)*3);
+      const rock=shared?smooth((noise(x*4+p,y*4)+.24*n-.09)*3)*smooth((m-.06+.055*n)/.18):
+        smooth((noise(x*3+p,y*3)+.25*n-.14)*3);
       return mix(z,6.8+.65*n+rock*(4.7+n)+.32*crest,w);
     };
   }

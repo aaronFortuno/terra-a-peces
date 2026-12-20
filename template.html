@@ -363,11 +363,11 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #boardSize{margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:12px}
 #boardSize strong{font-size:14px}#resizeBoard{padding:5px 10px}
 #tileControl #sideLength{margin:0;width:auto;min-width:84px;padding:5px 9px}#dimensionsGuide{display:grid;gap:6px}#tileControl{margin-bottom:5px}
-@media(max-width:980px){header .brand{width:auto}header .files{width:auto}header .switch{width:100%;order:3;justify-content:center}header{justify-content:space-between}}
-@media(max-width:560px){#generate{padding:16px}#generate form{gap:11px}header .brand .beta{display:none}header .switch button{flex:1;white-space:nowrap}header .files .quiet{font-size:0}header .files .quiet::after{content:'↺';font-size:19px}#generate select,#generate input[type=number]{font-size:16px}#dimensions strong{font-size:20px}}
+@media(max-width:980px){header .brand{width:auto}header .files{width:auto}}
+@media(max-width:560px){#generate{padding:16px}#generate form{gap:11px}header .brand .beta{display:none}#generate select,#generate input[type=number]{font-size:16px}#dimensions strong{font-size:20px}}
 #generate #newSettings{grid-template-columns:minmax(0,1fr) minmax(0,1.22fr)}
 @media(max-width:480px){#generate #newSettings{grid-template-columns:1fr}}
-@media(max-width:365px){header .switch button{font-size:11px}#generate .estimate{gap:8px;padding:6px}#newOptions:not([hidden]){gap:8px}}
+@media(max-width:365px){#generate .estimate{gap:8px;padding:6px}#newOptions:not([hidden]){gap:8px}}
 /* El visor conserva com a mínim uns 620 px entre els dos panells. */
 #dock{display:contents}
 #sideSwitch,#scope{display:flex;padding:3px;gap:3px;background:#eaeee6;border-radius:9px}
@@ -563,6 +563,34 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #work section .tools{gap:2px}
   #work section .modes button{padding-inline:6px}
 }
+header{flex-wrap:nowrap;justify-content:space-between}
+#examples{gap:6px;border-right:1px solid var(--line);padding-right:12px;margin-right:6px}
+#examplePicker{width:620px}
+#examplePicker .info-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:18px}
+#examplePicker .info-body button{display:flex;align-items:center;text-align:left;gap:12px;padding:11px;line-height:1.35;font-weight:650}
+#examplePicker #personal{grid-column:1/-1}
+#examplePicker svg{flex:none;width:62px;border-radius:6px}
+#examplePicker small{display:block;color:#506659;font-size:12px;font-weight:400;margin-top:3px}
+#examplePicker [aria-pressed=true]{color:#154635;background:#e8f2e5;border-color:#297159;box-shadow:inset 0 0 0 1px #297159}
+#examplePicker .info-body button:hover{background:#eff4e9}
+@media(max-width:650px){
+  #examples{padding:0;margin:0;border:none;gap:4px}
+  .files #open,.files #save{font-size:0;gap:0}
+  #examplePicker .info-body{grid-template-columns:1fr;padding:12px;gap:7px}
+  #examplePicker .info-body button{padding:8px}
+}
+@media(max-width:530px){
+  header{gap:4px}
+  .files #random span{display:none}
+}
+@media(max-width:415px){
+  .files #pickExample{font-size:0;gap:0}
+}
+@media(max-width:360px){
+  header .brand{font-size:16px}
+  header .files,#examples{gap:2px}
+  .files #random{padding:4px}
+}
 #tourOpen{display:flex;align-items:center;gap:4px;font-weight:650;color:#185845;min-height:26px}
 #tourOpen svg{width:16px;height:16px}
 @media(max-width:520px){footer nav a{display:none}}
@@ -612,8 +640,19 @@ body:has(#tour:not([hidden])) footer{display:none}
 }
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
-<div id="examples" class="switch" role="group" aria-label="Taulers d’exemple"><button id="island">Illa</button><button id="basin">Conca</button><button id="openMassif">Llac alpí</button><button id="openTerraces">Terrasses</button><button id="openRelief">Relleus</button><button id="personal" hidden>El meu tauler</button></div>
-<div class="row files"><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
+<div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
+<dialog class="info" id="examplePicker" aria-labelledby="exampleTitle">
+  <div class="info-head"><h2 id="exampleTitle">Exemples de paisatges</h2><button id="closeExamples" aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body">
+    <button id="personal" hidden><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#dcead4"><path fill="#669969" d="M12 9h18v13H12zm0 17h18v13H12zm22 0h18v13H34z"/><path fill="#267260" d="M34 9h18v13H34z"/></svg><span>El meu tauler<small>Torna al teu paisatge</small></span></button>
+    <button id="island"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#8cc8d8"><path fill="#f3de9e" d="M6 22Q14 2 32 9T57 27Q50 46 28 38T6 22"/><path fill="#599160" d="M11 22Q15 7 31 12T52 27Q43 41 29 34T11 22"/><path fill="#e2ecdf" d="M18 28l10-13 6 8 4-4 8 9Z"/></svg><span>Illa<small>Pobles, rius i costa</small></span></button>
+    <button id="basin"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#9cbc7f"><path fill="#527b55" d="M0 0h64v21L52 9 40 17 26 6 7 23 0 16Z"/><path d="M29 5Q15 18 35 23T26 47M52 12Q41 13 34 23M4 23Q12 32 36 33" fill="none" stroke="#d7f0ef" stroke-width="4"/><path fill="#64acbd" d="M0 39Q13 35 28 40T64 37V48H0Z"/></svg><span>Conca fluvial<small>De la muntanya al mar</small></span></button>
+    <button id="openMassif"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#d2e7e5"><path fill="#8d8073" d="M0 34L19 6l12 15L43 3l21 32v13H0Z"/><path fill="white" d="M10 19L19 6l9 12-10-4zm24-2L43 3l11 17-11-8Z"/><path fill="#66945e" d="M0 26q34 16 64-2v24H0Z"/><ellipse cx="32" cy="37" rx="19" ry="5" fill="#87d2e6"/></svg><span>Llac alpí<small>Pics i valls glacials</small></span></button>
+    <button id="openTerraces"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#b9ce9d"><path fill="#68916c" d="M0 0H64V40H41V29H24V16H0Z"/><path fill="none" stroke="#afe1e9" stroke-width="4" d="M13 11l20 12 16 12"/><g fill="#86c7da"><ellipse cx="13" cy="11" rx="11" ry="4"/><ellipse cx="32" cy="23" rx="13" ry="5"/><ellipse cx="48" cy="35" rx="14" ry="5"/></g></svg><span>Estanys en terrasses<small>Llacs a diferents cotes</small></span></button>
+    <button id="openRelief"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#cee3d9"><path fill="#8e8573" d="M0 12L19 2l6 27h15l5-17L64 6v42H0Z"/><path fill="#56845b" d="M0 12L19 2l2 8L0 21Zm64-6v10l-21 4 2-8Z"/><path fill="#77c2d4" d="M9 48L29 32l-4-4h15l-5 5 18 15Z"/></svg><span>Fiord i congost<small>Valls entre penya-segats</small></span></button>
+    <button id="openDesert"><svg viewBox="0 0 64 48" aria-hidden="true" style="background:#fae6b9"><path fill="#a7724d" d="M1 30l6-15 9-1 6 14 14-1 6-16h9l5 19Z"/><path fill="#e5ae58" d="M0 21Q14 29 34 21T64 23V48H0Z"/><path fill="#f6ce7a" d="M0 35Q18 19 41 32T64 32V48H0Z"/><path fill="#c88845" d="M0 43Q14 48 36 39T64 41V48H0Z"/></svg><span>Dunes i desert<small>Sorra i afloraments rocosos</small></span></button>
+  </div>
+</dialog>
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
 <h2 id="randomTitle">Nou tauler</h2>

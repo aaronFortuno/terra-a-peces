@@ -1,7 +1,7 @@
 import {track} from './analytics.js';
 
 const steps=[
-  ['examples','Tria un paisatge','Obre un exemple de la barra superior o crea el teu amb «Nou tauler».'],
+  ['examples','Tria un paisatge','Tria un paisatge a «Exemples» o crea el teu amb «Nou tauler».'],
   ['scene','Explora el tauler','Toca una peça per veure’n les variants. Arrossega per girar el tauler o amplia’l amb la roda o amb dos dits.'],
   ['paint','Pinta el relleu','Obre el pinzell. Tria una forma de relleu i pinta una o més peces al visor o al mapa.','boardPanel'],
   ['toolbox','Connecta les peces','Amb «Vies», uneix dues peces de terra. O traça un riu des de la muntanya fins al mar.','boardPanel'],
@@ -122,9 +122,6 @@ export function setupTour($,sidePanel,mode,finishTool){
   }
   for(const id of ['filamentCount','printerSetting','printerCapacity'])
     $(id).addEventListener('change',()=>did('filamentCount'));
-  $('examples').addEventListener('click',e=>{
-    if(current==='examples'&&e.target.closest('button'))did('examples');
-  });
   for(const id of ['scopeOne','scopeAll'])$(id).addEventListener('click',()=>did('scope'));
   $('save').addEventListener('click',()=>did('save'));
   for(const id of ['top','angle','spread'])$(id).addEventListener('click',()=>did('scene'));

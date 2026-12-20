@@ -13,7 +13,7 @@ import {sideOf,intervals} from './sizes.js';
 import {lakeShore} from './glacial.js';
 import {lakeSurface} from './lake.js';
 import {noise} from './water.js';
-import {sand} from './landforms.js';
+import {arid,sand} from './landforms.js';
 import {payload} from './analytics.js';
 
 // Només viatgen categories conegudes, ni fitxers ni dades del disseny.
@@ -1862,6 +1862,41 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     for(const p of printParts(t,defaults(8)))checkPart(p);
   }
 }
+// Sorpresa reserva la xarxa i només ocupa grups de plana contigus.
+for(const scale of ['local','regional','continental']){
+  const make=v=>landscape('random',8,24,43,'mixed',v,scale,70);
+  const old=make(38),b=make(40);
+  assert(!old.tiles.some(t=>arid(t.summit)));
+  for(const key of ['land','towns','roads','routes','zones'])assert.deepEqual(b[key],old[key]);
+  assert.deepEqual(make(40).summits,b.summits);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  const dry=b.tiles.flatMap((t,i)=>arid(t.summit)?[i]:[]);
+  assert(dry.length>=4);
+  const connected=new Set([dry[0]]);
+  for(const i of connected){
+    const t=b.tiles[i],h=t.hydro;
+    assert.equal(b.land[i],1);
+    assert(!(t.zone||t.town||t.links.length||h.near.includes(0)||h.segments.length||h.mouth||h.fan||h.pool));
+    for(const j of dry){
+      const other=b.tiles[j];
+      if(Math.abs(t.c-other.c)+Math.abs(t.r-other.r)===1)connected.add(j);
+    }
+  }
+  assert.equal(connected.size,dry.length);
+  for(const form of ['desert','dunes']){
+    const t=b.tiles.find(t=>t.summit===form);
+    const features=geometry(t).features[0];
+    assert(!features?.farm&&!features?.path);
+    check(t);
+    for(const part of printParts(t,defaults(8)))checkPart(part);
+  }
+  const edited=paint(b,dry[0],1);
+  assert(!deserialize(serialize(edited)).tiles[dry[0]].summit);
+}
+assert(!landscape('random',4,4,43,'mixed',40).tiles.some(t=>arid(t.summit)));
+assert(!landscape('random',8,8,20,'mixed',40).tiles.some(t=>arid(t.summit)));
+assert(landscape('random',8,8,43,'mixed',40).tiles.some(t=>arid(t.summit)));
+
 // Les dues formes àrides comparteixen el mateix encaix que la plana.
 for(const scale of ['local','regional','continental']){
   const b=landscape('random',4,4,43,'mixed',38,scale,50,false);
