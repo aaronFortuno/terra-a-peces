@@ -1,17 +1,19 @@
 import earcut from 'earcut';
 import {binarySTL} from './mesh.js';
+import {sides} from './sizes.js';
 import {strToU8,zipSync} from 'fflate';
 
 // Prototip S1. Les coordenades són mm. La paret exterior és mitja
 // divisòria. El joc de la peça i el de la clau són independents.
-export const dividers=[1,1.5,2],floor=3.8,lip=3.2,depth=2.6,radius=17;
+export const dividers=[1,1.5,2],floor=3.8,lip=3.2,depth=2.6;
 export const gaps=[.1,.2,.3],fits=[.05,.15,.25];
 const throat=3.3,tip=6,reach=6,slope=(tip-throat)/reach;
-export function traySize(cols,rows,gap=.2,divider=2){
-  if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=4)||!gaps.includes(gap)||!dividers.includes(divider))
+export function traySize(cols,rows,gap=.2,divider=2,side=50){
+  if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=4)||!gaps.includes(gap)||!dividers.includes(divider)||!sides.includes(side))
     throw Error('Mida o joc de safata invàlids.');
-  const pitch=50+2*gap+divider;
-  return {cols,rows,gap,divider,wall:divider/2,pitch,width:cols*pitch,height:rows*pitch};
+  // Mateixa franja de suport de 8 mm sota cada peça i mateixes ranures S1.
+  const pitch=side+2*gap+divider,radius=side/2-8;
+  return {cols,rows,gap,divider,side,radius,wall:divider/2,pitch,width:cols*pitch,height:rows*pitch};
 }
 
 // Tots els contorns es recorren en sentit antihorari vistos des de dalt.
@@ -40,8 +42,8 @@ function solid(){
   return {tri,cap,band,mesh:()=>Float32Array.from(pts)};
 }
 
-export function tray(cols,rows,gap=.2,divider=2){
-  const {pitch,wall,width:w,height:h}=traySize(cols,rows,gap,divider);
+export function tray(cols,rows,gap=.2,divider=2,side=50){
+  const {pitch,wall,radius,width:w,height:h}=traySize(cols,rows,gap,divider,side);
   const {tri,cap,band,mesh}=solid();
   const outline=rect(0,0,w,h),base=[],holes=[];
   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
@@ -153,9 +155,9 @@ const label=j=>j.toFixed(2).replace('.','-');
 
 // Cinc cossos separats en un sol STL. El marge de 5 mm deixa espai
 // entre les dues bases. Les claus van ordenades de més justa a més ampla de joc.
-export function testPlate(gap,divider=2){
-  const {pitch}=traySize(1,1,gap,divider);
-  const sample=tray(1,1,gap,divider);
+export function testPlate(gap,divider=2,side=50){
+  const {pitch}=traySize(1,1,gap,divider,side);
+  const sample=tray(1,1,gap,divider,side);
   const parts=[sample,sample,...fits.map(butterfly)];
   const points=new Float32Array(parts.reduce((n,p)=>n+p.length,0));
   let k=0;
@@ -169,14 +171,14 @@ export function testPlate(gap,divider=2){
   return points;
 }
 
-export function trayKit(cols,rows,gap=.2,flex=false,divider=2){
-  const {width,height,pitch,wall}=traySize(cols,rows,gap,divider);
-  const files={},name='safata-S1-'+cols+'x'+rows+'-50mm-joc-'+label(gap)+(divider===2?'':'-separador-'+label(divider));
+export function trayKit(cols,rows,gap=.2,flex=false,divider=2,side=50){
+  const {width,height,pitch,wall}=traySize(cols,rows,gap,divider,side);
+  const files={},name='safata-S1-'+cols+'x'+rows+'-'+side+'mm-joc-'+label(gap)+(divider===2?'':'-separador-'+label(divider));
   const info=`Separadors de ${mm(divider)} mm i vores de ${mm(wall)} mm. Amb les peces centrades queden ${mm(divider+2*gap)} mm entre elles.
-Pas de ${mm(pitch)} mm. Combina safates amb el mateix separador i joc per banda (${mm(gap)} mm).${divider===1?'\nComprova al laminador que la paret de 0,5 mm sigui contínua.':''}`;
-  files[name+'.stl']=binarySTL(tray(cols,rows,gap,divider));
+Pas de ${mm(pitch)} mm. Combina safates per a la mateixa mida de peça, separador i joc per banda (${mm(gap)} mm).${divider===1?'\nComprova al laminador que la paret de 0,5 mm sigui contínua.':''}`;
+  files[name+'.stl']=binarySTL(tray(cols,rows,gap,divider,side));
   if(flex){
-    if(cols!==1||rows!==1)files['prova-safata-1x1.stl']=binarySTL(tray(1,1,gap,divider));
+    if(cols!==1||rows!==1)files['prova-safata-1x1.stl']=binarySTL(tray(1,1,gap,divider,side));
     files['prova-flex-A-B.stl']=binarySTL(flexPlate());
     files['A-flex-006.stl']=binarySTL(flexKey(preloads[0]));
     files['B-flex-012.stl']=binarySTL(flexKey(preloads[1]));
@@ -184,7 +186,7 @@ Pas de ${mm(pitch)} mm. Combina safates amb el mateix separador i joc per banda 
 
 Si ja tens safates S1, imprimeix només prova-flex-A-B.stl.
 La safata de ${cols} × ${rows} cel·les fa ${mm(width)} × ${mm(height)} × 7 mm.
-Per a tessel·les soltes de 50 mm.
+Per a tessel·les soltes de ${side} × ${side} mm.
 ${info}
 Si no en tens, imprimeix dues còpies de l’STL d’1 × 1 amb les ranures cap a la placa.
 
@@ -207,14 +209,14 @@ Peces petites. Muntatge i desmuntatge a càrrec d’un adult i fora de l’abast
 `);
     return {name:name+'-flex-F1.zip',bytes:zipSync(files)};
   }
-  files['prova-encaix.stl']=binarySTL(testPlate(gap,divider));
+  files['prova-encaix.stl']=binarySTL(testPlate(gap,divider,side));
   for(const j of fits)files['papallona-'+label(j)+'.stl']=binarySTL(butterfly(j));
   files['Muntatge.txt']=strToU8(`Terra a peces · Safata S1 · Prototip pendent de prova física
 
-${cols} × ${rows} cel·les per a tessel·les individuals de 50 × 50 mm.
+${cols} × ${rows} cel·les per a tessel·les individuals de ${side} × ${side} mm.
 Exterior de ${mm(width)} × ${mm(height)} × 7 mm. Joc de ${mm(gap)} mm per banda.
 ${info}
-Els blocs de diverses tessel·les i les peces de 60 o 70 mm no hi caben.
+No hi encaixen els blocs de diverses tessel·les ni les peces d’una altra mida.
 
 1. Imprimeix primer prova-encaix.stl. Inclou dues safates d’1 × 1 i tres papallones.
    Amb les papallones davant teu, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.

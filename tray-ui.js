@@ -2,7 +2,7 @@ import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {tray,butterfly,flexKey,flexPlate,gaps,dividers,mm,testPlate,trayKit,traySize,floor,depth} from './tray.js';
 import {binarySTL} from './mesh.js';
-import {sideOf} from './sizes.js';
+import {sideOf,sides} from './sizes.js';
 
 const $=id=>document.getElementById(id);
 const views=['trayAbove','trayBelow','trayJoin','trayTest'];
@@ -17,24 +17,27 @@ export function bindTrays(save,current){
   const separation=$('trayDivider');
   for(const d of dividers)separation.add(new Option(mm(d)+' mm · vores de '+mm(d/2)+' mm',d));
   separation.value='2';
-  const values=()=>[+columns.value,+rows.value,+gap.value,+separation.value];
+  const tileSize=$('traySide');
+  for(const s of sides)tileSize.add(new Option(s/10+' × '+s/10+' cm',s));
+  const values=()=>[+columns.value,+rows.value,+gap.value,+separation.value,+tileSize.value];
   const flexible=()=>$('trayKey').value==='flex';
   let view,preview;
   function update(){
     const size=traySize(...values());
-    const {cols,rows,width,height,pitch,gap,divider,wall}=size;
-    const {board,index,objects}=current(),side=sideOf(board);
-    const fits=side===50&&cols<=board.nx&&rows<=board.ny;
+    const {cols,rows,width,height,pitch,gap,divider,wall,side}=size;
+    const {board,index,objects}=current(),boardSide=sideOf(board);
+    const fits=side===boardSide&&cols<=board.nx&&rows<=board.ny;
     $('trayFill').hidden=!fits||view!=='trayAbove';
     const fill=fits&&view==='trayAbove'&&$('trayTiles').checked;
     for(const id of views)$(id).setAttribute('aria-pressed',String(id===view));
     $('traySize').innerHTML='Mida exterior d’una safata<strong>'+mm(width)+' × '+mm(height)+' × 7 mm</strong>'+
-      cols*rows+(cols*rows===1?' cel·la':' cel·les')+' de '+mm(50+2*gap)+' mm · Pas de '+mm(pitch)+' mm<br>'+
+      cols*rows+(cols*rows===1?' cel·la':' cel·les')+' de '+mm(side+2*gap)+' mm · Pas de '+mm(pitch)+' mm<br>'+
       mm(divider+2*gap)+' mm entre peces centrades, amb el joc inclòs.';
     const warnings=[];
     if(divider===1)warnings.push('Revisa al laminador que la vora de 0,5 mm sigui contínua.');
-    if(side!==50)warnings.push('El tauler actual té peces de '+side+' mm. Aquesta safata només admet peces de 50 mm.');
-    if(Math.max(width,height)>200)warnings.push('Supera els 200 mm. Comprova l’espai útil de la placa.');
+    if(side!==boardSide)warnings.push('El tauler té peces de '+boardSide+' mm. La safata es generarà per a peces de '+side+' mm.');
+    const limit=[256,220,200].find(n=>Math.max(width,height)>n);
+    if(limit)warnings.push('Supera els '+limit+' mm. Comprova l’espai útil de la placa.');
     $('trayNotice').hidden=!warnings.length;
     $('trayNotice').textContent=warnings.join(' ');
     const n=Math.max(cols,rows),flex=flexible();
@@ -46,7 +49,7 @@ export function bindTrays(save,current){
       'Amb les papallones al davant, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.';
     $('trayCaption').textContent=view==='trayTest'?caption:
       view==='trayAbove'?'Separadors de '+mm(divider)+' mm i vores de '+mm(wall)+' mm. Empeny les peces pel forat de sota per treure-les.':
-      view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb el mateix joc i separador.':
+      view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb la mateixa mida de peça, joc i separador.':
       'Dues safates vistes per sota, amb '+(n===1?'una papallona':n+' papallones')+' en taronja. Les vores juntes sumen '+mm(divider)+' mm.';
     const pieces=[];
     if(fill){
@@ -60,21 +63,22 @@ export function bindTrays(save,current){
     else $('trayCaption').textContent='No s’ha pogut obrir el visor 3D. Pots descarregar els STL igualment.';
   }
   $('openTray').onclick=()=>{
+    tileSize.value=String(sideOf(current().board));
     view=views[0];dialog.showModal();
     try{preview=trayPreview($('trayScene'))}
     catch{preview=null}
     update();
   };
   for(const id of views)$(id).onclick=()=>{view=id;update()};
-  for(const field of [columns,rows,gap,separation,$('trayTiles')])field.onchange=update;
+  for(const field of [columns,rows,gap,separation,tileSize,$('trayTiles')])field.onchange=update;
   $('trayKey').onchange=()=>{view='trayTest';update()};
   $('traySample').onclick=()=>flexible()?save(binarySTL(flexPlate()),'prova-flex-A-B.stl'):
-    save(binarySTL(testPlate(+gap.value,+separation.value)),'prova-encaix-'+separation.value+'mm.stl');
+    save(binarySTL(testPlate(+gap.value,+separation.value,+tileSize.value)),'prova-encaix-'+tileSize.value+'mm-separador-'+separation.value+'mm.stl');
   $('closeTray').onclick=()=>dialog.close();
   dialog.onclose=()=>{preview?.dispose();preview=null};
   $('trayDownload').onclick=()=>{
-    const [cols,rows,gap,divider]=values();
-    const {bytes,name}=trayKit(cols,rows,gap,flexible(),divider);
+    const [cols,rows,gap,divider,side]=values();
+    const {bytes,name}=trayKit(cols,rows,gap,flexible(),divider,side);
     save(bytes,name);
   };
 }
@@ -128,17 +132,17 @@ function trayPreview(host){
   }
   const observer=new ResizeObserver(fit);observer.observe(host);
   return {
-    show({cols,rows,gap,divider,pitch,width:w,height:h},view,pieces,flex){
+    show({cols,rows,gap,divider,side,pitch,width:w,height:h},view,pieces,flex){
       clear();
       group.position.z=view==='trayTest'&&flex?3.5-1.2:0;
       if(view==='trayTest'){
         group.rotation.x=0;
-        const plate=flex?flexPlate():testPlate(gap,divider);
+        const plate=flex?flexPlate():testPlate(gap,divider,side);
         if(flex){
           add(plate.subarray(0,plate.length/2),0xff9a32,-14,-14);
           add(plate.subarray(plate.length/2),0x449a83,-14,-14);
         }else{
-          const end=2*tray(1,1,gap,divider).length;
+          const end=2*tray(1,1,gap,divider,side).length;
           add(plate.subarray(0,end),0x65a18a,-pitch-2.5,-(pitch+17)/2);
           add(plate.subarray(end),0xff9a32,-pitch-2.5,-(pitch+17)/2);
         }
@@ -146,7 +150,7 @@ function trayPreview(host){
         fit();return;
       }
       const under=view!=='trayAbove',join=view==='trayJoin',across=w<=h;
-      const points=tray(cols,rows,gap,divider);
+      const points=tray(cols,rows,gap,divider,side);
       group.rotation.x=under?Math.PI:0;
       if(join){
         add(points,0x68a48a,across?-w:-w/2,across?-h/2:-h);
@@ -165,7 +169,7 @@ function trayPreview(host){
       // Reutilitzem les dades dels triangles del tauler. El visor només
       // allibera els seus contenidors locals, mai les malles de l'editor.
       for(const [i,tile] of pieces.entries()){
-        const x=(i%cols+.5)*pitch-w/2-25,y=h/2-(Math.floor(i/cols)+.5)*pitch-25;
+        const x=(i%cols+.5)*pitch-w/2-side/2,y=h/2-(Math.floor(i/cols)+.5)*pitch-side/2;
         tile.traverse(obj=>{
           if(!obj.isMesh)return;
           const geo=new T.BufferGeometry();

@@ -305,26 +305,19 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 ## Safates modulars · Prototip S1
 
-A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a tessel·les **individuals de 50 × 50 mm**. Pots girar i ampliar la vista de la safata, veure’n la base i examinar com queden dues safates unides per sota. Les malles de la vista i dels STL són les mateixes. La safata es descarrega a part i no modifica el tauler desat.
+A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a tessel·les individuals de **5, 6 o 7 cm**. El selector pren la mida del tauler en obrir-se i pots canviar-la sense modificar les peces. Pots girar i ampliar la vista de la safata, veure’n la base i examinar com queden dues safates unides per sota. Les malles de la vista i dels STL són les mateixes. La safata es descarrega a part i no modifica el tauler desat.
 
-Si el tauler té peces de 50 mm, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.
+Si la mida coincideix amb la del tauler, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.
 
-El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm. Tria el **Gruix del separador** a part del joc. Dues vores exteriors juntes sumen el gruix triat. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34 mm permet empènyer la peça des de sota. **Combina safates amb el mateix separador i joc** perquè coincideixin els centres de les ranures. Amb vores de 0,5 mm comprova al laminador que la paret quedi contínua.
+El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4, 60,4 o 70,4 mm. Tria el **Gruix del separador** a part del joc. Dues vores exteriors juntes sumen el gruix triat. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34, 44 o 54 mm permet empènyer la peça des de sota. **Combina safates amb la mateixa mida de peça, separador i joc** perquè coincideixin els centres de les ranures. Amb vores de 0,5 mm comprova al laminador que la paret quedi contínua.
 
-| Separador | Vora exterior | Entre peces centrades amb joc de 0,2 mm | Safata 2 × 2 |
+| Separador | Vora exterior | Entre peces centrades amb joc de 0,2 mm | Safata 2 × 2 per a peces de 5 / 6 / 7 cm |
 | --- | --- | --- | --- |
-| 1 mm | 0,5 mm | 1,4 mm | 102,8 × 102,8 mm |
-| 1,5 mm | 0,75 mm | 1,9 mm | 103,8 × 103,8 mm |
-| 2 mm (inicial) | 1 mm | 2,4 mm | 104,8 × 104,8 mm |
+| 1 mm | 0,5 mm | 1,4 mm | 102,8 / 122,8 / 142,8 mm de costat |
+| 1,5 mm | 0,75 mm | 1,9 mm | 103,8 / 123,8 / 143,8 mm de costat |
+| 2 mm (inicial) | 1 mm | 2,4 mm | 104,8 / 124,8 / 144,8 mm de costat |
 
-Mides amb el separador inicial de 2 mm
-
-| Cel·les | Mida exterior amb 0,2 mm de joc per banda |
-| --- | --- |
-| 1 × 1 | 52,4 × 52,4 × 7 mm |
-| 2 × 2 | 104,8 × 104,8 × 7 mm |
-| 3 × 3 | 157,2 × 157,2 × 7 mm |
-| 4 × 4 | 209,6 × 209,6 × 7 mm |
+Amb tessel·les de 7 cm, separador d’1 mm i joc de 0,2 mm per banda, una safata de 3 × 3 ocupa 214,2 × 214,2 mm. Per a plaques de 200 × 200 mm imprimeix mòduls de 2 × 2 o més petits. Les papallones mantenen les dimensions originals.
 
 ### Papallona flexible F1 · Prova inicial
 

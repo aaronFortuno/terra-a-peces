@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.51.2-beta.1 · Safates de tres mides
+
+- La safata pren la mida de les tessel·les del tauler. També pots triar 5, 6 o 7 cm sense modificar el paisatge.
+- La vista prèvia, les safates de prova i els STL del ZIP s’ajusten a la mida triada. Les papallones S1 es mantenen iguals.
+
 ## 0.51.1-beta.1 · Separadors de safata
 
 - Tria separadors d’1, 1,5 o 2 mm. Cada vora exterior fa la meitat del gruix triat. El visor i el ZIP mostren la distància entre peces amb el joc inclòs.
