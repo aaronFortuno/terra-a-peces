@@ -457,7 +457,8 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #trayView{display:flex;flex-direction:column;align-items:center;padding:12px;gap:8px;border-radius:10px;background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f2f2e9}
 #trayView .switch{background:#e2e8dd;width:100%;max-width:340px;order:0}
 .trayControls h2{font-size:21px;text-wrap:balance}
-#trayView button{flex:1;padding:5px;font-size:13px}
+#trayView .switch button{flex:1;padding:5px;font-size:13px}
+#traySample{flex:none;padding:9px 14px;font-size:14px;font-weight:600;min-height:42px}
 #trayScene{position:relative;width:100%;flex:1;min-height:255px}
 #trayScene canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
 #trayScene canvas:active{cursor:grabbing}
@@ -685,6 +686,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
       <div id="trayScene" role="img" aria-label="Vista 3D de la safata. Arrossega per girar-la i fes zoom per veure els detalls."></div>
       <label id="trayFill"><input type="checkbox" id="trayTiles"> Mostra les peces del tauler</label>
       <p id="trayCaption" aria-live="polite"></p>
+      <button id="traySample" hidden>Descarrega només la prova · STL</button>
     </div>
     <div class="trayControls">
       <div><div class="eyebrow">Prototip S1</div><h2>Tessel·les soltes de 5 × 5 cm</h2></div>
@@ -692,9 +694,10 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
       <div class="pair"><label>Columnes<select id="trayColumns"></select></label><label>Files<select id="trayRows"></select></label></div>
       <label>Joc per banda de la tessel·la<select id="trayGap"></select></label>
       <div id="traySize" role="status"></div>
-      <p>Imprimeix primer <strong>prova-encaix.stl</strong>. Uneix les dues safates d’1 × 1 per sota amb la papallona central, de 0,15 mm de joc.</p>
+      <label>Papallona d’unió<select id="trayKey"><option value="flex">Aletes flexibles · A i B</option><option value="rigid">Rígida · 3 ajustos</option></select></label>
+      <p id="trayAdvice"></p>
       <button id="trayDownload" class="primary">Descarrega els STL · ZIP</button>
-      <p>Inclou la safata, la prova d’encaix, tres ajustos de papallona i la guia de muntatge.</p>
+      <p>Inclou la safata, la prova, les papallones individuals i la guia de muntatge.</p>
     </div>
   </div>
 </dialog>

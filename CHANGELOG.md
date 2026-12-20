@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.39.0-beta.1 · Papallones amb aletes
+
+- Les safates S1 admeten una nova papallona amb quatre aletes flexibles i un ull per extreure-la amb pinces. Pots continuar triant les rígides.
+- A «Safates modulars → Prova» pots descarregar només dues parelles de claus. Comença amb A i prova B si et falta pressió. L’ajust i el desgast s’han de comprovar amb la impressió.
+
 ## 0.38.0-beta.1 · Safates modulars
 
 - A «Impressió → Safates modulars» pots preparar una safata d’1 a 4 files i columnes per a tessel·les soltes de 5 × 5 cm.

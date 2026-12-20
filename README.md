@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.38
+# Terra a peces · Beta 0.39
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -255,7 +255,7 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a tessel·les **individuals de 50 × 50 mm**. Pots girar i ampliar la vista de la safata, veure’n la base i examinar com queden dues safates unides per sota. Les malles de la vista i dels STL són les mateixes. La safata es descarrega a part i no modifica el tauler desat.
 
-Si el tauler té peces de 50 mm, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. La vista **Prova** mostra la disposició de les cinc peces de calibratge.
+Si el tauler té peces de 50 mm, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.
 
 El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm i el pas entre centres és de 52,4 mm. Les divisions interiors tenen 2 mm de gruix i les vores exteriors, 1 mm. Dues vores en contacte sumen 2 mm. Entre dues tessel·les centrades queden 2,4 mm comptant el joc. La base fa 3,8 mm i les parets sobresurten 3,2 mm. Un forat de 34 mm permet empènyer la peça des de sota. **Combina safates amb el mateix joc**, perquè canviant-lo també canvia el pas de les ranures.
 
@@ -265,6 +265,18 @@ El joc inicial és de 0,2 mm per banda. Cada buit fa 50,4 mm i el pas entre cent
 | 2 × 2 | 104,8 × 104,8 × 7 mm |
 | 3 × 3 | 157,2 × 157,2 × 7 mm |
 | 4 × 4 | 209,6 × 209,6 × 7 mm |
+
+### Papallona flexible F1 · Prova inicial
+
+La ranura S1 es manté. Si ja tens safates, imprimeix només **prova-flex-A-B.stl** al 100 % sense girar ni redistribuir. Si et falten safates, imprimeix dues còpies de l’STL d’1 × 1 del ZIP. Les dues A de l’esquerra tenen ressalts de 0,06 mm i les dues B de la dreta, de 0,12 mm. Els colors del visor només serveixen per distingir-les.
+
+1. Revisa al laminador que els quatre braços de 0,92 mm quedin continus i les escletxes de 0,94 mm, obertes. Separa A i B en retirar-les.
+2. Amb les safates cap per avall, introdueix primer la cara de la clau que tocava la placa. Prem el centre sense forçar. Prova A i passa a B només si A balla o cau.
+3. Extreu la clau pel forat central amb pinces de punta roma, sense fer palanca sobre les aletes. Repeteix cinc vegades. Descarta qualsevol clau deformada, esquerdada o amb zones blanques.
+
+La unió vertical depèn de la fricció. Evita aixecar les safates carregades. Les claus són petites i les ha de manipular un adult. La vista d’unió mostra la posició de muntatge amb A sense simular la flexió.
+
+### Papallona rígida S1 · Alternativa
 
 1. Obre **prova-encaix.stl** del ZIP al 100 %. Són cinc cossos separats. Conserva la disposició i comprova els ponts sobre les ranures al laminador. Amb les dues safates d’1 × 1 al darrere, les papallones tenen 0,05, 0,15 i 0,25 mm de joc d’esquerra a dreta.
 2. Ajunta les safates cap per avall i prova la papallona central. Si balla, prova l’esquerra. Si costa d’entrar, prova la dreta. Treu-la abans de separar les safates. Les papallones són petites i cal supervisió adulta.

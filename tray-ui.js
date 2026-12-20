@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {tray,butterfly,gaps,mm,testPlate,trayKit,traySize,floor} from './tray.js';
+import {tray,butterfly,flexKey,flexPlate,gaps,mm,testPlate,trayKit,traySize,floor,depth} from './tray.js';
+import {binarySTL} from './mesh.js';
 import {sideOf} from './sizes.js';
 
 const $=id=>document.getElementById(id);
@@ -14,6 +15,7 @@ export function bindTrays(save,current){
   for(const j of gaps)gap.add(new Option(mm(j)+' mm',j));
   gap.value='0.2';
   const values=()=>[+columns.value,+rows.value,+gap.value];
+  const flexible=()=>$('trayKey').value==='flex';
   let view,preview;
   function update(){
     const size=traySize(...values());
@@ -30,8 +32,14 @@ export function bindTrays(save,current){
     if(Math.max(width,height)>200)warnings.push('Supera els 200 mm. Comprova l’espai útil de la placa.');
     $('trayNotice').hidden=!warnings.length;
     $('trayNotice').textContent=warnings.join(' ');
-    const n=Math.max(cols,rows);
-    $('trayCaption').textContent=view==='trayTest'?'Amb les papallones al davant, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.':
+    const n=Math.max(cols,rows),flex=flexible();
+    $('traySample').hidden=view!=='trayTest';
+    $('trayAdvice').textContent=flex?
+      'Ja tens safates S1? A «Prova» pots baixar només les quatre papallones. Comença amb A i prova B si queda fluixa. Introdueix primer la cara que tocava la placa.':
+      'Imprimeix prova-encaix.stl. Uneix les dues safates d’1 × 1 per sota amb la papallona central, de 0,15 mm de joc.';
+    const caption=flex?'A (taronja) a l’esquerra, 0,06 mm de ressalt. B (verd) a la dreta, 0,12 mm. Conserva la disposició de l’STL.':
+      'Amb les papallones al davant, d’esquerra a dreta tenen 0,05, 0,15 i 0,25 mm de joc.';
+    $('trayCaption').textContent=view==='trayTest'?caption:
       view==='trayAbove'?'Separadors de 2 mm i vores d’1 mm. Empeny les peces pel forat de sota per treure-les.':
       view==='trayBelow'?'Una mitja ranura per costat de cada cel·la. Combina safates amb el mateix joc de tessel·la.':
       'Dues safates vistes per sota, amb '+(n===1?'una papallona':n+' papallones')+' en taronja. Les vores juntes sumen 2 mm.';
@@ -43,7 +51,7 @@ export function bindTrays(save,current){
       const range=address(x,y)+(pieces.length===1?'':'–'+address(x+cols-1,y+rows-1));
       $('trayCaption').textContent=range+' · Peces centrades amb '+mm(2+2*gap)+' mm entre elles. El ZIP de la safata no inclou les tessel·les.';
     }
-    if(preview)preview.show(size,view,pieces);
+    if(preview)preview.show(size,view,pieces,flex);
     else $('trayCaption').textContent='No s’ha pogut obrir el visor 3D. Pots descarregar els STL igualment.';
   }
   $('openTray').onclick=()=>{
@@ -54,10 +62,13 @@ export function bindTrays(save,current){
   };
   for(const id of views)$(id).onclick=()=>{view=id;update()};
   for(const field of [columns,rows,gap,$('trayTiles')])field.onchange=update;
+  $('trayKey').onchange=()=>{view='trayTest';update()};
+  $('traySample').onclick=()=>flexible()?save(binarySTL(flexPlate()),'prova-flex-A-B.stl'):
+    save(binarySTL(testPlate(+gap.value)),'prova-encaix.stl');
   $('closeTray').onclick=()=>dialog.close();
   dialog.onclose=()=>{preview?.dispose();preview=null};
   $('trayDownload').onclick=()=>{
-    const {bytes,name}=trayKit(...values());
+    const {bytes,name}=trayKit(...values(),flexible());
     save(bytes,name);
   };
 }
@@ -111,13 +122,20 @@ function trayPreview(host){
   }
   const observer=new ResizeObserver(fit);observer.observe(host);
   return {
-    show({cols,rows,gap,pitch,width:w,height:h},view,pieces){
+    show({cols,rows,gap,pitch,width:w,height:h},view,pieces,flex){
       clear();
+      group.position.z=view==='trayTest'&&flex?3.5-1.2:0;
       if(view==='trayTest'){
-        const plate=testPlate(gap),end=2*tray(1,1,gap).length;
         group.rotation.x=0;
-        add(plate.subarray(0,end),0x65a18a,-pitch-2.5,-(pitch+17)/2);
-        add(plate.subarray(end),0xff9a32,-pitch-2.5,-(pitch+17)/2);
+        const plate=flex?flexPlate():testPlate(gap);
+        if(flex){
+          add(plate.subarray(0,plate.length/2),0xff9a32,-14,-14);
+          add(plate.subarray(plate.length/2),0x449a83,-14,-14);
+        }else{
+          const end=2*tray(1,1,gap).length;
+          add(plate.subarray(0,end),0x65a18a,-pitch-2.5,-(pitch+17)/2);
+          add(plate.subarray(end),0xff9a32,-pitch-2.5,-(pitch+17)/2);
+        }
         angle=new T.Vector3(0,-.52,1.4);
         fit();return;
       }
@@ -127,7 +145,11 @@ function trayPreview(host){
       if(join){
         add(points,0x68a48a,across?-w:-w/2,across?-h/2:-h);
         add(points,0x4b8886,across?0:-w/2,across?-h/2:0);
-        const key=butterfly(.15);
+        const key=flex?flexKey(.06):butterfly(.15);
+        // Encaixada amb la cara d'entrada al fons i l'ull estret a la vista.
+        if(flex)for(let k=0;k<key.length;k+=3){
+          key[k+1]=12-key[k+1];key[k+2]=depth-key[k+2];
+        }
         for(let i=0;i<Math.max(cols,rows);i++){
           const center=(i+.5)*pitch-Math.max(w,h)/2;
           if(across)add(key,0xff9a32,-6,center+6,-Math.PI/2);

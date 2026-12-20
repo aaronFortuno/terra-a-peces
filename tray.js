@@ -92,6 +92,62 @@ export function butterfly(clearance){
   return mesh();
 }
 
+// Flex F1. Quatre braços independents i una rampa d'entrada a la cara
+// de la placa. Només els coixinets han de superar el contorn nominal S1.
+export const preloads=[.06,.12];
+function flexSection(delta,z){
+  const {sin,cos,hypot,PI}=Math;
+  const k=hypot(1,slope),slot=.94,beam=.92,gap=.14;
+  const flank=x=>throat+slope*x-gap*k;
+  const root=1.38,center=flank(root)-(beam+slot/2)*k;
+  const tilt=Math.atan(slope),pad=4.62,span=.93;
+  const path=[[0,flank(0)]];
+  const rise=Math.min(1,z/.8)*(delta+gap+.01)-.01;
+  for(let i=0;i<=14;i++){
+    const x=pad+span*(i/7-1);
+    path.push([x,flank(x)+k*rise*sin(i*PI/14)**2]);
+  }
+  path.push([5.72,flank(5.72)-.11],[5.72,flank(5.72)-beam*k+.16],[5.56,flank(5.56)-beam*k]);
+  // Arrodonim el fons de l'escletxa per evitar una aresta viva a l'arrel.
+  for(let i=0;i<=14;i++){
+    const a=PI/2+tilt+i*PI/14;
+    path.push([root+slot/2*cos(a),center+slot/2*sin(a)]);
+  }
+  path.push([5.61,flank(5.61)-(beam+slot)*k],[5.82,flank(5.82)-(beam+slot)*k-.2]);
+  const right=path.concat(path.slice(1).reverse().map(([x,y])=>[x,-y]),[[0,-flank(0)]]);
+  const ring=right.concat(right.slice(1,-1).reverse().map(([x,y])=>[-x,y])).reverse();
+  // L'ull cònic permet agafar la clau per sota amb unes pinces.
+  const r=1.16-Math.max(0,z-1.6)*.4;
+  const hole=Array.from({length:40},(_,i)=>[r*cos(-i*PI/20),r*sin(-i*PI/20)]);
+  return [ring,hole].map(loop=>loop.map(([x,y])=>[Math.fround(tip-y),Math.fround(reach+x)]));
+}
+export function flexKey(delta){
+  if(!preloads.includes(delta))throw Error('Ressalt de papallona invàlid.');
+  const {cap,band,mesh}=solid();
+  let prev=flexSection(delta,0),low=0;
+  cap(prev[0],[prev[1]],0,false);
+  for(const z of [.8,1.6,2.4]){
+    const next=flexSection(delta,z);
+    // L'ull ja es recorre en sentit horari.
+    for(const [i,loop] of prev.entries())band(loop,low,z,false,next[i]);
+    prev=next;low=z;
+  }
+  cap(prev[0],[prev[1]],low,true);
+  return mesh();
+}
+
+// Dues A a l'esquerra i dues B a la dreta, sense haver de repetir la safata.
+export function flexPlate(){
+  const keys=preloads.map(flexKey),points=new Float32Array(4*keys[0].length);
+  let i=0;
+  for(const [col,key] of keys.entries())for(const y of [0,16]){
+    for(let j=0;j<key.length;j+=3){
+      points[i++]=key[j]+col*16;points[i++]=key[j+1]+y;points[i++]=key[j+2];
+    }
+  }
+  return points;
+}
+
 export const mm=n=>Number(n.toFixed(2)).toLocaleString('ca');
 const label=j=>j.toFixed(2).replace('.','-');
 
@@ -113,10 +169,41 @@ export function testPlate(gap){
   return points;
 }
 
-export function trayKit(cols,rows,gap=.2){
+export function trayKit(cols,rows,gap=.2,flex=false){
   const {width,height,pitch}=traySize(cols,rows,gap);
   const files={},name='safata-S1-'+cols+'x'+rows+'-50mm-joc-'+label(gap);
   files[name+'.stl']=binarySTL(tray(cols,rows,gap));
+  if(flex){
+    if(cols!==1||rows!==1)files['prova-safata-1x1.stl']=binarySTL(tray(1,1,gap));
+    files['prova-flex-A-B.stl']=binarySTL(flexPlate());
+    files['A-flex-006.stl']=binarySTL(flexKey(preloads[0]));
+    files['B-flex-012.stl']=binarySTL(flexKey(preloads[1]));
+    files['Muntatge.txt']=strToU8(`Terra a peces · Safata S1 · Papallones Flex F1 · Prototip pendent de prova física
+
+Si ja tens safates S1, imprimeix només prova-flex-A-B.stl.
+La safata de ${cols} × ${rows} cel·les fa ${mm(width)} × ${mm(height)} × 7 mm.
+Per a tessel·les soltes de 50 mm. Combina safates amb el mateix joc per banda (${mm(gap)} mm).
+Si no en tens, imprimeix dues còpies de l’STL d’1 × 1 amb les ranures cap a la placa.
+
+1. Imprimeix la prova al 100 %, en mm, sense girar ni redistribuir els quatre cossos.
+   Vist des de dalt amb X cap a la dreta, tens dues A a l’esquerra i dues B a la dreta.
+   Separa-les en retirar-les. Els STL individuals serveixen per repetir la variant escollida.
+   Amb broquet de 0,4 mm, prova capes de 0,2 mm, línies de 0,45 mm, dues parets,
+   farciment complet i sense suports. Revisa que els quatre braços de 0,92 mm siguin
+   continus i les escletxes de 0,94 mm, obertes. Retira les rebaves.
+2. Deixa les safates cap per avall sobre la taula. Alinea les mitges ranures.
+   Comença amb A (ressalt de 0,06 mm). Introdueix primer la cara que tocava la placa.
+   L’ull estret queda a la vista. Prem el centre amb els dits, sense forçar.
+   Posa una clau a cada unió. Si balla o cau, prova B (0,12 mm) a totes les unions.
+3. Per separar les safates, estira perpendicularment amb unes pinces fines de punta
+   roma obertes suaument dins de l’ull. No facis palanca sobre les aletes.
+   Prova cinc muntatges i desmuntatges. Descarta les claus deformades, blanques o esquerdades.
+
+La retenció vertical depèn de la fricció. No aixequis les safates carregades ni hi pengis pes.
+Peces petites. Muntatge i desmuntatge a càrrec d’un adult i fora de l’abast dels més petits.
+`);
+    return {name:name+'-flex-F1.zip',bytes:zipSync(files)};
+  }
   files['prova-encaix.stl']=binarySTL(testPlate(gap));
   for(const j of fits)files['papallona-'+label(j)+'.stl']=binarySTL(butterfly(j));
   files['Muntatge.txt']=strToU8(`Terra a peces · Safata S1 · Prototip pendent de prova física

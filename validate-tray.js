@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {unzipSync} from 'fflate';
 import {tray,traySize,butterfly,trayKit,testPlate,gaps,fits,floor,lip,depth,wall,divider,radius} from './tray.js';
 import {binarySTL} from './mesh.js';
+import {flexKey,flexPlate,preloads} from './tray.js';
 
 // Comprovem el fitxer que rebrà el laminador, amb les coordenades Float32.
 function check(bytes){
@@ -80,4 +81,43 @@ for(const n of [1,2]){
   assert.equal(Object.keys(kit).length,6);
   for(const [name,bytes] of Object.entries(kit))if(name.endsWith('.stl'))check(bytes);
 }
-console.log('Safates S1 · 48 formats, 3 papallones i 2 paquets STL correctes');
+// En repòs, només sobresurten quatre ressalts. Mesurem la distància
+// perpendicular a cada flanc de la ranura en tots dos sentits d'unió.
+function checkFlex(bytes,delta){
+  const {vertices,volume}=check(bytes);
+  assert(Math.abs(volume-(delta===.06?192.697:193.187))<.001);
+  assert.equal(new Set(vertices.map(v=>v.join())).size,vertices.length/6); // Un ull passant.
+  for(const turn of [false,true]){
+    const peaks=[-Infinity,-Infinity,-Infinity,-Infinity];
+    for(const [u,v,z] of vertices){
+      const [x,y]=turn?[v-6,6-u]:[u-6,v-6];
+      const d=Math.abs(turn?x:y),width=Math.abs(turn?y:x);
+      const offset=(width-3.3-.45*d)/Math.hypot(1,.45);
+      assert(d<=5.82001&&z>=0&&z<=2.40001&&z<depth);
+      if(!z)assert(offset<=-.13999);
+      if(offset>0)assert(d>3.69&&d<5.55);
+      const index=Number(x>0)+2*Number(y>0);
+      peaks[index]=Math.max(peaks[index],offset);
+    }
+    for(const p of peaks)assert(Math.abs(p-delta)<.00001);
+  }
+  for(const [z,r] of [[0,1.16],[2.4,.84]]){
+    const radii=vertices.filter(v=>Math.abs(v[2]-z)<.00001).map(([x,y])=>Math.hypot(x-6,y-6));
+    assert(Math.abs(Math.min(...radii)-r)<.00001);
+  }
+}
+assert.throws(()=>flexKey(0));
+const flex=unzipSync(trayKit(2,2,.2,true).bytes);
+for(const name of ['safata-S1-2x2-50mm-joc-0-20.stl','prova-safata-1x1.stl'])
+  assert.deepEqual(flex[name],binarySTL(name.startsWith('prova')?tray(1,1):tray(2,2)));
+checkFlex(flex['A-flex-006.stl'],.06);
+checkFlex(flex['B-flex-012.stl'],.12);
+assert.deepEqual(flex['prova-flex-A-B.stl'],binarySTL(flexPlate()));
+const plate=check(flex['prova-flex-A-B.stl']);
+const parts=[[],[],[],[]];
+for(const [x,y,z] of plate.vertices){
+  const col=Number(x>14),row=Number(y>14);
+  parts[col*2+row].push(x-16*col,y-16*row,z);
+}
+for(const [i,part] of parts.entries())checkFlex(binarySTL(Float32Array.from(part)),preloads[Math.floor(i/2)]);
+console.log('Safates S1 · 48 formats, 3 papallones rígides, 2 de flexibles i placa A/B correctes');

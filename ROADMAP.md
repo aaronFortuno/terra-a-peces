@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.38
+## Què es pot combinar a la beta 0.39
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -32,7 +32,9 @@ Els JSON v1 i v2 conserven la geometria original per reimprimir-los. Als taulers
 
 Prototip per a peces soltes de 50 mm, d’1 × 1 a 4 × 4 cel·les amb pas inicial de 52,4 mm. Té vores d’1 mm, separadors de 2 mm i un joc per banda de 0,1, 0,2 o 0,3 mm. Les ranures sota la base fan 2,6 mm de fondària. Les papallones de 2,4 mm tenen bisells i tres ajustos. El generador de safates és independent de la geometria de relleu v36.
 
-**Proper pas.** Imprimir el cupó de dues safates i tres claus. Comprovar que no ballen ni sobresurten, que les tessel·les es poden treure amb el dit i que el joc es manté després de diversos muntatges. Després, validar dues safates de 2 × 2 abans de fixar el pas per als blocs múltiples. L’ampliació de l’inventari queda en pausa.
+**Flex F1 · 0.39.** Les rígides poden caure. Es recupera el pilot de quatre aletes de Relleu Obert amb dos ressalts alternatius i un ull d’extracció, compatible amb la ranura S1.
+
+**Proper pas.** Provar les dues A i, si ballen, les dues B en dues safates S1 de 2 × 2. Revisar la retenció, l’extracció i la fatiga després de cinc cicles. Si la fricció és insuficient, valorar una llengüeta amb topall interior en una nova ranura S2, que requeriria reimprimir les safates. L’ampliació de l’inventari queda en pausa.
 
 ## Regions automàtiques a Sorpresa · 0.37
 
