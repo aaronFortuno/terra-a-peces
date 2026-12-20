@@ -2,7 +2,8 @@ import {sea} from './land.js';
 import {typesFor,categories,protectedTypes,keepSand} from './filaments.js';
 import {regions,geometry} from './mesh.js';
 import {perPlate,sideOf} from './sizes.js';
-import {heightBands,analyse,planBase,combine,incompatible} from './print-height.js';
+import {heightBands,analyse,freeBase,bestBase,combine,incompatible} from './print-height.js';
+import {packPlates} from './pack-plates.js';
 
 export const defaultCapacity=4,maxCapacity=16;
 export const validCapacity=n=>Number.isInteger(n)&&n>=1&&n<=maxCapacity;
@@ -112,13 +113,21 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
     const name=label(area.tiles[0])+(area.tiles.length>1?'-'+label(area.tiles.at(-1)):'');
     const item={area,name,beach,...choosePalette(total,profile,priorities,beach&&keepSand(board,profile),preserve,slotsAvailable)};
     if(byLayer){
-      Object.assign(item,planBase([bands],item,slotsAvailable,spec,true));
+      item.raw=freeBase([bands],item,spec);
+      if(spec.repair&&item.required>slotsAvailable){
+        const colors=item.selected.reduce((v,s)=>v|1<<s,0);
+        if(!bestBase(item.raw,colors,slotsAvailable,spec,item.base).ok){
+          Object.assign(item,choosePalette(total,profile,priorities,beach&&keepSand(board,profile),false,slotsAvailable));
+          item.raw=freeBase([bands],item,spec);
+        }
+      }
     }
     return item;
   });
   let lots=[];
   const tileColors=[];
-  for(const item of items.sort((a,b)=>b.selected.length-a.selected.length)){
+  for(const item of items)for(const t of item.area.tiles)tileColors[t.r*board.nx+t.c]=item;
+  if(!byLayer)for(const item of items.sort((a,b)=>b.selected.length-a.selected.length)){
     const fits=lots.filter(l=>l.slots.size<=slotsAvailable&&item.selected.length<=slotsAvailable
       ?new Set([...l.slots,...item.selected]).size<=slotsAvailable
       :l.slots.size===item.selected.length&&item.selected.every(s=>l.slots.has(s)));
@@ -126,12 +135,11 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
     let lot=fits.sort((a,b)=>rank(b)-rank(a))[0];
     if(!lot){lot={slots:new Set(),items:[]};lots.push(lot)}
     item.selected.forEach(s=>lot.slots.add(s));lot.items.push(item);
-    for(const t of item.area.tiles)tileColors[t.r*board.nx+t.c]=item;
   }
   const across=Math.floor(limit/cols),down=Math.floor(limit/rows),capacity=across*down;
-  if(keepSand(board,profile))lots=lots.filter(l=>l.slots.size>slotsAvailable)
+  if(byLayer)lots=packPlates(items,capacity,slotsAvailable,spec);
+  else if(keepSand(board,profile))lots=lots.filter(l=>l.slots.size>slotsAvailable)
     .concat(compactPlates(lots.filter(l=>l.slots.size<=slotsAvailable),capacity));
-  if(byLayer)lots=packLayers(lots,capacity,slotsAvailable,spec);
   for(const lot of lots){
     const slots=[...lot.slots].sort((a,b)=>a-b);
     lot.colors=slots.map(s=>profile.colors[s]);
@@ -147,59 +155,14 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
         lot.reports.push(analyse(local,slotsAvailable,spec));
       }
       const w=Math.min(across,blocks.length)*(side*cols+4)-4,h=Math.ceil(blocks.length/across)*(side*rows+4)-4;
+      const bottom=byLayer&&slots.length>1&&h+38<=256?Math.min((256-h)/2,256-h-33):(256-h)/2;
       blocks.forEach((block,i)=>{
         block.x=p%grid*307.2+(256-w)/2+(i%across)*(side*cols+4);
-        block.y=-Math.floor(p/grid)*307.2+(256+h)/2-Math.floor(i/across)*(side*rows+4)-block.area.rows*side;
+        block.y=-Math.floor(p/grid)*307.2+bottom+h-Math.floor(i/across)*(side*rows+4)-block.area.rows*side;
         block.local=block.assignments.map(s=>slots.indexOf(s));
         block.localBase=slots.indexOf(block.base);
       });
     });
   }
   return {lots,tileColors,preserve,slotsAvailable,priorities,conflicts:items.filter(i=>i.report?incompatible(i.report):i.required>slotsAvailable),plates:lots.reduce((s,l)=>s+l.plates.length,0)};
-}
-
-// Conservar les plaques plenes. Ajuntar només les cues si s'estalvia una
-// placa sencera i la unió continua sent viable amb les ranures disponibles.
-function packLayers(lots,capacity,slots,spec){
-  const full=[],tails=[];
-  for(const lot of lots){
-    for(let i=0;i<lot.items.length;i+=capacity){
-      const items=lot.items.slice(i,i+capacity);
-      if(lot.slots.size>slots){
-        const hard=items.filter(t=>incompatible(t.report));
-        if(hard.length)full.push({items:hard});
-        for(const t of items)if(!incompatible(t.report))tails.push({items:[t],masks:t.masks});
-      }else{
-        const plate={items,masks:items.map(x=>x.masks).reduce(combine)};
-        (items.length===capacity?full:tails).push(plate);
-      }
-    }
-  }
-  tails.sort((a,b)=>b.items.length-a.items.length);
-  while(tails.length){
-    const plate=tails.shift();
-    while(plate.items.length<capacity){
-      let best;
-      for(const [i,t] of tails.entries()){
-        if(plate.items.length+t.items.length>capacity)continue;
-        const masks=combine(plate.masks,t.masks),report=analyse(masks,slots,spec);
-        if(incompatible(report))continue;
-        const cost=report.changes.length*100+report.total;
-        if(!best||cost<best.cost)best={i,masks,cost};
-      }
-      if(!best)break;
-      plate.masks=best.masks;
-      plate.items.push(...tails.splice(best.i,1)[0].items);
-    }
-    full.push(plate);
-  }
-  // Només les plaques completes poden precedir una altra dins el mateix 3MF.
-  const result=[];
-  for(const {items} of full){
-    const slots=new Set(items.flatMap(i=>i.selected));
-    const prev=result.find(l=>l.items.length%capacity===0&&l.slots.size===slots.size&&[...slots].every(s=>l.slots.has(s)));
-    if(prev)prev.items.push(...items);
-    else result.push({items,slots});
-  }
-  return result;
 }

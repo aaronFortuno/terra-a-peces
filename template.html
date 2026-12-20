@@ -576,7 +576,7 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #printSide #batch{gap:7px}
   #batch #batchInfo{order:-3}
   #batch #threeMF{order:-2}
-  #batch #all{order:-1}
+  #batch #planHint{order:-1}
   #printSide .download #engraveRow{order:1}
   #printSide #legend{display:flex;gap:6px 12px;font-size:12px;padding:8px 0}
   #printSide #legend span{display:inline-flex;align-items:center;gap:5px}
@@ -771,7 +771,43 @@ body:has(#tour:not([hidden])) footer{display:none}
 #lotTimeline i{position:absolute;height:100%;border-radius:2px;box-shadow:inset 0 0 0 1px #132c2638}
 #lotTimeline span:nth-child(3n){text-align:right}
 #lotDialog #lotSettings p,#finish #layerHint{font-size:12px;margin:4px 0}
-#batchReview{font-size:13px;line-height:1.45;white-space:pre-line}
+#batchReview{font-size:13px;line-height:1.45}
+#planHint{font-size:13px;margin:0}
+#batch #layerReport{min-height:28px;padding:2px 6px}
+#platesDialog{width:760px;max-height:94dvh}
+#platesDialog h2{font:24px Georgia,serif}
+#platesDialog .info-body{padding:16px 21px}
+#plateSummary{font-size:15px;font-weight:650;color:var(--ink)}
+#plateChoices{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#plateChoices button{font:600 13px system-ui;min-width:36px;min-height:35px;padding:4px 8px;border-radius:7px;background:#e6efe2;border-color:transparent;color:#22563e}
+#plateChoices button.swap{background:#e5eff7;color:#15476a}
+#plateChoices button.review,#plateWarning{background:#fff1df;color:#8f3915}
+#plateChoices button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px}
+#plateWarning{padding:10px 12px;border-radius:8px;margin:10px 0;font-size:13px}
+#plateWarning label{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;cursor:pointer}
+#plateWarning input{width:17px;height:17px;flex:none;margin:0}
+#plateWarning small{display:block;font-size:13px;margin-top:3px}
+.platePreview{display:grid;grid-template-columns: minmax(0, .84fr) minmax(0, 1fr);gap:22px;align-items:center;border-block:1px solid var(--line);margin:14px 0;padding:16px 0}
+#plannedBed{position:relative;width:100%;aspect-ratio:1;border:1px solid var(--line);background:linear-gradient(#cdd6ca66 1px,transparent 1px),linear-gradient(90deg,#cdd6ca66 1px,transparent 1px),#edf1e9;background-size:6.25% 6.25%;border-radius:8px}
+#plannedBed div{position:absolute;aspect-ratio:1;display:grid;place-items:center}
+#plannedBed canvas{position:absolute;width:100%;height:100%;border-radius:2px}
+#plannedBed span{z-index:1;background:#173b35b8;color:white;border-radius:4px;padding:2px 4px;font:600 12px system-ui}
+.plateText{display:grid;gap:9px;min-width:0}
+#plateTitle{font-size:17px}
+#plateGuide{white-space:pre-line;font-size:14px;line-height:1.45;color:#294c41}
+#plateGuide.review{color:#8f3915}
+#plateLegend{display:flex;flex-wrap:wrap;gap:5px}
+#plateLegend span{font-size:12px;display:inline-flex;align-items:center;gap:4px}
+#plateLegend i{width:18px;height:18px;box-shadow:inset 0 0 0 1px #132c2638;border-radius:50%}
+#platesDialog .lotBottom{justify-content:space-between}
+#plateError{color:#8f3915}
+@media(max-width:620px){
+  #platesDialog .info-head,#platesDialog .info-body,#platesDialog .lotBottom{padding:10px 12px}
+  .platePreview{grid-template-columns:1fr;gap:12px;padding:12px 0}
+  #plannedBed{max-width:215px;margin:auto}
+  #platesDialog .lotBottom{gap:4px}
+  #platesDialog .lotBottom button{padding:8px;font-size:13px}
+}
 .lotBottom{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line)}
 #lotBottomInfo{font-size:13px}
 #lotDownload{min-height:42px;padding-inline:20px;font-weight:600}
@@ -791,6 +827,29 @@ body:has(#tour:not([hidden])) footer{display:none}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
+<dialog class="info" id="platesDialog" aria-labelledby="platesTitle">
+  <div class="info-head"><h2 id="platesTitle">Plaques optimitzades</h2><button id="platesClose" aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body">
+    <p id="plateSummary" aria-live="polite"></p>
+    <div id="plateWarning">
+      <label><input id="fixColors" type="checkbox"><span id="fixLabel"></span></label>
+      <small id="fixHint"></small>
+    </div>
+    <div id="plateChoices" role="group" aria-label="Tria una placa"></div>
+    <div class="platePreview">
+      <div id="plannedBed" role="img"></div>
+      <div class="plateText">
+        <strong id="plateTitle"></strong>
+        <div id="plateLegend"></div>
+        <p id="plateGuide"></p>
+        <p id="plateBase"></p>
+        <button id="onePlate">Descarrega aquesta placa · 3MF</button>
+      </div>
+    </div>
+    <p id="plateEstimate"></p><p id="plateError" role="alert" hidden></p>
+  </div>
+  <div class="lotBottom"><button class="quiet" id="platesGuide">Guia · TXT</button><button class="primary" id="allPlates">Descarrega totes les plaques</button></div>
+</dialog>
 <dialog class="info" id="lotDialog" aria-labelledby="lotTitle">
   <div class="info-head"><h2 id="lotTitle">Lot a mida</h2><button id="lotClose" aria-label="Tanca" autofocus>×</button></div>
   <div class="info-body">
@@ -1095,7 +1154,7 @@ body:has(#tour:not([hidden])) footer{display:none}
 <details class="panel" name="output" open id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descarrega</summary><div class="panel-content">
 <p id="outputHelp" hidden>Acaba o cancel·la el traç del riu per preparar la impressió.</p>
 <div class="download">
-<button id="openLot" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 13v9M13 17.5h9"/></svg><span>Lot a mida · 3MF</span></button>
+
 <div id="scope" role="group" aria-label="Què vols descarregar?"><button id="scopeAll" aria-pressed="true">Tot el tauler</button><button id="scopeOne" aria-pressed="false">Peça o bloc</button></div>
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis · 1 × 1</label>
 <div id="oneScope" hidden>
@@ -1114,13 +1173,15 @@ body:has(#tour:not([hidden])) footer{display:none}
 <button id="one" class="primary">Descarrega la peça · STL</button>
 </div>
 <div id="batch">
+<p id="batchInfo" role="status"></p>
+<button id="threeMF" class="primary" aria-live="polite"></button>
+<p id="planHint" hidden></p>
+<div id="batchReview" hidden><span id="batchStatus"></span> <button class="quiet" id="layerReport">Guia de capes · TXT</button></div>
+<button id="openLot" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 13v9M13 17.5h9"/></svg><span>Lot a mida · 3MF</span></button>
+<button id="reviewColors" hidden></button>
 <details class="more" id="batchOptions"><summary>Agrupa en blocs</summary>
 <div class="pair"><label>Amplada<select aria-label="Amplada del bloc" id="batchX"></select></label><label>Fondària<select id="batchY"></select></label></div>
 <label id="batchMarkRow" hidden><input type="checkbox" id="batchMark"> Marca les divisions amb un solc</label></details>
-<p id="batchInfo" role="status"></p>
-<div id="batchReview" hidden><span id="batchStatus"></span> <button class="quiet" id="layerReport">Guia de capes · TXT</button></div>
-<button id="reviewColors" hidden></button>
-<button id="threeMF" class="primary" aria-live="polite"></button>
 <button id="all">STL · ZIP</button>
 <button id="keepExport" hidden>Desa el joc a l’inventari</button>
 <p id="exportSaved" hidden role="status"></p>

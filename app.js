@@ -2,6 +2,7 @@ import * as T from 'three';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
 import {bindLot} from './lot-ui.js';
+import {bindPlates,describePlan} from './plates-ui.js';
 import {bandCollector,layerSpec,layerSummary,guidance,incompatible,windowText} from './print-height.js';
 import {blockGeometry,blockSize,trayBlock} from './tray-block.js';
 import {createPalette} from './palette.js';
@@ -350,7 +351,7 @@ function tileObject(tile,index){
   return part;
 }
 const countsForView=()=>group.children.map(obj=>obj.userData.samples);
-const groupingSpec=()=>$('allowSwaps').checked?layers:undefined;
+const groupingSpec=()=>$('allowSwaps').checked?{...layers,repair:$('fixColors').checked}:undefined;
 let cachedPlan;
 function currentPlan(){
   const profile=settings(data);
@@ -810,6 +811,7 @@ function init(key,restored,focusPiece){
   cancelStroke();
   if(building)return;
   resetLot();
+  $('fixColors').checked=false;
   actions.dismiss();
   matching=false;trial=null;matches=[];
   zoning=false;corner=rect=null;
@@ -2181,8 +2183,10 @@ function layerReview(plan){
 $('layerReport').onclick=()=>{
   const plan=currentPlan();
   if(!plan)return;
+  let number=0;
   const text=plan.lots.map((lot,i)=>'Lot '+(i+1)+' · '+lot.colors.map((c,k)=>'F'+(k+1)+' '+c).join(' · ')+'\n'+
-    lot.reports.map((r,j)=>'Placa '+(j+1)+' · '+lot.plates[j].map(t=>t.name).join(', ')+'\n'+guidance(r)+'\nCapes per filament\n'+windowText(r)).join('\n\n')).join('\n\n');
+    lot.reports.map((r,j)=>'Placa '+(++number)+' ('+(j+1)+' dins del lot) · Base F'+(lot.plates[j][0].localBase+1)+' · '+
+      lot.plates[j].map(t=>t.name+(t.merged.length?' (colors reduïts)':'')).join(', ')+'\n'+guidance(r)+'\nCapes per filament\n'+windowText(r)).join('\n\n')).join('\n\n');
   save(new Blob([text],{type:'text/plain;charset=utf-8'}),title()+'-capes.txt');
 };
 function batchInfo(){
@@ -2192,20 +2196,35 @@ function batchInfo(){
   $('batchMarkRow').hidden=x*y===1;
   const plan=currentPlan(),plates=plan?.plates??plateLayout(data,x,y).length;
   const review=layerReview(plan);
-  $('batchReview').hidden=!review;
-  $('batchStatus').textContent=review;
-  if(!exporting)$('threeMF').textContent=(plan?.lots.length>1?'ZIP · '+plan.lots.length+' 3MF · ':'3MF Bambu Studio · ')+plates+(plates===1?' placa':' plaques');
+  const planned=!!plan?.lots[0].reports;
+  $('batchReview').hidden=!planned;
+  $('batchStatus').textContent=planned?describePlan(plan):review;
+  $('planHint').hidden=!planned||!plan.tileColors.some(t=>t.merged.length);
+  $('planHint').textContent='Reducció de colors activa a les peces amb conflictes.';
+  if(!exporting)$('threeMF').textContent=planned?'Prepara les plaques · 3MF':(plan?.lots.length>1?'ZIP · '+plan.lots.length+' 3MF · ':'3MF Bambu Studio · ')+plates+(plates===1?' placa':' plaques');
+  if(planned)$('threeMF').setAttribute('aria-haspopup','dialog');
+  else $('threeMF').removeAttribute('aria-haspopup');
   if(!exporting)$('all').textContent=x*y===1?'STL per peces · ZIP':'STL per blocs · ZIP';
   mapDraw();
 }
-$('threeMF').onclick=async()=>{
+const showPlates=bindPlates({
+  read:()=>({board:data,plan:currentPlan(),meshes:group.children.map(g=>g.userData),capacity:slotsAvailable,layers,name:title()}),
+  save,refresh:()=>{batchInfo();syncMaterials();appearance();draw()},
+  guide:()=>$('layerReport').click(),download:downloadBoard
+});
+$('threeMF').onclick=()=>{
+  if(exporting||draft||building)return;
+  if(currentPlan()?.lots[0].reports)showPlates();
+  else downloadBoard($('threeMF'));
+};
+async function downloadBoard(btn){
   if(exporting||draft)return;
   const plan=currentPlan();
   const max=plan?Math.max(...plan.lots.map(l=>l.colors.length)):settings(data).colors.length;
   const review=layerReview(plan);
   if(review&&!confirm(review+'. Revisa la guia de capes. El 3MF no programa pauses. Vols continuar?'))return;
   if(!plan?.lots[0].reports&&max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
-  const copy=structuredClone(data),name=title(),btn=$('threeMF');
+  const copy=structuredClone(data),name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   setExporting(true);
   actions.reset();
@@ -2216,11 +2235,13 @@ $('threeMF').onclick=async()=>{
     },countsForView(),slotsAvailable,groupingSpec());
     save(blob,name+'-'+x+'x'+y+(blob.type==='application/zip'?'-AMS.zip':'.3mf'));
     offerLot(copy,x*y);
+    return true;
   }catch(err){
+    if($('platesDialog').open)throw err;
     $('message').textContent='No s’ha pogut preparar el 3MF. Prova blocs més petits.';
     console.error(err);
   }finally{setExporting(false);batchInfo();draw()}
-};
+}
 $('all').onclick=async()=>{
   const btn=$('all'),copy=structuredClone(data),files={},name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;

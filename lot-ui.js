@@ -26,7 +26,7 @@ function timeline(report,colors){
 
 // Mostreig zenital de la malla que ja hi ha al visor. La placa fa servir
 // la paleta comuna del lot, encara que el mapa conservi els colors d'origen.
-function thumbnail(mesh,profile){
+export function thumbnail(mesh,profile){
   const {positions,nx:n,mapTypes,water}=mesh;
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=n;

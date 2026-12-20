@@ -87,9 +87,9 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
     const blob=await project(board,lot.plates,lot,(p,n,j,k)=>onProgress(offset+p,plan.plates,j,k));
     if(plan.lots.length===1)return blob;
     offset+=lot.plates.length;
-    const name='lot-'+String(i+1).padStart(2,'0');
+    const name='lot-'+String(i+1).padStart(2,'0')+({auto:'-automatic',swap:'-pauses',review:'-revisa'}[lot.kind]??'');
     put(name+'.3mf',new Uint8Array(await blob.arrayBuffer()));
-    if(lot.reports)notes.push(name+' · '+lot.colors.join(' ')+'\n'+plateGuide(lot.reports));
+    if(lot.reports)notes.push(name+' · '+lot.colors.join(' ')+'\n'+plateGuide(lot.reports,lot.plates));
     guide.push([name,lot.colors.join(' '),lot.plates.length,lot.items.map(t=>t.name).join(' ')].join(';'));
   }
   put('filaments.csv',strToU8(guide.join('\r\n')));
@@ -169,7 +169,22 @@ export async function bambuLot(board,indices,capacity,limit,samples,onProgress=(
   return project(board,[plate],{...profile,reports:[report]},onProgress,null,lot);
 }
 
-const plateGuide=reports=>reports.map((r,i)=>'Placa '+(i+1)+' · '+guidance(r)+'\nCapes per filament\n'+windowText(r)).join('\n\n');
+const plateGuide=(reports,plates)=>reports.map((r,i)=>{
+  const rows=plates[i],merged=rows.filter(t=>t.merged?.length).map(t=>t.name);
+  return 'Placa '+(i+1)+' · '+rows.map(t=>t.name).join(', ')+
+    (rows[0].localBase!=null?' · Base F'+(rows[0].localBase+1):'')+
+    (merged.length?'\nColors reduïts · '+merged.join(', '):'')+
+    '\n'+guidance(r)+'\nCapes per filament\n'+windowText(r);
+}).join('\n\n');
+
+export function localPlate(lot,p){
+  const grid=Math.ceil(Math.sqrt(lot.plates.length));
+  return lot.plates[p].map(t=>({...t,x:t.x-p%grid*pitch,y:t.y+Math.floor(p/grid)*pitch}));
+}
+export function bambuPlate(board,lot,p,onProgress=()=>{}){
+  const blocks=localPlate(lot,p);
+  return project(board,[blocks],{...lot,reports:[lot.reports[p]]},onProgress);
+}
 
 async function project(board,plates,profile,onProgress,fit,lot){
   const {colors,names}=profile;
@@ -183,16 +198,17 @@ async function project(board,plates,profile,onProgress,fit,lot){
   put('Metadata/composicio.json',strToU8(serialize(board)));
   if(fit)put('Metadata/bloc.json',strToU8(JSON.stringify(fit)));
   if(lot)put('Metadata/lot.json',strToU8(JSON.stringify(lot)));
-  if(profile.reports)put('Metadata/capes.txt',strToU8(plateGuide(profile.reports)));
+  if(profile.reports)put('Metadata/capes.txt',strToU8(plateGuide(profile.reports,plates)));
   const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())};
   // Bambu Studio 2.9 necessita les llistes de perfils i purgues completes
   // en importar per CLI. Els identificadors buits deixen triar el perfil local.
-  if(fit||lot)Object.assign(config,{
+  if(fit||lot||profile.reports)Object.assign(config,{
     printable_height:'256',different_settings_to_system:Array(colors.length+2).fill(''),
     print_settings_id:'',printer_model:'',printer_settings_id:'',
     filament_settings_id:colors.map(()=>''),filament_ids:colors.map(()=>''),
     filament_type:colors.map(()=>'PLA'),filament_diameter:colors.map(()=>'1.75'),nozzle_diameter:['0.4'],
-    wipe_tower_x:['15'],wipe_tower_y:[lot&&lot.items.some(t=>t.y+lot.side>215)?'227':'220'],
+    wipe_tower_x:plates.map(()=>'15'),wipe_tower_y:plates.map((rows,i)=>
+      rows.some(t=>t.y+Math.floor(i/Math.ceil(Math.sqrt(plates.length)))*pitch+sideOf(board)*t.area.rows>215)?'227':'220'),
     flush_volumes_vector:Array(colors.length*2).fill('140'),
     flush_volumes_matrix:colors.flatMap((_,i)=>colors.map((_,j)=>i===j?'0':'280')),
     version:'02.09.02.65'

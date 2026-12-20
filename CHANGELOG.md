@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.56.0-beta.1 · Plaques optimitzades
+
+- A Descarrega, el taller proposa com repartir les peces del tauler. Pots descarregar totes les plaques o una de concreta.
+- Les peces de cada placa poden compartir qualsevol filament de la seva paleta per a la base. El taller compara agrupacions per reduir plaques, canvis manuals i purgues.
+- Les peces amb conflictes es mantenen a part. Si ho demanes, el taller redueix els colors només d’aquestes peces i torna a calcular el repartiment.
+
 ## 0.55.0-beta.1 · Filaments per capa
 
 - El lot a mida conserva els colors i estima quants en coincideixen a cada capa. Filtra les peces compatibles i consulta les ranures i els canvis manuals suggerits.

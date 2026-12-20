@@ -4,7 +4,7 @@ import {landscape} from './landscape.js';
 import {geometry} from './mesh.js';
 import {coverage,planAMS} from './ams.js';
 import {printProfile} from './filaments.js';
-import {lotPlan,bambuLot} from './bambu.js';
+import {lotPlan,bambuLot,localPlate} from './bambu.js';
 import {outerLayers} from './layers.js';
 import {skin} from './cover.js';
 import {analyse,bandCollector,incompatible,layerSpec,maskFor,heightBands,standardLayers} from './print-height.js';
@@ -45,7 +45,8 @@ const lot=lotPlan(coast,ids,4,false,samples);
 assert.equal(lot.report.total,6);
 assert.equal(lot.report.peak,4);
 assert.equal(lot.report.changes.length,2);
-assert.equal(lot.profile.base,2);
+assert.equal(lot.profile.base,3); // Amb el bosc al nucli, el verd clar només ocupa les capes 20–36.
+assert.deepEqual(lot.report.windows[2],[[20,36]]);
 const bands=ids.map(i=>samples[i].bands);
 verify(lot.report,maskFor(bands,lot.profile));
 assert.equal(analyse(maskFor(bands,{...lot.profile,base:0}),4).peak,5);
@@ -53,7 +54,7 @@ assert.deepEqual(lotPlan(coast,ids,4,false).report,lot.report);
 const blob=await bambuLot(coast,ids,4,false,samples);
 const files=unzipSync(new Uint8Array(await blob.arrayBuffer()),{filter:x=>x.name.startsWith('Metadata/')});
 const metadata=JSON.parse(strFromU8(files['Metadata/lot.json']));
-assert.equal(metadata.colors.length,6);assert.equal(metadata.base,2);
+assert.equal(metadata.colors.length,6);assert.equal(metadata.base,lot.profile.base);
 assert.match(strFromU8(files['Metadata/capes.txt']),/2 canvis manuals/);
 const b=landscape('island',8,8,1,'mixed',47,'regional',70);
 const counts=b.tiles.map(t=>{const g=geometry(t);return {...coverage(g),bands:heightBands(g)}});
@@ -76,3 +77,28 @@ for(const lot of next.lots)for(const [p,blocks] of lot.plates.entries()){
 }
 assert.equal(seen.size,64);
 console.log('Capes · costa de 9 peces amb 6 filaments, 4 ranures, 2 canvis. Illa de 64 peces · '+previous.plates+' → '+next.plates+' plaques.');
+
+const grid=landscape('random',9,9,43,'mixed',47,'local',70);
+const sampleGrid=grid.tiles.map(t=>{const g=geometry(t);return {...coverage(g),bands:heightBands(g)}});
+const run=repair=>planAMS(grid,1,1,false,printProfile(grid),sampleGrid,4,{...standardLayers,repair});
+const exact=run(false),adjusted=run(true);
+assert(exact.plates<=10);
+assert.equal(exact.conflicts.length,8);
+assert.equal(adjusted.plates,9);
+assert.equal(adjusted.conflicts.length,0);
+assert.deepEqual(new Set(adjusted.tileColors.filter(t=>t.merged.length).map(t=>t.name)),new Set(exact.conflicts.map(t=>t.name)));
+for(const group of [exact,adjusted]){
+  const names=[];
+  for(const lot of group.lots)for(const [p,blocks] of lot.plates.entries()){
+    if(group===adjusted)assert.equal(blocks.length,9);
+    for(const t of localPlate(lot,p)){
+      names.push(t.name);
+      assert(t.localBase>=0&&t.localBase<lot.colors.length&&t.localBase===blocks[0].localBase);
+      assert(t.x>=0&&t.y>=0&&t.x+70<=256&&t.y+70<=256);
+    }
+    const masks=blocks.map(t=>maskFor([sampleGrid[t.area.r*9+t.area.c].bands],{assignments:t.local,base:t.localBase}));
+    verify(lot.reports[p],Array.from({length:Math.max(...masks.map(m=>m.length))},(_,j)=>masks.reduce((m,a)=>m|a[j],0)));
+  }
+  assert.equal(names.length,81);assert.equal(new Set(names).size,81);
+}
+console.log('Tauler de 9 × 9 · '+exact.plates+' plaques amb colors originals, '+adjusted.plates+' amb ajust selectiu.');

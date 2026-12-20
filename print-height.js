@@ -157,22 +157,51 @@ export function analyse(masks,capacity,spec=standardLayers){
 
 export const incompatible=r=>r.status==='overlap'||r.status==='mapping';
 
-// La base massissa també arriba per sota dels cims. Si fa durar massa la
-// sorra o el blau, provem altres colors naturals ja presents a la placa.
-export function planBase(bands,profile,capacity,spec,auto){
-  const {assignments,base=assignments[0]}=profile;
-  const masks=maskFor(bands,profile,spec);
-  let best={base,masks,report:analyse(masks,capacity,spec)};
-  if(!auto||best.report.status==='auto')return best;
-  const rank=r=>incompatible(r)?1000000+1000*Math.max(0,r.peak-capacity):
-    r.changes.length*1000-Math.min(999,r.slack??0);
-  for(const candidate of new Set([2,4,3,0].map(k=>assignments[k]))){
-    if(candidate===base||!bands.some(b=>b.some((a,k)=>k<8&&a.length&&assignments[k]===candidate)))continue;
-    const masks=maskFor(bands,{assignments,base:candidate},spec);
-    const report=analyse(masks,capacity,spec);
-    if(rank(report)<rank(best.report))best={base:candidate,masks,report};
+// Fins a la seva cota màxima el nucli més alt ja necessita un filament
+// a cada capa. Usar-lo per als altres nuclis no afegeix cap canvi.
+// El bit 8 manté oberta aquesta decisió fins a conèixer tota la placa.
+export function freeBase(bands,profile,spec){
+  return maskFor(bands,{assignments:profile.assignments,base:8},spec);
+}
+export function withBase(raw,base){
+  return raw.map(m=>(m&255)|(m&256?1<<base:0));
+}
+const bits=Array.from({length:256},(_,m)=>size(m));
+export function bestBase(raw,available,capacity,spec,preferred){
+  // Primer descartem per recompte. Només cal explorar les assignacions
+  // fixes de ranures quan hi ha més filaments que ranures.
+  let best;
+  for(let base=0;base<8;base++){
+    if(!(available&(1<<base)))continue;
+    let peak=0,transitions=0,excess=0;
+    for(const m of raw){
+      const n=bits[(m&255)|(m&256?1<<base:0)];
+      peak=Math.max(peak,n);
+      excess+=Math.max(0,n-capacity);
+      transitions+=Math.max(0,n-1);
+    }
+    if(peak>capacity&&best?.ok)continue;
+    const r=peak<=capacity&&bits[available]>capacity?analyse(withBase(raw,base),capacity,spec):null;
+    const ok=peak<=capacity&&r?.status!=='mapping';
+    const changes=r?.changes.length??0;
+    const cost=ok?[0,changes,transitions,-Math.min(50,r?.slack??50)]:
+      [1,Math.max(0,peak-capacity),excess,transitions];
+    if(!best||better(cost,best.cost)||base===preferred&&!better(best.cost,cost))
+      best={base,ok,changes,transitions,cost,peak,excess,slack:r?.slack??50};
   }
   return best;
+}
+export function better(a,b){
+  for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]<b[i];
+  return false;
+}
+export function planBase(bands,profile,capacity,spec,auto){
+  const raw=freeBase(bands,profile,spec);
+  let base=profile.base??profile.assignments[0];
+  const available=raw.reduce((v,m)=>v|(m&255),0);
+  if(auto&&available)base=bestBase(raw,available,capacity,spec,base).base;
+  const masks=withBase(raw,base);
+  return {base,masks,report:analyse(masks,capacity,spec)};
 }
 
 export function windowText(r){
