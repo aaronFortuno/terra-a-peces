@@ -16,7 +16,7 @@ export function planBeaches(board){
     if(t.kind!=='mar'||!t.rim||t.hydro.fan||t.hydro.segments.length)continue;
     // Una regió tapa la costa original. Conservar-ne el pla evita que
     // en restaurar el JSON canviïn les peces del voltant de la regió.
-    const {edges}=t.zone?connections({...t,zone:null}):t.rim;
+    const {edges}=t.zone?connections({...t,zone:null},board):t.rim;
     const side=edges.findIndex(({a,b},d)=>{
       const far=edges[(d+2)%4];
       return t.hydro.near[directions[d]]&&a>sea&&b>sea&&far.a<sea&&far.b<sea;

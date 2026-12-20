@@ -1,6 +1,6 @@
 # Cotes, peces i connexions
 
-## Què es pot combinar a la beta 0.45
+## Què es pot combinar a la beta 0.46
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 
@@ -8,9 +8,10 @@ Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les al
 | --- | ---: | --- |
 | Mar | 4,40 | Superfície marina i costes |
 | Plana | 6,35 | Interior, ribera i platja |
-| Muntanya | 14 | Massís, coll i vessant |
+| Muntanya | 16 | Massís, coll i vessant modulars |
 | Alta muntanya | 23 | Cims i carenes, amb cotes interiors variables |
-| Estany de muntanya | 15,50 | Aigua plana compartida per les peces que envolten el vèrtex |
+
+Els estanys modulars ajusten el nivell a les entrades i al desguàs. El coll alpí **A** és un pas a 27 mm al centre de la vora entre crestes o entre cresta i pic. Manté la cota dels dos vèrtexs. El generador 42 permet girs i bifurcacions i conserva el pas dels rius i les carreteres.
 
 Un costat es llegeix d’un vèrtex a l’altre. Les dues peces que el comparteixen utilitzen el mateix perfil. Si girem una peça física, cal comprovar els dos extrems en el sentit correcte i el perfil sencer. El fet que dues peces tinguin el mateix nom o els mateixos encaixos mecànics no garanteix la continuïtat del paisatge.
 

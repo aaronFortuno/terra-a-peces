@@ -1,10 +1,12 @@
-# Terra a peces · Beta 0.45
+# Terra a peces · Beta 0.46
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
 A **Exemples** trobaràs els sis paisatges de partida i podràs tornar al teu tauler durant la sessió. Obre **Dunes i desert** per veure un exemple de plana àrida. A **Nou tauler → Sorpresa**, si la llavor dona un clima sec i hi ha prou espai lliure a l’interior, el croquis mostra la sorra en groc i el desert rocós en ocre. Pots retocar cada peça amb el pinzell.
 
 Als taulers nous, les peces del voltant del desert tenen prats oberts i mates baixes. Si hi afegeixes o treus dunes amb el pinzell, les clarianes es desplacen amb el límit de la sorra. La franja aprofita els materials de prat, bosc i terra. Els taulers antics conserven el seu generador per poder reimprimir les peces.
+
+Prem **?** a la capçalera per obrir **Com funciona?**. Tria una vora de la peça seleccionada i compara’n el codi i el perfil amb els de la veïna. Si el costat queda lliure, el diagrama indica quina parella has de buscar. La pestanya **Cotes i carenes** explica les alçades de referència i com enllaçar crestes.
 
 ## On és cada eina?
 
@@ -61,6 +63,8 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 | 7 | 7 | Muntanya |
 | 8 | 9 | De muntanya a cim i a l’inrevés |
 | 10 | 10 | Cim |
+| 7A | 7A | Coll alpí amb extrems de muntanya |
+| 8A | 9A | Coll alpí entre muntanya i alta muntanya |
 | 4= | 4= | Carretera de plana |
 | 4↓ | 4↑ | Sortida i entrada d’un riu de plana |
 | 4↓1 | 4↑1 | Riu de plana prop del mar |
@@ -70,7 +74,7 @@ Gira la peça de cap per avall amb la vora que vols llegir a baix. Els codis ide
 
 ## Construeix una serralada
 
-A **Llac alpí** trobaràs un exemple amb tres pics i tres crestes (llavor 42). A **Pinzell**, tria **Pic alpí** o **Cresta alpina** i toca una peça. Torna a pintar **Alta muntanya** per recuperar el relleu ordinari. Les tres formes tenen les mateixes vores. Si canvies una plana per un pic, també canviarà el nivell del terreny i es recalcularan els contactes.
+A **Llac alpí** (llavor 42), segueix la carena B3–B4–B5. En taulers modulars nous (generador 42), pinta **Cresta alpina** en peces contigües i intercala un **Pic alpí**. Cada vora lliure entre dues crestes o entre una cresta i un pic forma un coll de 27 mm marcat amb **A**. Els rius, les carreteres i les regions especials tenen prioritat. Un pic aïllat conserva les vores d’alta muntanya i pot arribar a uns 46 mm. Pinta **Alta muntanya** per recuperar el relleu ordinari. Canviar el nivell d’una peça o afegir o treure un coll modifica també els contactes de les veïnes.
 
 **Estanys en terrasses.** A **Terrasses** trobaràs la mateixa serralada amb tres llacs de 2, 3 i 5 peces. El primer és a 19 mm, la cascada d’E3 baixa fins al de 16 mm i el riu recull dos afluents abans de l’últim llac, a 11,25 mm. El desguàs surt per D8 a 9 mm.
 

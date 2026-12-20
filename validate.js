@@ -1689,6 +1689,47 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
   assert.deepEqual(deserialize(serialize(custom)),custom);
   assert.throws(()=>deserialize(serialize({...b,print:{...custom.print,sand:'false'}})));
 }
+// Les crestes comparteixen el mateix coll independentment del gir o del costat.
+{
+  const b=glacialExample(42),old=glacialExample(41);
+  assert.deepEqual(deserialize(serialize(b)),b);
+  assert.deepEqual(deserialize(serialize(old)),old);
+  const rims=b.tiles.map(t=>geometry(t).rim);
+  for(const [i,t] of b.tiles.entries()){
+    for(const [d,j] of [[1,t.c===7?-1:i+1],[2,i+8]])if(rims[j]){
+      assert(fits(rims[i],rims[j],0,d)&&fits(rims[j],rims[i],0,(d+2)%4));
+      if(t.rim.edges[d].pass)assert.equal(mate(edgeCode(rims[i][d])),edgeCode(rims[j][(d+2)%4]));
+    }
+  }
+  for(const i of [17,25,33]){
+    const t=b.tiles[i],at=landscapeSampler(t);
+    if(i!==33){
+      assert.equal(at(.5,1)[0],27);
+      assert.equal(landscapeSampler(b.tiles[i+8])(.5,0)[0],27);
+      assert(edgeCode(rims[i][2]).endsWith('A'));
+    }
+    assert(!fits(rims[i],geometry(old.tiles[i]).rim,0));
+    check(t);for(const p of printParts(t,defaults(8)))checkPart(p);
+  }
+  assert(fits(rims[11],geometry(old.tiles[11]).rim,0));
+  assert(geometry(b.tiles[11]).positions.some((z,k)=>k%3===2&&z>42));
+  const flat=landscape('random',4,4,43,'mountains',42);
+  flat.land.fill(3);flat.summits={};solve(flat);
+  const stroke=startStroke('paint',{brush:'ridge'});
+  for(const i of [4,5,6,10])extendStroke(flat,stroke,i);
+  const chain=finishStroke(flat,stroke);
+  assert.deepEqual(deserialize(serialize(chain)),chain);
+  const run=geometry(chain.tiles[5]).rim,turn=geometry(chain.tiles[6]).rim;
+  assert.equal(edgeCode(run[1]),'10A');
+  assert.equal(edgeCode(turn[2]),'10A');
+  assert(fits(run,run,2)&&fits(run,turn,0,1)&&fits(turn,run,0,3));
+  assert(fits(run,turn,1,1)&&!fits(run,turn,2,1));
+  const cut=paint(chain,5,3);
+  assert(!cut.tiles[4].rim.edges[1].pass&&!cut.tiles[6].rim.edges[3].pass);
+  chain.roads=[[5,6]];solve(chain);
+  assert(!chain.tiles[5].rim.edges[1].pass&&chain.tiles[5].rim.edges[1].road);
+  assert(fits(geometry(chain.tiles[5]).rim,geometry(chain.tiles[6]).rim,0,1));
+}
 // v32. La mateixa serralada amb un afluent i una carretera sobre els cims.
 {
   function alpineNetwork(v){
@@ -1699,6 +1740,10 @@ for(const [w,h] of [[4,4],[8,8],[8,24],[24,8]])for(const seed of [0,1,17,43,99])
     return b;
   }
   const b=alpineNetwork(32),old=alpineNetwork(31);
+  const crossed=alpineNetwork(42);
+  assert(!crossed.tiles[17].rim.edges[2].pass&&crossed.tiles[17].rim.edges[2].river!=null);
+  assert(!crossed.tiles[25].rim.edges[2].pass&&crossed.tiles[25].rim.edges[2].road);
+  checkNetwork(crossed);drainage(crossed,false);
   const geos=b.tiles.map(t=>geometry(t)),counts=geos.map(coverage);
   checkNetwork(b);drainage(b,false);
   const bridge=geos[25].bridges;

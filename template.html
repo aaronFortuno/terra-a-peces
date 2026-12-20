@@ -583,7 +583,7 @@ header{flex-wrap:nowrap;justify-content:space-between}
   header{gap:4px}
   .files #random span{display:none}
 }
-@media(max-width:415px){
+@media(max-width:460px){
   .files #pickExample{font-size:0;gap:0}
 }
 @media(max-width:360px){
@@ -591,6 +591,57 @@ header{flex-wrap:nowrap;justify-content:space-between}
   header .files,#examples{gap:2px}
   .files #random{padding:4px}
 }
+.files #howOpen{width:34px;padding:5px;border:0;background:transparent;justify-content:center}
+.files #howOpen svg{width:21px;height:21px}
+.files #howOpen:hover{background:#e5eee4}
+#howDialog{width:708px}
+#howDialog .info-body{padding:18px 22px 22px}
+.how-tabs,#helpSides,.how-row{display:flex;align-items:center}
+.how-tabs{padding:0 20px;gap:14px;border-bottom:1px solid var(--line)}
+.how-tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:10px 4px 8px;color:#577064;font-weight:600}
+.how-tabs button[aria-pressed=true]{color:#14563f;border-color:#207056}
+.how-row{justify-content:space-between;gap:6px}
+#helpSides{gap:4px}
+#helpSides button{font-size:13px;padding:7px 12px}
+#helpSides button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+#howDialog .how-row h3{margin:0}
+.how-pair,.how-graph,.how-try{background:#eff3ea;border-radius:12px}
+.how-pair{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:22px;margin-top:12px;padding:14px 18px}
+.how-map{display:flex;justify-content:center}
+.how-map div{position:relative;width:min(50%,124px);text-align:center;font-size:13px;font-weight:600}
+.how-map canvas{position:static;width:100%;height:auto;aspect-ratio:1;display:block;margin:6px 0;background:#dce4d9}
+.how-map div:first-child canvas{border-radius:8px 0 0 8px;box-shadow:2px 0 #f6a345;position:relative;z-index:1}
+.how-map div:last-child canvas{border-radius:0 8px 8px 0;box-shadow:-2px 0 #f6a345}
+#mateBlank{position:absolute;top:44%;left:44%;font-size:21px}
+.how-map b,.how-keys b{display:block;color:#154c3e;font:700 17px/1.35 ui-monospace,monospace}
+.how-profile{font-size:14px}
+.how-profile svg{width:100%;display:block}
+.how-profile .how-row{font-size:12px;font-variant-numeric:tabular-nums}
+#howDialog #edgeHint{margin:8px 0 4px;color:#204e3f;font-weight:600}
+#howDialog h3:not(.how-row h3){margin:18px 0 6px}
+#howDialog #summitPage>h3:first-child{margin-top:0}
+.how-keys,#helpHeights{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;margin:10px 0;font-size:13px}
+.how-keys div{border:1px solid var(--line);border-radius:8px;padding:7px 0}
+#howDialog details{border-top:1px solid var(--line);padding-top:10px}
+#howDialog summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--ink)}
+#howDialog details p{margin:10px 0 0}
+.how-graph{display:block;width:100%}
+#helpHeights{grid-template-columns:repeat(5,1fr);margin:14px 0}
+#helpHeights b{display:block;font-size:15px}
+.how-try{padding:12px}
+@media(max-width:590px){
+  #howDialog .info-body{padding:14px}
+  .how-pair{grid-template-columns:1fr;gap:12px;padding:12px}
+  .how-map div{width:96px}
+  .how-profile{width:100%;text-align:center}
+  .how-profile svg,.how-profile .how-row{width:184px;margin:auto}
+  #helpSides button{padding:7px 6px}
+  #howDialog .how-row h3{font-size:14px}
+  .how-keys{grid-template-columns:1fr 1fr}
+  #helpHeights{grid-template-columns:repeat(3,1fr);row-gap:10px}
+}
+@media(max-width:390px){header .brand svg{display:none}header .brand{font-size:18px}header .files{gap:2px}}
+@media(max-width:350px){header .brand{font-size:15px}.files #howOpen{width:28px;padding:3px}#helpSides{gap:1px}}
 #tourOpen{display:flex;align-items:center;gap:4px;font-weight:650;color:#185845;min-height:26px}
 #tourOpen svg{width:16px;height:16px}
 @media(max-width:520px){footer nav a{display:none}}
@@ -640,7 +691,65 @@ body:has(#tour:not([hidden])) footer{display:none}
 }
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
-<div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div></header>
+<div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
+<dialog class="info" id="howDialog" aria-labelledby="howTitle">
+  <div class="info-head"><h2 id="howTitle">Com funciona?</h2><button id="howClose" aria-label="Tanca l’ajuda">×</button></div>
+  <div class="how-tabs" role="group" aria-label="Temes d’ajuda">
+    <button data-page="joinPage" aria-controls="joinPage">Encaixos</button><button data-page="summitPage" aria-controls="summitPage">Cotes i carenes</button>
+  </div>
+  <div class="info-body">
+    <div id="joinPage">
+      <div id="liveExample">
+        <div class="how-row"><h3 id="pieceHeading"></h3><div id="helpSides" role="group" aria-label="Vora de la peça seleccionada"><button>Nord</button><button>Est</button><button>Sud</button><button>Oest</button></div></div>
+        <div class="how-pair">
+          <div class="how-map">
+            <div><span id="pieceName"></span><canvas width="200" height="200" id="pieceMap" aria-hidden="true"></canvas><b id="pieceCode"></b></div>
+            <div><span id="mateName"></span><canvas width="200" height="200" id="mateMap" aria-hidden="true"></canvas><span id="mateBlank" hidden>?</span><b id="mateCode"></b></div>
+          </div>
+          <div class="how-profile" aria-live="polite">
+            <strong id="edgeStatus"></strong><div id="edgeText"></div>
+            <svg viewBox="0 0 260 88" aria-label="Perfil de la vora ressaltada, llegida de dalt a baix" role="img"><path d="M0 26H260M0 45H260M0 71H260" stroke="#bccbc1" stroke-dasharray="3 4"/><polygon id="seamProfile" fill="#809e71"/></svg>
+            <div class="how-row"><span id="seamLeft"></span><span id="seamRight"></span></div>
+          </div>
+        </div>
+        <p id="edgeHint"></p>
+        <p>Les peces s’han girat per posar la vora triada al mig. El gràfic en mostra el perfil de dalt a baix. Per explorar una altra peça, selecciona-la al tauler i torna a obrir l’ajuda.</p>
+      </div>
+      <p id="noExample">Per veure les vores de la peça seleccionada, activa <b>Peces modulars</b> a <b>Encaixos i inventari</b> en un tauler nou.</p>
+      <h3>Com llegeixo la base?</h3>
+      <p>Posa la peça de cap per avall amb la vora que vols llegir a baix. Busca la parella del codi. L’extrem esquerre d’una vora coincideix amb el dret de l’altra.</p>
+      <div class="how-keys"><div><b>2 ↔ 3</b>Costa</div><div><b>4= ↔ 4=</b>Carretera</div><div><b>4↓1 ↔ 4↑1</b>Riu</div><div><b>7A ↔ 7A</b>Coll alpí</div></div>
+      <p>Si gires una peça, revisa totes les vores que toca. A <b>Encaixos i inventari → Comprova encaixos</b> pots comparar els perfils sencers abans d’imprimir.</p>
+      <details><summary>Tots els codis de vora</summary>
+        <p><b>1</b> mar · <b>4</b> plana · <b>7</b> muntanya · <b>10</b> alta muntanya. Es combinen amb el mateix número.</p>
+        <p><b>2 ↔ 3</b> mar i plana · <b>5 ↔ 6</b> plana i muntanya · <b>8 ↔ 9</b> muntanya i alta muntanya · <b>11 ↔ 12</b> mar i muntanya · <b>13 ↔ 14</b> mar i alta muntanya · <b>15 ↔ 16</b> plana i alta muntanya.</p>
+        <p><b>17</b> illa · <b>18</b> entrada de mar · <b>19</b> coll. Cada forma demana la mateixa forma a l’altra peça.</p>
+        <p>Conserva els signes i les lletres. <b>=</b> carretera · <b>A</b> coll alpí · <b>C</b> costa centrada · <b>D</b> delta · <b>E</b> estuari · <b>F</b> fiord · <b>G</b> congost · <b>L</b> llac. Als rius, ajunta una sortida <b>↓</b> amb una entrada <b>↑</b> i fes coincidir la xifra de la cota, si n’hi ha.</p>
+        <p>Per tenir-los a la base, tria peces individuals i activa <b>Grava els codis · 1 × 1</b> quan les descarreguis.</p>
+      </details>
+    </div>
+    <div id="summitPage" hidden>
+      <h3>De la costa al cim</h3>
+      <svg class="how-graph" viewBox="0 0 620 166" role="img" aria-label="Tall esquemàtic del mar fins a dues crestes que comparteixen un coll alpí a la unió entre peces">
+        <path fill="#d4e6eb" d="M0 145H150V166H0z"/><path fill="#74b4cb" d="M0 144H145V166H0z"/>
+        <path fill="#ceb282" d="M66 166L98 145 121 138 152 140 190 135 210 123 241 108 262 100 284 105 316 85 343 76 361 76 384 60 416 25 448 55 476 63 495 51 534 8 566 48 585 64 620 78V166z"/>
+        <path fill="#82a06d" d="M106 143L121 138 152 140 190 135 210 123 241 108 262 100 284 105 316 85 343 76 361 76 329 102 303 113 279 119 248 115 207 138 164 149z"/>
+        <path fill="#928a77" d="M303 113L316 85 343 76 361 76 384 60 416 25 448 55 476 63 495 51 534 8 566 48 585 64 620 78V95L584 88 551 59 526 78 504 73 481 95 450 72 420 63 402 91 366 87 330 115z"/>
+        <path fill="#fff" d="M383 61L416 25 448 55 426 47 420 56 410 42 404 52zM495 51L534 8 566 48 543 36 539 46 530 32 516 48 512 41z"/>
+        <path stroke="#fdf9f0" stroke-width="1.5" stroke-dasharray="4 4" d="M98 145V166M190 135V166M262 100V166M361 76V166M476 63V166"/>
+        <path fill="none" stroke="#ac4f23" stroke-width="2" d="M476 63V29"/><circle cx="476" cy="63" r="5" fill="#ac4f23" stroke="white" stroke-width="2"/>
+        <text x="476" y="23" text-anchor="middle" fill="#903d17" font-size="17" font-weight="700">A</text>
+      </svg>
+      <div id="helpHeights"><div>Mar<b></b></div><div>Plana<b></b></div><div>Muntanya<b></b></div><div>Alta muntanya<b></b></div><div>Coll alpí · A<b></b></div></div>
+      <p>Mesurem les cotes des de la base de la peça. Les quatre primeres fixen la referència dels vèrtexs. Dins de cada peça, els cims poden sobresortir i les valls enfonsar-se.</p>
+      <h3>Com faig una carena?</h3>
+      <p class="how-try" id="oldSummits" hidden>Aquest tauler conserva el relleu d’una versió anterior. Per provar els nous colls alpins, desa’l i obre un tauler nou.</p>
+      <p>En un tauler modular nou, obre el <b>Pinzell</b> i pinta una filera de <b>Cresta alpina</b>. Pots fer-la girar i afegir-hi un <b>Pic alpí</b>. Tot sol, el pic destaca per sobre del massís i pot arribar a uns 46 mm.</p>
+      <p>Dues crestes veïnes, o una cresta i un pic, comparteixen un coll al mig de la vora. Busca la <b>A</b> a totes dues peces. Les carreteres i els cursos d’aigua que travessen la vora tenen prioritat.</p>
+      <p class="how-try">Prova-ho a <b>Exemples → Llac alpí</b>. Segueix la carena de <b>B3</b> fins a <b>B5</b>, passant pel pic de <b>B4</b>.</p>
+    </div>
+  </div>
+</dialog>
 <dialog class="info" id="examplePicker" aria-labelledby="exampleTitle">
   <div class="info-head"><h2 id="exampleTitle">Exemples de paisatges</h2><button id="closeExamples" aria-label="Tanca" autofocus>×</button></div>
   <div class="info-body">

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.46.0-beta.1 · De vora a vora
+
+- L’interrogant de la capçalera permet explorar les quatre vores de la peça seleccionada, comparar-les amb les veïnes i consultar les cotes i els codis de la base.
+- Els pics alpins guanyen altura. Pinta crestes consecutives per formar carenes que giren o es ramifiquen. La lletra A identifica el coll compartit a 27 mm. Els rius i les carreteres conserven el pas.
+- A l’exemple Llac alpí, segueix la carena de B3 a B5. Els taulers desats anteriorment conserven el relleu original.
+
 ## 0.45.0-beta.1 · Del bosc al desert
 
 - Al voltant de les dunes i del desert rocós, el bosc s’aclareix i deixa pas a mates baixes i prats oberts. La transició continua entre peces, també a les cantonades.

@@ -5,6 +5,8 @@ import {noise} from './water.js';
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
 const mix=(a,b,f)=>a+(b-a)*f;
 const levels=[sea-.85,6.35,16,23];
+export const passHeight=27;
+export const modularHeights=[sea,...levels.slice(1)];
 const corners=[[0,1,3,4],[1,2,4,5],[4,5,7,8],[3,4,6,7]];
 const across=[1,5,7,3];
 
@@ -32,7 +34,17 @@ function islandSide(t){
   return -2;
 }
 
-export function connections(t){
+// Un pas alpí només ocupa una vora lliure entre dues peces de carena.
+// Els pics aïllats mantenen els quatre perfils normals d'alta muntanya.
+function sharedPass(t,d,board){
+  if(t.zone||t.lake||!['ridge','peak'].includes(t.summit))return false;
+  const c=t.c+[0,1,0,-1][d],r=t.r+[-1,0,1,0][d];
+  if(c<0||c>=board.nx||r<0||r>=board.ny)return false;
+  const next=board.tiles[r*board.nx+c];
+  return !next.zone&&!next.lake&&(next.summit==='ridge'||t.summit==='ridge'&&next.summit==='peak');
+}
+
+export function connections(t,board){
   const near=t.hydro.near,zone=t.lake?null:t.zone,ports=Array(4).fill(null);
   for(const seg of t.lake?.segments??t.hydro.segments)for(const p of seg){
     const u=p[0]-t.c,v=p[1]-t.r;
@@ -56,6 +68,10 @@ export function connections(t){
     const canyon=inside&&zone.kind==='gorge'&&river!==null;
     const crest=canyon?Math.max(16,river+5):river!==null?Math.max(6.35,river+1.15):levels[center];
     const edge={a:levels[a],b:levels[b],crest,road,river,islet:d===isle};
+    if(t.revision>=42&&!road&&river===null&&sharedPass(t,d,board)){
+      edge.pass=true;
+      edge.crest=passHeight;
+    }
     // Dues ribes de cotes diferents, amb mar entre elles. Una costa
     // ordinària només té una riba i submergiria el vèrtex més baix.
     if(t.revision>=36&&crest<sea&&a&&b&&a!==b)edge.inlet=true;
@@ -71,6 +87,7 @@ export function connections(t){
 export function profile(edge,q){
   const {a,b,crest,islet}=edge;
   const dist=Math.abs(q-.5);
+  if(edge.pass)return mix(crest,q<.5?a:b,smooth(2*dist));
   if(edge.midCoast){
     const land=Math.max(a,b),depth=.5-(a>b?q:1-q);
     if(depth<=0)return sea+Math.max(-.85,depth*11);

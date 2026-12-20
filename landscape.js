@@ -14,7 +14,7 @@ import {landform} from './biomes.js';
 import {zoneHeight,convertZone,selectionBox} from './zones.js';
 import {lakeSurface} from './lake.js';
 import {fjordHeight} from './inlets.js';
-import {modularGround} from './modular.js';
+import {modularGround,passHeight} from './modular.js';
 import {terraces} from './terraces.js';
 import {landscapesByScale} from './scales.js';
 
@@ -266,6 +266,38 @@ export function applyPaint(board,changes){
 
 // Les arestes apunten cap als vèrtexs alts del massís. El soroll es
 // calcula al llarg de la carena i les cotes d'encaix no es desplacen.
+// La divisòria es traça des de cada coll fins a un nucli descentrat.
+// Les ondulacions s'esvaeixen als extrems, tant en un revolt com en una bifurcació.
+function alpineSpine(t,seed,peak,shift,c,s){
+  const cx=.5+.088*Math.sin(seed)-s*shift,cy=.5+.092*Math.cos(seed*3)+c*shift;
+  const top=(peak?46:36)+2*Math.sin(1.7*seed);
+  const arms=[];
+  for(const [d,edge] of t.rim.edges.entries())if(edge.pass){
+    const x=[.5,1,.5,0][d],y=[0,.5,1,.5][d],dx=cx-x,dy=cy-y,length=Math.hypot(dx,dy);
+    arms.push({x,y,c:dx/length,s:dy/length,length,phase:seed+d*3.7});
+  }
+  if(!arms.length&&!peak)return null;
+  return (u,v,z)=>{
+    const m=Math.min(u,v,1-u,1-v);
+    if(m<=0)return z;
+    const x=u-cx,y=v-cy,a=x*c+y*s,b=y*c-x*s;
+    const crags=noise(12*a+seed,9*b)+.4*noise(26*a,31*b+seed);
+    const spur=Math.abs(b+.044*noise(6*a,seed)-.028*Math.sin(9*a));
+    let target=top-Math.hypot(49*a,81*spur);
+    for(const arm of arms){
+      const U=u-arm.x,V=v-arm.y;
+      const p=clamp((U*arm.c+V*arm.s)/arm.length);
+      const weight=4*p*(1-p);
+      const bend=weight*(.055*Math.sin(arm.phase+4*p)+.028*crags);
+      const d=Math.hypot(U-p*arm.length*arm.c+bend*arm.s,V-p*arm.length*arm.s-bend*arm.c);
+      const crest=mix(passHeight,top,p)+weight*1.9*Math.sin(arm.phase+12*p);
+      target=Math.max(target,crest-62*d);
+    }
+    const weight=smooth(m/.155);
+    return z+weight*Math.max(0,target+2.25*crags-z);
+  };
+}
+
 function summitProfile(t){
   if(t.revision<31||!t.rim||t.zone||t.revision===31&&(t.hydro.segments.length||t.links.length)||
      (t.summit!=='peak'&&t.summit!=='ridge'))return null;
@@ -290,6 +322,10 @@ function summitProfile(t){
     }
     const occupied=t.hydro.segments.length||t.links.length;
     shift=occupied?(Math.abs(pressure)<.2?fork*.145:-Math.sign(pressure)*.15):0;
+  }
+  if(t.revision>=42){
+    const spine=alpineSpine(t,seed,peak,shift,c,s);
+    if(spine)return spine;
   }
   return (u,v,z)=>{
     const edge=Math.min(u,v,1-u,1-v);

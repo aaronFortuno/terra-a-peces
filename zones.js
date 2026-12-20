@@ -89,7 +89,7 @@ export function convertZone(board,rect,kind,previous=rect){
   if(kind==='original'){
     if(next.zones.length===board.zones.length)throw Error('Tria una regió sencera per recuperar el terreny.');
   }else next.zones.push({...structuredClone(rect),kind});
-  if(next.crop){solve(next);return next}
+  if(next.crop||next.version>=42){solve(next);return next}
   syncZones(next);
   joinLakes(next);
   if(next.modular)for(const t of next.tiles)t.rim=connections(t);

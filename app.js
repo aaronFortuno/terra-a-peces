@@ -10,6 +10,7 @@ import {fjordSide,reliefNames} from './landforms.js';
 import {desertDistance} from './biomes.js';
 import {track} from './analytics.js';
 import {setupTour} from './tour.js';
+import {setupHelp,miniMap} from './help.js';
 import {worldTile} from './coordinates.js';
 import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
@@ -294,6 +295,7 @@ function tileObject(tile,index){
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
+  if(!single&&tile.rim)part.userData.mapTypes=miniMap(g);
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
     for(let i=0;i<len;i++){
@@ -592,6 +594,11 @@ function choose(i){
         $('note').textContent='La costa uneix dos costats contigus. Les fletxes canvien el contorn interior. Encaixos · '+[...pairs].join(' i ');
       }
       else if(shore)$('note').textContent='Canvia la variant per explorar altres formes de costa amb les mateixes vores.';
+      if(t.revision>=42&&t.rim&&!t.zone&&['peak','ridge'].includes(t.summit)){
+        const passes=group.children[i].userData.rim.filter(e=>e.pass).map(edgeCode);
+        $('note').textContent=passes.length?'Carena compartida · '+passes.join(' · ')+'. Consulta les vores a «Com funciona?».':
+          'Pinta «Cresta alpina» a la peça del costat per allargar la carena per una vora lliure.';
+      }
       for(const gap of group.children[i].userData.bridges)$('note').textContent+=' · Pont amb '+mm(gap)+' mm de pas lliure sobre l’aigua';
       for(const span of group.children[i].userData.tunnels)$('note').textContent+=' · Túnel de '+mm(span)+' mm entre boques';
       if(data.exits?.[i])$('note').textContent+=' · Sortida pel costat '+data.exits[i].side+'.';
@@ -625,7 +632,7 @@ function choose(i){
   $('singleTitle').textContent=id(t)+' · '+$('name').textContent;
   preview(!!solo);
 }
-const generator=41;
+const generator=42;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator),
   basin:()=>landscape('basin',6,4,1,'mixed',generator),
@@ -1090,6 +1097,7 @@ function syncTools(){
   $('engrave').checked=!!data.engrave;
   $('inventory').hidden=!data.modular;
   $('joinText').textContent=data.modular?(data.version>=30?'La C marca una costa centrada. Combina 2C amb 3C i 11C amb 12C. Als rius, ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=29?'Ajunta fletxes oposades amb la mateixa xifra o lletra final. D indica un delta, E un estuari i G un congost.':data.version>=17?'Peces d’1 × 1. Ajunta fletxes oposades amb la mateixa xifra final, o totes dues sense. Per exemple, 4↓1 amb 4↑1.':'Lot antic. Comprova els rius a l’inventari abans de barrejar peces.'):'Activa els perfils comuns abans d’imprimir per tenir més combinacions.';
+  if(data.modular&&data.version>=42)$('joinText').textContent+=' La A marca un coll alpí. Combina, per exemple, 8A amb 9A.';
   if(matching)refreshMatches();
   $('scalePanel').hidden=!data.land;
   $('sizePanel').hidden=!data.land;
@@ -1936,6 +1944,7 @@ $('all').onclick=async()=>{
     save(zipSync(files,{level:1}),name+(x*y>1?'-blocs-'+x+'x'+y:'')+'.zip');
   }finally{exporting=false;btn.disabled=$('threeMF').disabled=!!draft;batchInfo();draw()}
 };
+setupHelp(()=>({data,active,tiles:group.children,id}));
 for(const [trigger,name] of [['about','project'],['versions','historyDialog']]){
   const dialog=$(name);
   $(trigger).onclick=()=>{dialog.showModal();dialog.querySelector('.info-body').scrollTop=0};

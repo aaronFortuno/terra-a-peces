@@ -273,7 +273,7 @@ export function solve(board){
       for(let y=t.r-1;y<=t.r+1;y++)for(let x=t.c-1;x<=t.c+1;x++)
         t.hydro.near.push(land[Math.min(board.ny-1,Math.max(0,y))*nx+Math.min(nx-1,Math.max(0,x))]);
       if(board.version>=15)t.engrave=board.modular&&board.engrave;
-      if(board.modular)t.rim=connections(t);
+      if(board.modular)t.rim=connections(t,board);
       else delete t.rim;
     }
   }
