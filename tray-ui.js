@@ -6,7 +6,7 @@ import {sideOf,sides} from './sizes.js';
 
 const $=id=>document.getElementById(id);
 const views=['trayAbove','trayBelow','trayJoin','trayTest'];
-export function bindTrays(save,current){
+export function bindTrays(save,current,refreshBlock){
   const dialog=$('trayDialog'),columns=$('trayColumns'),rows=$('trayRows'),gap=$('trayGap');
   for(const field of [columns,rows]){
     for(let i=1;i<=4;i++)field.add(new Option(i,i));
@@ -17,6 +17,21 @@ export function bindTrays(save,current){
   const separation=$('trayDivider');
   for(const d of dividers)separation.add(new Option(mm(d)+' mm · vores de '+mm(d/2)+' mm',d));
   separation.value='2';
+  // El taller i la safata comparteixen el mateix ajust físic. Si es canvia
+  // al diàleg, refem la vista del bloc una sola vegada en tancar-lo.
+  const blockGap=$('blockGap'),blockDivider=$('blockDivider');
+  for(const d of dividers)blockDivider.add(new Option(mm(d)+' mm',d));
+  for(const j of gaps)blockGap.add(new Option(mm(j)+' mm',j));
+  const syncBlock=()=>{
+    blockGap.value=gap.value;
+    blockDivider.value=separation.value;
+  };
+  syncBlock();
+  blockGap.onchange=blockDivider.onchange=()=>{
+    gap.value=blockGap.value;
+    separation.value=blockDivider.value;
+    refreshBlock();
+  };
   const tileSize=$('traySide');
   for(const s of sides)tileSize.add(new Option(s/10+' × '+s/10+' cm',s));
   const values=()=>[+columns.value,+rows.value,+gap.value,+separation.value,+tileSize.value];
@@ -75,7 +90,12 @@ export function bindTrays(save,current){
   $('traySample').onclick=()=>flexible()?save(binarySTL(flexPlate()),'prova-flex-A-B.stl'):
     save(binarySTL(testPlate(+gap.value,+separation.value,+tileSize.value)),'prova-encaix-'+tileSize.value+'mm-separador-'+separation.value+'mm.stl');
   $('closeTray').onclick=()=>dialog.close();
-  dialog.onclose=()=>{preview?.dispose();preview=null};
+  dialog.onclose=()=>{
+    preview?.dispose();preview=null;
+    if(blockGap.value!==gap.value||blockDivider.value!==separation.value){
+      syncBlock();refreshBlock();
+    }
+  };
   $('trayDownload').onclick=()=>{
     const [cols,rows,gap,divider,side]=values();
     const {bytes,name}=trayKit(cols,rows,gap,flexible(),divider,side);

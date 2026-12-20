@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.52.0-beta.1 · Blocs per a safata
+
+- Selecciona quatre tessel·les en un quadrat de 2 × 2 i descarrega un únic STL amb ranures inferiors per als separadors de la safata.
+- El visor mostra el bloc a mida real i permet girar-lo per veure la base. El separador i el joc es comparteixen amb Safates modulars.
+- Pots imprimir primer un marc de prova per comprovar l’encaix sense gastar el filament del relleu.
+
 ## 0.51.2-beta.1 · Safates de tres mides
 
 - La safata pren la mida de les tessel·les del tauler. També pots triar 5, 6 o 7 cm sense modificar el paisatge.

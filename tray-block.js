@@ -1,16 +1,16 @@
-// Bloc B1 per a la safata S1. Pilot independent de l'exportador ordinari.
-import {geometry, surface, binarySTL} from '../mesh.js';
-import {sideOf} from '../sizes.js';
-import {traySize,lip} from '../tray.js';
+// Bloc B1 per a la safata S1. La peça i el marc comparteixen la base.
+import {geometry, surface, binarySTL} from './mesh.js';
+import {sideOf} from './sizes.js';
+import {traySize,lip} from './tray.js';
 
 export function blockSize(side=70, gap=.2, divider=1){
   const {pitch}=traySize(2,2,gap,divider,side);
-  return {side,pitch,width:side+pitch,slot:pitch-side,depth:lip+.3};
+  return {side,gap,divider,pitch,width:side+pitch,slot:pitch-side,depth:lip+.3};
 }
 
 // El marc de prova conserva el perímetre, les quatre potes i les entrades
 // dels dos solcs. El bloc complet encreua els solcs també al centre.
-export function trayBlock(block=null, size=blockSize()){
+export function blockGeometry(block, size){
   const {side,pitch,width:w,depth}=size;
   const frame=!block;
   if(!frame&&(block.cols!==2||block.rows!==2||sideOf(block)!==side))
@@ -39,13 +39,12 @@ export function trayBlock(block=null, size=blockSize()){
       }else quad(low[i],low[j],high[j],high[i]);
     }
   }
-  if(frame)return binarySTL(out);
+  if(frame)return {walls:Float32Array.from(out)};
 
   // Absorbeix l'espai entre peces només a la banda central. Manté la
   // posició dels enllaços als punts mitjans i totes les cotes del relleu.
   const {positions:p,indices}=surface(geometry(block));
   const project=t=>Math.fround(t+(pitch-side)*Math.max(0,Math.min(1,(t-side+5)/10)));
-  const underside=out.splice(0);
   const rims=[[],[],[],[]],m=2*side;
   for(let k=0;k<p.length;k+=3){
     const x=p[k],y=p[k+1],a=[project(x),project(y),p[k+2]];
@@ -55,8 +54,6 @@ export function trayBlock(block=null, size=blockSize()){
     if(y===m)rims[2].push(a);
     if(x===0)rims[3].push(a);
   }
-  for(const i of indices)out.push(p[i*3],p[i*3+1],p[i*3+2]);
-  out.push(...underside);
   // Les parets arriben a tots els vèrtexs de la vora refinada, inclosos
   // els punts afegits als canvis de material. Sense papallones al bloc.
   for(const [d,upper] of rims.entries()){
@@ -75,5 +72,17 @@ export function trayBlock(block=null, size=blockSize()){
       }else{tri(lower[a],mid[b+1],mid[b]);b++}
     }
   }
-  return binarySTL(out);
+  return {positions:p,indices,walls:Float32Array.from(out)};
+}
+
+export function trayBlock(block=null,size=blockSize()){
+  const {positions:p,indices,walls}=blockGeometry(block,size);
+  if(!block)return binarySTL(walls);
+  const points=new Float32Array(indices.length*3+walls.length);
+  let k=0;
+  for(const i of indices){
+    points[k++]=p[3*i];points[k++]=p[3*i+1];points[k++]=p[3*i+2];
+  }
+  points.set(walls,k);
+  return binarySTL(points);
 }

@@ -305,6 +305,16 @@ La compatibilitat de les vores i el tancament de les malles tenen proves digital
 
 ## Safates modulars · Prototip S1
 
+### Una peça per a quatre cel·les
+
+A **Descarrega → Peça o bloc**, tria **2 × 2 · Amb ranures per a safata**. Toca una tessel·la del tauler per moure el quadrat ressaltat. La peça triada marca la cantonada superior esquerra sempre que hi hagi espai. **Veure la base** mostra les dues ranures creuades. **Torna al tauler** permet triar una altra regió.
+
+El bloc pren la mida de les tessel·les del tauler. Els selectors de separador i joc estan sincronitzats amb **Safates modulars** durant la sessió. Si ja tens la safata impresa, comprova tots dos valors. Per a peces de 70 mm, separador d’1 mm i joc de 0,2 mm per banda, el bloc fa 141,4 × 141,4 mm i les ranures fan 1,4 mm d’ample i 3,5 mm de fondària. Pots imprimir el **Marc de prova** per comprovar l’encaix abans de gastar filament en el relleu.
+
+El bloc B1 es descarrega com un únic STL monocrom. Les ranures inferiors són independents del solc superior opcional. L’opció 2 × 2 ordinària i els lots de tot el tauler conserven la base amb encaixos de papallona.
+
+### Preparar la safata
+
 A **Impressió → Safates modulars**, tria entre 1 i 4 columnes i files per a tessel·les individuals de **5, 6 o 7 cm**. El selector pren la mida del tauler en obrir-se i pots canviar-la sense modificar les peces. Pots girar i ampliar la vista de la safata, veure’n la base i examinar com queden dues safates unides per sota. Les malles de la vista i dels STL són les mateixes. La safata es descarrega a part i no modifica el tauler desat.
 
 Si la mida coincideix amb la del tauler, activa **Mostra les peces del tauler** per veure el sector de la peça seleccionada dins de la safata. Les tessel·les es descarreguen per separat. A **Prova** pots veure i baixar només l’STL de calibratge de la papallona triada.

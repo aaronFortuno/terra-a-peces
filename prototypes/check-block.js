@@ -3,20 +3,21 @@ import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {landscape} from '../landscape.js';
 import {region,geometry,surface} from '../mesh.js';
-import {traySize,lip} from '../tray.js';
-import {blockSize,trayBlock} from './tray-block.js';
+import {traySize,lip,dividers,gaps} from '../tray.js';
+import {sides} from '../sizes.js';
+import {blockSize,trayBlock} from '../tray-block.js';
 
-const size=blockSize(),{side,width,depth,pitch}=size;
-const tray=traySize(2,2,.2,1,70);
+const size=blockSize();
 const near=(x,y)=>assert(Math.abs(x-y)<.00002,`${x} ≠ ${y}`);
-const offset=(tray.width-width)/2;
-near(offset-tray.wall,.2);
-near(tray.pitch-tray.wall-(offset+side),.2);
-near(offset+pitch-(tray.pitch+tray.wall),.2);
-near(tray.width-tray.wall-(offset+width),.2);
-near(depth-lip,.3);
-
-function check(bytes,top){
+function check(bytes,top,size){
+  const {side,width,depth,pitch,gap,divider}=size;
+  const tray=traySize(2,2,gap,divider,side);
+  const offset=(tray.width-width)/2;
+  near(offset-tray.wall,gap);
+  near(tray.pitch-tray.wall-(offset+side),gap);
+  near(offset+pitch-(tray.pitch+tray.wall),gap);
+  near(tray.width-tray.wall-(offset+width),gap);
+  near(depth-lip,.3);
   const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
   const vertices=new Map(),edges=new Map();
   const n=view.getUint32(80,true);
@@ -60,15 +61,29 @@ function check(bytes,top){
   assert(volume>0);
   for(const a of area)assert(Math.abs(a-(top?side*side:side*side-(side-5)**2))<.003);
   assert(Math.abs(ceiling-(top?width*width-4*side*side:20*size.slot))<.005);
-  if(top)assert(minimum-depth>1.5);
-  console.log(n,'triangles, volum',volume.toFixed(1),'mm³, sostre de ranures',ceiling.toFixed(2),'mm²');
+  if(top){
+    assert(minimum-depth>1.5);
+    console.log(side,'mm ·',n,'triangles, volum',volume.toFixed(1),'mm³, sostre de ranures',ceiling.toFixed(2),'mm²');
+  }
 }
 
+for(const side of sides)for(const gap of gaps)for(const divider of dividers){
+  const fit=blockSize(side,gap,divider);
+  check(trayBlock(null,fit),null,fit);
+}
+for(const [side,gap,divider] of [[50,.1,1.5],[60,.3,2]]){
+  const fit=blockSize(side,gap,divider);
+  const b=landscape('random',8,24,43,'mixed',47,'local',side);
+  const area=region(b,64,2,2,true);
+  check(trayBlock(area,fit),surface(geometry(area)),fit);
+}
 const board=landscape('random',8,24,43,'mixed',47,'local',70);
 const sample=region(board,64,2,2);
+assert.throws(()=>trayBlock(region(board,0,1,2),size));
+assert.throws(()=>trayBlock(sample,blockSize(50)));
 for(const [name,input] of [['marc',null],['bloc',sample]]){
   const bytes=trayBlock(input,size);
-  check(bytes,input&&surface(geometry(input)));
+  check(bytes,input&&surface(geometry(input)),size);
   if(process.argv.includes('--stl')){
     mkdirSync('tmp',{recursive:true});
     writeFileSync(`tmp/${name}-B1-2x2-70mm-separador-1mm.stl`,bytes);

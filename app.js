@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
+import {blockGeometry,blockSize,trayBlock} from './tray-block.js';
 import {createPalette} from './palette.js';
 import {startStroke,extendStroke,finishStroke} from './strokes.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -80,6 +81,7 @@ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.88});
 const side=new T.MeshStandardMaterial({color:0xb98d5b,roughness:.95,flatShading:true});
 const filament=new T.MeshStandardMaterial({color:0xe9e5d9,roughness:.93,flatShading:true});
 const lineMaterial=new T.LineBasicMaterial({color:0x684d2e,opacity:.27,transparent:true});
+const baseLines=new T.LineBasicMaterial({color:0x493720,opacity:.65,transparent:true});
 const ringMaterial=new T.LineBasicMaterial({color:0xff7d19});
 const white=new T.Color('#ffffff'),blue=new T.Color('#3189a6');
 const ramp=[[4.4,'#75c6bf'],[4.6,'#ebd69b'],[4.89,'#efcf89'],[5.4,'#a8bd6b'],[6.15,'#7fa866'],[7.4,'#4e8957'],[9,'#467958'],[12,'#8e9866'],[14,'#968765'],[17,'#958574'],[20,'#b3a996'],[24,'#f1e8d4']].map(([z,c])=>[z,new T.Color(c)]);
@@ -196,6 +198,11 @@ showAlerts.onclick=()=>{
 };
 const draw=()=>{
   renderer.render(scene,camera);
+  if(solo?.userData.width){
+    const below=camera.position.z<controls.target.z;
+    const text=below?'Veure el relleu':'Veure la base';
+    if($('blockBase').textContent!==text)$('blockBase').textContent=text;
+  }
   cameraRight.setFromMatrixColumn(camera.matrixWorld,0);
   projectAlerts();
   if(!data||building||exporting||solo||trial||matching||zoning||roadEdit||draft||(painting&&hovered==null)){
@@ -334,6 +341,7 @@ function paintColors(){
 function appearance(){
   clearHover();
   const plain=solo||mono;
+  const area=!$('oneScope').hidden&&!$('block').disabled&&$('block').value!=='1x1'?selection():null;
   const plan=currentPlan(),profile=settings(data);
   group.children.forEach((g,k)=>{
     const item=plan?.tileColors[k],slots=item?.assignments??profile.assignments;
@@ -342,7 +350,7 @@ function appearance(){
       part.material=plain?filament:ink?printMaterials[slots[type]]:natural[type]??mat;
     }
     g.children[1].material=plain?filament:ink&&item?printMaterials[item.base]:side;
-    const marked=zoning?rect&&contains(rect,data.tiles[k],data.nx):k===active||trial?.index===k;
+    const marked=zoning?rect&&contains(rect,data.tiles[k],data.nx):area?area.tiles.includes(data.tiles[k]):k===active||trial?.index===k;
     g.children[2].visible=!plain&&(spread||!!draft||!!marked);
     g.children[2].material=marked?ringMaterial:lineMaterial;
   });
@@ -353,8 +361,9 @@ function appearance(){
   $('landscapeView').setAttribute('aria-pressed',String(!ink&&!plain));
   $('ink').setAttribute('aria-pressed',String(ink&&!plain));
   $('spread').disabled=!!solo||!!trial;
-  $('isolate').textContent=solo?'Torna al tauler':'Previsualitza la peça';
-  $('size').textContent=solo?solo.userData.cols*sideOf(data)+' × '+solo.userData.rows*sideOf(data)+' mm · Gira per veure la base':
+  $('isolate').textContent=solo?'Torna al tauler':fittedBlock()?'Veure el bloc':'Previsualitza la peça';
+  const dims=solo?.userData;
+  $('size').textContent=solo?fmt(dims.width??dims.cols*sideOf(data))+' × '+fmt(dims.width??dims.rows*sideOf(data))+' mm'+(dims.width?' · Bloc per a safata':' · Gira per veure la base'):
     trial?'Prova d’encaix · El tauler original es conserva':
     data.tiles.length+' peces · '+data.nx*sideOf(data)/10+' × '+data.ny*sideOf(data)/10+' cm';
   draw();
@@ -416,8 +425,10 @@ function pathMap(cell){
     }
   }
 }
+function fittedBlock(){return $('block').value==='tray2x2'}
+function fitSize(){return blockSize(sideOf(data),+$('blockGap').value,+$('blockDivider').value)}
 function selection(){
-  const [cols,rows]=$('block').value.split('x').map(Number);
+  const [cols,rows]=fittedBlock()?[2,2]:$('block').value.split('x').map(Number);
   return region(data,active,cols,rows,$('mark').checked);
 }
 function mapDraw(){
@@ -513,7 +524,7 @@ function mapDraw(){
     return;
   }
   const bx=+$('batchX').value,by=+$('batchY').value;
-  if((bx>1||by>1)&&!painting){
+  if((bx>1||by>1)&&!painting&&$('oneScope').hidden){
     ctx.save();ctx.strokeStyle='#213e37';ctx.lineWidth=1.5;ctx.setLineDash([4,3]);
     ctx.beginPath();
     for(let i=bx;i<nx;i+=bx){ctx.moveTo(gap+cell*i,gap);ctx.lineTo(gap+cell*i,gap+ny*cell)}
@@ -532,13 +543,47 @@ function mapDraw(){
   }));
 }
 function id(t){return String.fromCharCode(65+t.c)+(t.r+1)}
+function fittedPreview(area,size){
+  const {positions,indices,walls}=blockGeometry(area,size);
+  const obj=new T.Group();
+  obj.userData={cols:2,rows:2,width:size.width};
+  for(const points of [positions,walls]){
+    const geo=new T.BufferGeometry();
+    geo.setAttribute('position',new T.BufferAttribute(points,3));
+    if(points===positions)geo.setIndex(new T.BufferAttribute(indices,1));
+    geo.computeVertexNormals();
+    const part=new T.Mesh(geo,filament);
+    if(points===walls)part.add(new T.LineSegments(new T.EdgesGeometry(geo,45),baseLines));
+    part.castShadow=part.receiveShadow=true;obj.add(part);
+  }
+  obj.position.set(-size.width/2,-size.width/2,0);
+  return obj;
+}
+function blockError(err){
+  $('blockError').hidden=false;
+  $('blockError').textContent=err.message+' Revisa la regió o tria un bloc sense ranures.';
+}
 function preview(on,reset=false){
   const was=!!solo;
   if(solo){scene.remove(solo);dispose(solo);solo=null}
   const area=selection(),multiple=area.tiles.length>1;
+  const size=fittedBlock()?fitSize():null;
+  $('blockError').hidden=true;
+  $('blockFit').hidden=!size;
+  $('blockBase').hidden=!size;
+  $('blockBase').textContent='Veure la base';
+  const t=data.tiles[active],range=id(area.tiles[0])+'–'+id(area.tiles.at(-1));
+  $('singleTitle').textContent=multiple?range+' · '+area.tiles.length+' tessel·les':id(t)+' · '+$('name').textContent+(data.modular?' · '+pieceCode(t):'');
+  if(size){
+    $('blockSize').textContent=fmt(size.width)+' × '+fmt(size.width)+' mm · Una peça';
+    $('blockSlots').textContent='Ranures de '+fmt(size.slot)+' × '+fmt(size.depth)+' mm. '+(on?'Mateix ajust que a Safates modulars.':'Toca una tessel·la per moure la selecció.');
+  }
   $('markRow').hidden=!multiple;
   $('one').textContent='Descarrega '+(multiple?id(area.tiles[0])+'–'+id(area.tiles.at(-1)):'la peça')+' · STL';
-  if(on){
+  if(on&&size){
+    try{solo=fittedPreview(area,size);scene.add(solo)}
+    catch(err){blockError(err);on=false}
+  }else if(on){
     solo=tileObject(area,-1);
     solo.position.set(-area.cols*sideOf(data)/2,-area.rows*sideOf(data)/2,0);
 
@@ -663,7 +708,6 @@ function choose(i){
   }
   if(t.seaway)$('name').textContent=shorePath(t)?'Carretera costanera':'Pont marítim';
   $('name').title=$('name').textContent;
-  $('singleTitle').textContent=id(t)+' · '+$('name').textContent+(data.modular?' · '+pieceCode(t):'');
   preview(!!solo);
 }
 const generator=47;
@@ -683,6 +727,7 @@ function configureSize(){
   const side=sideOf(data),limit=perPlate(data);
   const sizes=['1x1','2x1','1x2','3x1','1x3','4x1','1x4','2x2'].filter(s=>+s[2]<=Math.min(limit,data.ny)&&+s[0]<=Math.min(limit,data.nx));
   $('block').replaceChildren(...sizes.map(s=>new Option(s.replace('x',' × ')+' · '+s[0]*side+' × '+s[2]*side+' mm',s)));
+  if(sizes.includes('2x2'))$('block').add(new Option('2 × 2 · Amb ranures per a safata','tray2x2'),1);
   for(const axis of ['batchX','batchY']){
     $(axis).replaceChildren(...Array.from({length:limit},(_,i)=>new Option((i+1)+' · '+(i+1)*side+' mm',i+1)));
   }
@@ -1235,7 +1280,7 @@ function syncTools(){
   $('drawRiver').hidden=$('tributary').hidden=painting||roadEdit||zoning;
   $('type').parentElement.hidden=editing||!!t.zone&&!t.lake;
   $('type').hidden=$('type').labels[0].hidden=!!t.lake;
-  $('isolate').disabled=$('block').disabled=!!draft||painting||roadEdit||zoning||matching;
+  $('blockBase').disabled=$('isolate').disabled=$('block').disabled=!!draft||painting||roadEdit||zoning||matching;
 }
 function editPlaces(change,index=active){
   const next=structuredClone(data);
@@ -1554,7 +1599,7 @@ function toggleDrawing(on){
   $('piecePanel').hidden=$('sizePanel').hidden=$('fitsPanel').hidden=on;
   $('exitTools').hidden=true;
   $('riverActions').hidden=on;$('riverDraft').hidden=!on;
-  for(const key of ['save','one','all','block','mark','isolate','mono'])$(key).disabled=on;
+  for(const key of ['save','one','all','block','mark','isolate','blockBase','mono'])$(key).disabled=on;
   $('threeMF').disabled=$('all').disabled=on||exporting;
   $('type').parentElement.hidden=on;
   $('id').setAttribute('aria-label',on?'Dibuixa el curs':'Peça seleccionada');
@@ -1579,6 +1624,7 @@ function pick(i){
   if(painting){
     clearHover();commitStroke(dab(i));return;
   }
+  if(!draft&&fittedBlock()&&!$('oneScope').hidden){actions.dismiss();choose(i);return}
   if(!draft&&data.tiles[i].seaway){actions.dismiss();selectBridge(i);tour?.('scene');return}
   if(!draft){actions.select();choose(i);tour?.('scene');return}
   const {routes,path}=draft;
@@ -1810,8 +1856,20 @@ function inspect(on){
 
 }
 $('isolate').onclick=()=>inspect(!solo);
-$('block').onchange=()=>inspect(true);
-$('mark').onchange=()=>preview(true);
+$('blockBase').onclick=()=>{
+  if(!solo)inspect(true);
+  if(!solo)return;
+  const below=camera.position.z<controls.target.z;
+  pose(false);
+  if(!below){
+    const distance=camera.position.distanceTo(controls.target);
+    controls.target.z=0;
+    camera.position.set(.2,-.48,-1).setLength(distance*1.12).add(controls.target);
+    controls.update();
+  }
+};
+$('block').onchange=()=>fittedBlock()?preview(false):inspect(true);
+$('mark').onchange=()=>preview(fittedBlock()?!!solo:true);
 const picker=$('examplePicker');
 $('pickExample').onclick=()=>{
   picker.showModal();
@@ -1993,7 +2051,14 @@ function save(bytes,name){
   track('descarrega',name.split('.').at(-1).toLowerCase());
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
-bindTrays(save,()=>({board:data,index:active,objects:group.children}));
+bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
+  if(fittedBlock())preview(!!solo);
+});
+const fitName=s=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.stl';
+$('blockFrame').onclick=()=>{
+  const size=fitSize();
+  save(trayBlock(null,size),'marc-'+fitName(size));
+};
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+(t.revision>=47&&t.rim?'-'+pieceCode(t):'')+'.stl';
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>save(serialize(data),title()+'.json');
@@ -2013,6 +2078,13 @@ $('file').onchange=async e=>{
 };
 $('one').onclick=()=>{
   const area=selection(),tiles=area.tiles;
+  if(fittedBlock()){
+    const size=fitSize();
+    $('blockError').hidden=true;
+    try{save(trayBlock(area,size),title()+'-'+id(tiles[0])+'-'+id(tiles.at(-1))+(area.groove?'-solc':'')+'-'+fitName(size))}
+    catch(err){blockError(err)}
+    return;
+  }
   const name=tiles.length===1?filename(tiles[0]):id(tiles[0])+'-'+id(tiles.at(-1))+(area.groove?'-solc':'')+'.stl';
   save(stl(area),title()+'-'+name);
 };
@@ -2111,7 +2183,7 @@ function outputScope(single){
   $('oneScope').hidden=!single;
   $('batch').hidden=single;
   if(!single&&solo)preview(false);
-  else mapDraw();
+  else{appearance();mapDraw()}
 }
 $('scopeOne').onclick=()=>outputScope(true);
 $('scopeAll').onclick=()=>outputScope(false);

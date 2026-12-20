@@ -411,6 +411,16 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #places,#landSettings{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #landSettings,#oneScope{display:grid;gap:10px}
 #singleTitle{font-size:14px}
+#blockFit{display:grid;gap:8px;background:#edf1e8;padding:10px;border-radius:8px}
+#blockFit .pair{margin:0;gap:8px}
+#blockFit select{width:100%;font-size:14px}
+#blockFit strong{font-size:14px}
+#blockFit p{font-size:12px}
+#blockFit #blockFrame{font-size:13px;min-height:34px;background:transparent}
+#blockError{color:#8f3915}
+.download:has(#oneScope:not([hidden]) #markRow:not([hidden])) #engraveRow{display:none}
+#blockViews{display:flex;gap:6px}
+#blockViews:has(#blockBase:not([hidden])) button{padding:5px;font-size:13px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
 #toolbox:has(#coastTools[hidden]):has(#riverActions[hidden]){display:none}
 #toolbox:has(#coastTools[hidden]) #undoRiver{grid-column:1/-1;flex-direction:row}
 #toolbox:has(#coastTools[hidden]) #drawRiver{grid-column:span 2}
@@ -991,9 +1001,15 @@ body:has(#tour:not([hidden])) footer{display:none}
 <label id="engraveRow" hidden><input type="checkbox" id="engrave"> Grava els codis · 1 × 1</label>
 <div id="oneScope" hidden>
 <strong id="singleTitle"></strong>
-<label>Mida del bloc<select id="block"></select></label>
+<label>Format<select id="block"></select></label>
+<div id="blockFit" hidden>
+  <div class="pair"><label>Separador<select id="blockDivider"></select></label><label>Joc per banda<select id="blockGap"></select></label></div>
+  <div role="status"><strong id="blockSize"></strong><p id="blockSlots"></p></div>
+  <button id="blockFrame" class="quiet">Marc de prova · STL</button>
+</div>
 <label id="markRow" hidden><input type="checkbox" id="mark"> Marca les divisions amb un solc</label>
-<button id="isolate" class="quiet">Previsualitza la peça</button>
+<div id="blockViews"><button id="isolate" class="quiet">Previsualitza la peça</button><button id="blockBase" class="quiet" hidden>Veure la base</button></div>
+<p id="blockError" role="alert" hidden></p>
 <button id="one" class="primary">Descarrega la peça · STL</button>
 </div>
 <div id="batch">
@@ -1049,7 +1065,7 @@ body:has(#tour:not([hidden])) footer{display:none}
       <button id="traySample" hidden>Descarrega només la prova · STL</button>
     </div>
     <div class="trayControls">
-      <div class="eyebrow">Prototip S1 · Tessel·les soltes</div>
+      <div class="eyebrow">Safata S1 · Peces i blocs amb ranures</div>
       <label>Mida de la tessel·la<select id="traySide"></select></label>
       <p id="trayNotice" hidden></p>
       <div class="pair"><label>Columnes<select id="trayColumns"></select></label><label>Files<select id="trayRows"></select></label></div>
