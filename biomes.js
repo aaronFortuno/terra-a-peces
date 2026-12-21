@@ -133,6 +133,10 @@ export function woodland(t,u,v,z,distance=desertDistance(t,u,v)){
     const reach=.20+.09*noise(6*x,6*y);
     patch=border+(patch-border)*smooth(margin/reach);
   }
+  if(t.coverPaint){
+    const f=smooth((margin-.024)/(.11+.045*noise(7*x,7*y)));
+    patch+=f*((t.coverPaint==='wood'?.77:-1.1)-.62*patch);
+  }
   const moisture=smooth((distance-.035)/.67);
   if(moisture<1){
     // Als prats secs només sobreviuen petites mates disperses. Més

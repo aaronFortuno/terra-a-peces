@@ -29,6 +29,9 @@ export function mouthSurface(t,base,noise){
   const {kind,h,edge,upper,variant}=t.hydro.mouth;
   const delta=kind==='delta',phase=t.seed%239+variant*17;
   const sign=noise(phase,41)>0?1:-1;
+  const skew=t.revision>=48?noise(phase,13):0;
+  const fan=t.revision>=48?noise(phase,79):0;
+  const reach=t.revision>=48?noise(phase,21):0;
   return (u,v)=>{
     const ground=base(u,v);
     const d=edge%2?u:v;
@@ -42,11 +45,11 @@ export function mouthSurface(t,base,noise){
     const swell=noise(5*s,phase+7*q)+.24*grain;
     const z=mix(h,sea,smooth(s/.36));
     const spread=smooth((s+.265)/.265);
-    const drift=taper*(.024*noise(phase,s*8)+.018*Math.sin(13*s+phase));
+    const drift=taper*(.024*noise(phase,s*8)+.018*Math.sin(13*s+phase)+.095*skew*Math.sin(s*5));
     const offshore=smooth(s/.48);
     let distance;
     if(delta){
-      const offset=.151*spread+.099*offshore;
+      const offset=.151*spread+(.099+.053*fan)*offshore;
       const arm=.025+.006*taper*noise(phase+2,11*s);
       const left=q+offset+drift+.047*offshore*Math.sin(11*s+phase);
       const right=q-offset+drift-.041*offshore*Math.sin(9*s+phase);
@@ -54,7 +57,7 @@ export function mouthSurface(t,base,noise){
       distance=Math.min(Math.abs(left)-arm,Math.abs(right)-arm,
         Math.abs(center)-.034+.006*taper*noise(phase+4,s*9));
     }else{
-      const width=.034+.094*spread+.154*offshore+.019*swell*taper;
+      const width=.034+.094*spread+(.154+.092*fan)*offshore+.019*swell*taper;
       distance=Math.abs(q+drift+.044*sign*offshore)-width;
     }
     // A l'entrada, fonem el tram natural i les bifurcacions.
@@ -62,7 +65,7 @@ export function mouthSurface(t,base,noise){
     if(distance<=0&&s>=-.265&&lateral<.403&&s<.51)return [z,true];
     const bank=smooth(distance/.046);
     const lip=.532+.067*Math.sin(18*q+phase)+.073*swell-.53*q*q;
-    const plain=delta?lip-s:.38+.086*swell+.29*lateral-s;
+    const plain=(delta?lip-s:.38+.086*swell+.29*lateral-s)+offshore*(.14*reach+.28*skew*q);
     const boundary=smooth((plain+.046)/.1);
     // Aiguamolls als interfluvis del delta i a les ribes de l'estuari.
     // Les llacunes són planes a la cota del mar. Un cordó de sediments

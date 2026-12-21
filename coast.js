@@ -48,8 +48,9 @@ function shoreline(t,base,d,kind){
     const mid=(lo+hi)/2;
     if(profile(end,mid)>sea)lo=mid;else hi=mid;
   }
-  const width=bay ? .207+.036*rand(3) : .094+.02*rand(3);
-  const reach=bay ? .36+.06*rand(4) : .182+.044*rand(4);
+  const variety=t.revision>=48?1.8:1;
+  const width=bay ? .207+.036*variety*rand(3) : .094+.02*variety*rand(3);
+  const reach=bay ? .36+.06*variety*rand(4) : .182+.044*variety*rand(4);
   const back=bay ? .091+.021*rand(5) : .118+.022*rand(5);
   const radius=width*(.79+.15*rand(6));
   const tilt=.52*rand(7),sweep=.043*rand(8);
@@ -64,7 +65,7 @@ function shoreline(t,base,d,kind){
     if(beach){
       // L'amplada varia dins la peça però la sorra es manté contínua
       // al pas de costa, encara que la veïna pertanyi a un altre tauler.
-      const bend=bias+1.4*warp+.035*Math.sin(x*5+seed);
+      const bend=bias+1.4*warp+.035*variety*Math.sin(x*5+seed);
       depth=lo+smooth(edge/.29)*(.017+.061*Math.tanh((bend-.017)*14))-y;
       sand=.049+.12*Math.max(0,bend)+.009*noise(x*6,seed+7);
       high=2.08+.18*grit;
@@ -119,7 +120,8 @@ function diagonalCoast(t,base){
     const warp=noise(p*3.1,seed)+.42*noise(p*8.2,seed+7);
     const grit=noise(x*19+seed,y*17)+.46*noise(x*39,y*38+seed);
     const spur=hook*Math.exp(-(((p-peak)/.135)**2));
-    const wave=bend+skew*(2*p-1)+.09*warp+.024*grit+.18*spur;
+    const lobe=t.revision>=48?.16*Math.sin(6*p+seed)*Math.exp(-(((p-peak)/.32)**2))+.06*noise(seed,12*p):0;
+    const wave=bend+skew*(2*p-1)+.09*warp+.024*grit+.18*spur+lobe;
     const reach=.5-x-y+smooth(Math.min(x,y)/.158)*smooth((1.2-x-y)/.32)*wave;
     const depth=(dry?1:-1)*reach;
     const natural=base(u,v)[0];
@@ -152,7 +154,7 @@ export function coastalDetail(t,base){
   const {shoreSide,longBeach}=t.hydro;
   if(shoreSide!==undefined){
     const pick=noise(t.seed%317+t.variant*19+t.c,31*t.r);
-    const mode=t.shore??(longBeach?'beach':pick<-.51?'bay':pick>.49?'cove':'promontory');
+    const mode=t.shore??(longBeach?'beach':pick<(t.revision>=48?-.32:-.51)?'bay':pick>(t.revision>=48?.32:.49)?'cove':'promontory');
     if(mode!=='promontory')return shoreline(t,base,shoreSide,mode);
   }
   let state=(t.seed+Math.imul(t.c+1,6971)+Math.imul(t.r+1,7817)+521*t.variant)>>>0;

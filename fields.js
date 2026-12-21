@@ -4,13 +4,13 @@ export function farmland(tiles,n,cols,stride,grid,features,bridges,tunnels){
   const {positions:p,labels,built}=grid;
   let borders;
   for(const [index,t] of tiles.entries()){
-    const budget=t.fieldBudget;
-    if(!budget||t.scale==='continental'||t.hydro.near[4]!==1||t.zone||t.summit||t.lake||t.seaway)continue;
+    const manual=t.coverPaint==='crop',budget=t.fieldBudget;
+    if(t.coverPaint&&!manual||!manual&&(!budget||t.scale==='continental'||t.zone||t.summit)||t.hydro.near[4]!==1||t.lake||t.seaway)continue;
     let seed=(t.seed^Math.imul(t.c+1,90149)^Math.imul(t.r+1,55733)^Math.imul(t.variant,13577))>>>0;
     const roll=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     const local=t.scale==='local';
-    if(!local&&roll()>.47)continue;
-    const {slots,limit}=budget,used=new Set([slots[0]]);
+    if(!local&&roll()>.47&&!manual)continue;
+    const {slots,limit}=budget??{slots:[]},used=new Set([slots[0]]);
     if(bridges.length)used.add(slots[5]);
     if(tunnels.length)used.add(slots[3]);
     const start=index%cols*n+Math.floor(index/cols)*n*stride;
@@ -24,7 +24,7 @@ export function farmland(tiles,n,cols,stride,grid,features,bridges,tunnels){
       if(Math.hypot(p[3*k+5]-p[3*k-1],p[3*(k+stride)+2]-p[3*(k-stride)+2])<.43)
         space[y*width+x]=10;
     }
-    if(used.size>limit)continue;
+    if(!manual&&used.size>limit)continue;
     for(const dir of [1,-1])for(let i=dir===1?width:space.length-width-1;i>=width&&i<space.length-width;i+=dir){
       if(space[i])space[i]=Math.min(space[i],1+space[i-dir],1+space[i-dir*width],
         1.414+space[i-dir*width-1],1.414+space[i-dir*width+1]);
@@ -41,7 +41,7 @@ export function farmland(tiles,n,cols,stride,grid,features,bridges,tunnels){
         const right=left+step*(.53+roll()*.95),slope=roll()*.6-.3;
         const a=left,b=skew;
         left=right;skew=slope;
-        if(roll()>(local?.77:.56))continue;
+        if(roll()>(manual?.97:local?.77:.56))continue;
         const cross=roll()<.35,phase=roll()*5,period=2.1+roll()*.75;
         const cx=half+c*(a+right)/2-s*(bottom+top)/2,cy=half+s*(a+right)/2+c*(bottom+top)/2;
         const candidates=new Map(),outside=new Map();

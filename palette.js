@@ -1,5 +1,9 @@
 // Siluetes esquemàtiques en secció per distingir formes de la mateixa família.
 const forms=[
+  ['wood','Bosc','M2 19L9 4L14 12L19 1L30 19Z','M9 15V22M19 11V22','#215b3b'],
+  ['crop','Conreus','M0 10L20 3L32 10V22H0Z','M2 21L21 5M11 22L26 8M21 22L31 12','#be8843'],
+  ['grass','Prat','M0 11Q12 6 32 12V22H0Z','M9 16L7 12M9 16L11 10M24 19L26 14','#7a994e'],
+  ['auto','Natural','M2 18L12 6L18 12L24 8L32 19Z','M2 20H32','#56897c'],
   ['0','Mar','M0 10 Q4 7 8 10T16 10T24 10T32 10V22H0Z','M0 15Q4 12 8 15T16 15T24 15T32 15','#418ca4'],
   ['1','Plana','M0 12Q8 10 16 12T32 12V22H0Z','M5 16H19M21 16H26','#72934e'],
   ['2','Muntanya','M0 19L10 6L17 14L23 9L32 18V22H0Z','M10 6L14 17L17 14Z','#72815a'],
@@ -35,7 +39,7 @@ export function createPalette(panel,stage,anchor,change){
     grid.append(button);
     return button;
   });
-  select(buttons[0]);
+  select(buttons.find(b=>b.dataset.brush==='0'));
   function move(x,y){
     panel.style.left=Math.max(6,Math.min(x,stage.clientWidth-panel.offsetWidth-6))+'px';
     panel.style.top=Math.max(6,Math.min(y,stage.clientHeight-panel.offsetHeight-6))+'px';
@@ -68,11 +72,11 @@ export function createPalette(panel,stage,anchor,change){
     sync(version){
       for(const button of buttons){
         const key=button.dataset.brush;
-        const required=key.length===1?0:['peak','ridge'].includes(key)?17:
+        const required=['wood','crop','grass','auto'].includes(key)?47:key.length===1?0:['peak','ridge'].includes(key)?17:
           ['valley','cirque','tarn'].includes(key)?18:['dunes','desert'].includes(key)?38:33;
         button.hidden=!(version>=required);
       }
-      if(selected.hidden)select(buttons[3]);
+      if(selected.hidden)select(buttons.find(b=>b.dataset.brush==='3'));
     },
     show(on){
       panel.hidden=!on;

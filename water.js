@@ -332,17 +332,29 @@ export function channel(t,profile){
       const lateral=l-mix(at,.5,smooth(s/.43));
       const fan=smooth((s-.12)/.33);
       if(s>=.62)return [base,base<=sea];
+      // Després del port recte podem corbar la llera i formar una barra
+      // de sorra en un dels marges, sense modificar cap altre costat.
+      const phase=t.seed%173+t.variant*37+11*t.c+71*t.r;
+      const free=t.revision>=48?smooth(s/.17)*smooth((.62-s)/.16)*smooth(margin/.1):0;
+      const bend=free*noise(phase,12),spread=free*noise(phase,25);
       z=mix(h,sea,smooth(s/.27));
       if(t.kind==='delta'){
-        const arm=.21*fan,half=mix(w,.024,smooth(s/.24));
-        const sway=.04*noise(s*13,t.variant)*fan;
+        const arm=(.21+.068*spread)*fan,half=mix(w,.024,smooth(s/.24));
+        const sway=.04*noise(s*13,t.variant)*fan+.048*bend;
         distance=min(abs(lateral+sway),abs(lateral-arm-sway),abs(lateral+arm*.91-sway))-half;
       }else{
         const flare=t.kind==='estuari'?.16:.055;
-        const drift=profile ? .09*noise(s*5,t.variant)*fan : 0;
-        distance=abs(lateral+drift)-w-flare*smooth(s/.44);
+        const drift=profile ? .09*noise(s*5,t.variant)*fan+.129*bend*Math.sin(6*s) : 0;
+        distance=abs(lateral+drift)-w-flare*(1+.55*spread)*smooth(s/.44);
       }
       if(distance<=0)return [z,true];
+      if(free&&s>.12&&abs(lateral)<.41){
+        const bankSide=noise(phase,4)>0?1:-1;
+        const along=(s-.27-.055*spread)/.205;
+        const across=(lateral*bankSide-.15-.068*Math.sin(8*s+phase))/.105;
+        const spit=1-Math.hypot(along,across)+.16*noise(l*17+phase,13*s);
+        if(spit>0)base=max(base,sea+free*smooth(spit/.64)*.81);
+      }
       const width=mix(.18,.062,smooth(s/.11));
       const rim=z+min(.48,distance*6);
       const ground=mix(z,max(rim,base),smooth(distance/width));

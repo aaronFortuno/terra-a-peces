@@ -39,6 +39,14 @@ function dab(b,s,i){
     for(let u=Math.max(0,x-r);u<=Math.min(nx-1,x+r);u++){
       const k=v*nx+u;
       if((u-x)**2+(v-y)**2>(r+.25)**2||s.changes.has(k)||s.blocked.has(k))continue;
+      if(['wood','crop','grass','auto'].includes(s.brush)){
+        const t=b.tiles[k];
+        if(s.brush!=='auto'&&(!b.land[k]||arid(t.summit)||b.land[k]>(s.brush==='wood'?2:1))){
+          s.blocked.add(k);s.error='Pinta els conreus i els prats a la plana, i el bosc a la plana o la muntanya.';continue;
+        }
+        if((t.coverPaint??'auto')!==s.brush)s.changes.set(k,{coverPaint:s.brush});
+        continue;
+      }
       const change=formAt(b,k,s.brush),{level,summit}=change;
       if(b.land[k]===level&&(b.summits?.[k]??null)===summit)continue;
       try{checkPaint(b,k,level,summit);s.changes.set(k,change)}

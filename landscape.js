@@ -256,6 +256,10 @@ export function restoreLandscape(raw,context=false){
     const {variant,kind}=tiles[i];
     if(!Number.isInteger(variant)||variant<1||variant>15)throw Error('Variant invàlida');
     t.variant=variant;t.kind=kind;
+    if(tiles[i].coverPaint!==undefined){
+      if(raw.version<47||!['wood','crop','grass'].includes(tiles[i].coverPaint))throw Error('Coberta invàlida');
+      t.coverPaint=tiles[i].coverPaint;
+    }
     if(raw.version>=45&&tiles[i].coastRoad===true)t.coastRoad=true;
     if(b.frame&&tiles[i].singleBeach===true)t.singleBeach=true;
     if(raw.version>=28&&tiles[i].shore!==undefined){
@@ -289,7 +293,12 @@ export function paint(board,i,level,summit=null){
 // vegada el conjunt perquè l’ordre del gest no alteri la línia de costa.
 export function applyPaint(board,changes){
   const next=structuredClone(board);
-  for(const [i,{level,summit}] of changes){
+  for(const [i,{level,summit,coverPaint}] of changes){
+    delete next.tiles[i].coverPaint;
+    if(coverPaint){
+      if(coverPaint!=='auto')next.tiles[i].coverPaint=coverPaint;
+      continue;
+    }
     next.land[i]=level;
     if(next.summits){
       if(summit)next.summits[i]=summit;

@@ -843,6 +843,24 @@ body:has(#tour:not([hidden])) footer{display:none}
 #mixView canvas{position:absolute;inset:0;cursor:grab;touch-action:none}
 #mixView canvas:active{cursor:grabbing}
 #mixTags{pointer-events:none;position:absolute;inset:0;z-index:1}
+#mixCells{pointer-events:none;position:absolute;inset:0;z-index:2}
+#mixDialog #mixCells button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-width:0;min-height:0;padding:0;border:1px dashed #578279;border-radius:50%;background:#ffffffc9;color:#235b4a;font-size:16px;line-height:1;overflow:hidden}
+#mixDialog #mixCells .inner,#mixDialog #mixCells button:hover{background:#1b584a;color:white;border:0}
+#mixDialog #mixCells .added{background:#ffe5a7;border:1px solid #c38333}
+#mixEdit{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 14px}
+#mixMessage{flex:1 1 152px;font-size:14px;overflow-wrap:anywhere}
+#mixDialog #mixFill[aria-pressed=true]{background:var(--ink);color:white}
+#mixDialog [hidden]{display:none!important}
+#blueprint{width:96vw;height:94dvh;padding:12px;background:#102942;color:#edf7ff;max-width:1450px}
+#blueprint[open]{display:flex;flex-direction:column;gap:10px}
+#bpBox{flex:1;min-height:0;overflow:auto;display:flex}
+#bpMap{display:block;flex:none;margin:auto;max-width:none;cursor:crosshair;touch-action:pan-x pan-y}
+#blueprint select{width:auto}
+#blueprint select,#blueprint button{color:#10344d;background:#f2fbff;border-color:#96b9ca}
+#blueprint button:hover{background:#bdeafa}
+#blueprint .row{flex-wrap:wrap}
+#blueprint button{min-width:36px}
+#bpNote{font:14px monospace}
 #mixTags.tight span{padding:1px;letter-spacing:-.3px}
 #mixTags span{position:absolute;transform:translate(-50%,-50%);background:#fffef9ee;box-shadow:0 1px 3px #18352e40;border-radius:4px;padding:1px 3px;white-space:nowrap;line-height:1.25;font-weight:650}
 #mixInfo{font-size:13px;color:#51665a}
@@ -1013,19 +1031,33 @@ body:has(#tour:not([hidden])) footer{display:none}
 <p id="sizeError" role="alert"></p>
 <div class="row between"><button type="button" id="cancel">Cancel·la</button><button id="generateSubmit" class="primary">Genera el tauler</button></div></form></dialog>
 <dialog id="loading" aria-labelledby="progressTitle"><h2 id="progressTitle">Preparant el tauler</h2><progress id="loadProgress"></progress><p id="loadCount" role="status"></p></dialog>
+<dialog id="blueprint" aria-label="Plànol de cotes">
+  <div class="row"><strong>Cotes en mm des de la base</strong>
+    <select id="bpLayer" aria-label="Xarxa visible"><option value="all">Totes dues</option><option value="water">Aigua</option><option value="road">Carreteres</option></select>
+    <button id="bpMinus" aria-label="Allunya">−</button><button id="bpPlus" aria-label="Amplia">+</button><button id="bpClose" style="margin-left:auto">Tanca</button>
+  </div>
+  <div id="bpBox"><canvas id="bpMap" aria-label="Altures de les vies i els cursos d’aigua"></canvas></div>
+  <div class="row"><span style="color:#63e4fb">● Aigua</span><span style="color:#ffd373">● Vies</span><small>Corbes de nivell cada 2 mm</small></div>
+  <div id="bpNote"></div>
+</dialog>
 <dialog id="mixDialog" aria-labelledby="mixTitle">
   <div id="mixHeading">
     <div><h2 id="mixTitle">Barreja de peces</h2><div id="mixInfo" role="status"></div></div>
-    <div class="row"><button id="mixTop" aria-pressed="false">Des de dalt</button><button id="mixGuide" aria-pressed="false">Guia</button></div>
+    <div class="row"><button id="mixFill" aria-pressed="false">Completa</button><button id="mixTop" aria-pressed="false">Des de dalt</button><button id="mixGuide" aria-pressed="false">Guia</button><button id="mixCotes">Cotes</button></div>
     <button id="mixClose" autofocus>Torna a l’original</button>
   </div>
-  <div id="mixView"><div id="mixTags" hidden></div></div>
+  <div id="mixView"><div id="mixTags" hidden></div><div id="mixCells"></div></div>
+  <div id="mixEdit" hidden><span id="mixMessage" role="status"></span>
+    <button id="mixVariant">Una altra</button><button id="mixDrop">Descarta</button><button id="mixPrint">Baixa el 3MF</button>
+    <button class="primary" id="mixKeep">Desa i afegeix</button><button id="mixInclude">Exclou del lot</button>
+    <button class="primary" id="mixBatch"></button>
+  </div>
   <div id="mixGuideNote" hidden></div>
   <div id="mixActions"><button id="mixPlay">Pausa</button><input id="mixStep" type="range" min="1" value="1" aria-label="Peces col·locades"><span id="mixCount"></span>
     <button id="mixEnd">Ves al final</button><button id="mixAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>Torna a barrejar</button>
   </div>
 </dialog>
-<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true" title="Perspectiva" aria-label="Perspectiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg></button><button id="top" aria-pressed="false" title="Des de dalt" aria-label="Des de dalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3ZM3 12h18M12 4v16"/></svg></button><button id="spread" aria-pressed="false" title="Separa les peces" aria-label="Separa les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><button id="mixOpen" aria-haspopup="dialog" title="Barreja les mateixes peces" aria-label="Barreja les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg><span>Barreja</span></button><span id="seedInfo"></span></section>
+<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true" title="Perspectiva" aria-label="Perspectiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg></button><button id="top" aria-pressed="false" title="Des de dalt" aria-label="Des de dalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3ZM3 12h18M12 4v16"/></svg></button><button id="spread" aria-pressed="false" title="Separa les peces" aria-label="Separa les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><button id="bpOpen" title="Plànol de cotes de rius i carreteres">Cotes</button><button id="mixOpen" aria-haspopup="dialog" title="Barreja les mateixes peces" aria-label="Barreja les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg><span>Barreja</span></button><span id="seedInfo"></span></section>
 <div id="scene" aria-label="Maqueta tridimensional"><span id="strokeStatus" hidden></span><div id="tileAlerts" hidden></div>
   <svg id="boardOverlay" aria-hidden="true"><g id="growStrip"></g><polygon id="tileOutline"/></svg>
   <button id="growEast" class="growAction" hidden title="Afegeix una columna a l’est" aria-label="Afegeix una columna a l’est">+</button>
@@ -1234,6 +1266,8 @@ body:has(#tour:not([hidden])) footer{display:none}
 </div>
 <div id="batch">
 <p id="batchInfo" role="status"></p>
+<div class="row" id="printChoice"><button id="togglePrint"></button><button id="allPrint" class="quiet" hidden>Inclou-les totes</button></div>
+<small id="excludedList" hidden></small>
 <button id="threeMF" class="primary" aria-live="polite"></button>
 <p id="planHint" hidden></p>
 <div id="batchReview" hidden><span id="batchStatus"></span> <button class="quiet" id="layerReport">Guia de capes · TXT</button></div>
@@ -1331,6 +1365,7 @@ body:has(#tour:not([hidden])) footer{display:none}
       <div id="sampleCodes" class="codes"></div>
       <div class="row"><button id="variant">Genera una variant</button><button id="inWorkshop">Obre al taller</button><button class="primary" id="sampleSTL">Baixa l’STL</button></div>
       <p id="variantNote" role="status"></p><button class="quiet" id="sampleBoard">Desa el tauler d’aquesta variant · JSON</button>
+      <div class="row"><button id="sample3MF">Baixa el 3MF</button><button id="removePiece" class="quiet">Retira la peça del lot</button></div>
     </div>
   </div>
   <p>Llegeix el codi central per files, amb la ratlla a sota. Pots separar les files amb espais o guionets. Si hi ha una referència local de sis signes amb X inicial, copia el codi portàtil per conservar les edicions.</p>

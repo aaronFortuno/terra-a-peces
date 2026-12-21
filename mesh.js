@@ -26,6 +26,7 @@ export function regions(data,cols,rows,groove=false){
   if(![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=4))throw Error('Mida de bloc invàlida');
   const result=[];
   for(let y=0;y<data.ny;y+=rows)for(let x=0;x<data.nx;x+=cols){
+    if(cols*rows===1&&data.skipPrint?.has(y*data.nx+x))continue;
     result.push(region(data,y*data.nx+x,Math.min(cols,data.nx-x),Math.min(rows,data.ny-y),groove));
   }
   return result;
@@ -58,7 +59,7 @@ export function geometry(input,n=intervals(input),lower=0,inkTop=0){
   }
   let {built,counts,bridges,tunnels,verge,features}=buildPlaces(tiles,positions,water,n,cols,stride,samples);
   let {labels,canopy,margin}=cover(tiles,positions,water,nx,ny,n,cols,built);
-  const fields=tiles[0].fieldBudget&&n>=60?farmland(tiles,n,cols,stride,{positions,labels,built},features,bridges,tunnels):null;
+  const fields=n>=60&&(tiles[0].fieldBudget||tiles.some(t=>t.coverPaint==='crop'))?farmland(tiles,n,cols,stride,{positions,labels,built},features,bridges,tunnels):null;
   for(const [k,z] of cuts)if(!built[k])positions[3*k+2]=tiles[0].scale?positions[3*k+2]-.3:z;
   const Z=k=>positions[3*k+2];
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){
@@ -146,7 +147,7 @@ export function geometry(input,n=intervals(input),lower=0,inkTop=0){
   let ink=null;
   const holes=marked?[base.length]:null;
   if(marked&&t.foot){
-    const mark=centerStamp(pieceCode(t),half-25,tri,t.foot.endsWith('C')?inkTop:0,t.series?.codeVersion===2);
+    const mark=centerStamp(pieceCode(t),half-25,tri,t.foot.endsWith('C')?inkTop:0,t.series?.codeVersion===2||!!t.contextCode);
     base.push(...mark.outline);ink=mark.ink;
   }else if(marked){
     const pad=half-25;

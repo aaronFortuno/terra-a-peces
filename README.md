@@ -1,4 +1,12 @@
-# Terra a peces · Beta 0.60
+# Terra a peces · Beta 0.61
+
+## Completar, pintar i llegir el tauler
+
+- **Barreja → Completa** mostra un + a cada posició lliure amb alguna veïna. Els més foscos toquen dues peces o més. Cada proposta conserva les peces originals i en comprova els perfils físics girats i el sentit de l’aigua. Si els vèrtexs, les lleres o els encaixos són incompatibles, es manté el buit.
+- **Una altra** canvia la proposta. **Descarta** la retira. **Desa i afegeix** la incorpora a la barreja i a l’inventari local. Prem el ✓ per seleccionar-la, retirar-la o excloure-la del lot de noves peces. El límit de 240 només afecta el tauler rectangular original. En sortir o tornar a barrejar es conserva cada peça acceptada a l’inventari, però es perd la disposició lliure.
+- A **Encaixos i inventari**, el codi J de 12 caràcters reconstrueix la peça de context sense el tauler original. El codi portàtil conserva també la paleta i la base. Des d’aquí pots imprimir en STL o 3MF i retirar una peça d’un lot desat. L’exclusió de la impressió del tauler actual és independent i es fa a **Descarrega → Tot el tauler**, amb agrupació 1 × 1. La selecció es reinicia quan canvies de tauler o de dimensions.
+- El **Pinzell** permet afavorir el bosc, obrir prats o posar camps als terrenys aptes de cada peça. **Natural** recupera la coberta automàtica. Els conreus pintats poden afegir el color de la sorra encara que superi el pressupost automàtic. Els marges, pendents, lleres i construccions limiten l’espai útil.
+- **Cotes** mostra en planta les altures des de la base en mm al taller i a la barreja. Amplia el plànol i toca un punt per llegir la mostra de malla més propera. En un pont pots consultar el tauler i l’aigua. Les corbes de nivell estan separades 2 mm.
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -45,7 +53,7 @@ Totes dues opcions requereixen peces modulars, sense nuclis ni vies dins la sele
 
 **Barreja** (fletxes creuades al visor) permet provar altres muntatges amb les mateixes tessel·les modulars individuals. Atura l’animació amb **Pausa**, mou el control per tornar a un pas o prem **Ves al final**. **Guia** mostra la planta amb la referència de cada peça al tauler original. Per exemple, B4→ indica que cal girar la peça B4 un quart de volta en sentit horari. **Repeteix** torna a muntar la mateixa proposta i **Torna a barrejar** en busca una altra.
 
-El visor només trasllada les peces i les gira en quarts de volta. Comprova les vores que queden en contacte, incloent-hi les cotes, els passos de carretera i el sentit de l’aigua. Al contorn lliure hi poden acabar vies i rius. La cerca és limitada i pot no trobar cap alternativa si els encaixos són molt restrictius. **Torna a l’original** o la tecla Esc recuperen l’edició. El JSON, les descàrregues i l’inventari conserven el tauler original. La prova pressuposa peces soltes d’1 × 1.
+El visor només trasllada les peces i les gira en quarts de volta. Comprova les vores que queden en contacte, incloent-hi les cotes, els passos de carretera i el sentit de l’aigua. Al contorn lliure hi poden acabar vies i rius. La cerca és limitada i pot no trobar cap alternativa si els encaixos són molt restrictius. **Torna a l’original** o la tecla Esc recuperen l’edició. La barreja no modifica el JSON del tauler original. Les peces creades amb **Completa** es poden imprimir en un lot separat. La prova pressuposa peces soltes d’1 × 1.
 
 Els nous taulers editables ja tenen **Peces modulars** activat a **Encaixos i inventari**. Els projectes desats conserven la tria original. La costa, la plana i la muntanya comparteixen perfils de vora. L’interior de cada peça conserva el seu propi relleu. Canviar aquest ajust modifica la geometria. Conserva el JSON i imprimeix en blocs d’**1 × 1**. Amb l’opció desactivada es conserva el paisatge natural.
 

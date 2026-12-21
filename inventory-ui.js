@@ -1,4 +1,6 @@
-import {serialize,deserialize} from './composition.js';
+import {serialize} from './composition.js';
+import {readLot as deserialize,lotText,removeFromLot} from './catalogue.js';
+import {bambuLot} from './bambu.js';
 import {geometry,stl} from './mesh.js';
 import {scales} from './places.js';
 import {alpineNames} from './glacial.js';
@@ -11,7 +13,8 @@ import {catalogueJSON,mergeCatalogue,locatePiece,portableCode,restorePiece,stora
 import {settings,typesFor} from './filaments.js';
 
 const $=id=>document.getElementById(id);
-const title=b=>({island:'Illa',basin:'Conca',random:'Aleatori'}[b.preset]+' · '+b.nx+' × '+b.ny+' · '+((b.side??50)/10)+' cm · '+scales[b.scale].name+' · Llavor '+b.seed);
+const title=b=>b.contextCode?'Peça '+b.contextCode+' · '+b.side/10+' cm':
+  ({island:'Illa',basin:'Conca',random:'Aleatori'}[b.preset]+' · '+(b.omit?b.tiles.length-b.omit.length+' peces':b.nx+' × '+b.ny)+' · '+((b.side??50)/10)+' cm · '+scales[b.scale].name+' · Llavor '+b.seed);
 const button=(text,handler)=>{
   const el=document.createElement('button');el.textContent=text;el.onclick=handler;return el;
 };
@@ -49,6 +52,9 @@ export function inventory(getBoard,save,openPiece){
   }
   function display(board){
     preview=board;
+    $('variant').hidden=$('inWorkshop').hidden=!!board.contextCode;
+    $('removePiece').hidden=board!==source||+lot.value<0||saved[+lot.value]!==lotText(board);
+    $('removePiece').textContent=board.contextCode?'Retira de l’inventari':'Retira la peça del lot';
     const t=board.tiles[selected],sample=draw(t,board);
     const code=pieceCode(t);
     $('stockCode').textContent=displayCode(t,code);
@@ -93,7 +99,7 @@ export function inventory(getBoard,save,openPiece){
           list.length+' peces amb la cota i l’amplada del riu compatibles.':
           list.length+' candidates per família. Prem una vora concreta per comprovar les cotes i les amplades.');
     }else{
-      list=stock.map((x,i)=>({i,note:source.tiles[i].town?'Amb població':x.land?'Amb terra':'Mar'}));
+      list=stock.flatMap((x,i)=>[{i,note:source.tiles[i].town?'Amb població':x.land?'Amb terra':'Mar'}]);
       summary='Tria una peça per consultar-ne les vores o generar una altra forma interior.';
     }
     $('summaryStock').textContent=summary;
@@ -119,19 +125,21 @@ export function inventory(getBoard,save,openPiece){
     stock=null;plan=[];filter();notice('');
     source=idx<0?current:deserialize(saved[idx]);
     if(source===current&&mode.value==='plan')mode.value='all';
-    if(source!==current&&mode.value==='all')mode.value='plan';
+    if(source.contextCode)mode.value='all';
+    else if(source!==current&&mode.value==='all'&&!source.omit)mode.value='plan';
     const board=source,entries=[];
     for(const [i,t] of board.tiles.entries()){
+      if(board.omit?.includes(i))continue;
       if(n!==run)return;
       if(board!==current&&i%4===0){
         $('summaryStock').textContent='Comprovant les vores · '+i+' / '+board.tiles.length;
         await wait();if(n!==run)return;
       }
-      entries.push(board===current?target[i]:indexTile(t));
+      entries[i]=board===current?target[i]:indexTile(t);
     }
     stock=entries;plan=reuse(target,stock);
     const previous=input.value;
-    const families=new Set([...target,...stock].flatMap(a=>a.codes));
+    const families=new Set(target.concat(stock).flatMap(a=>a.codes));
     for(const c of families)families.add(mate(c));
     const sorted=[...families].sort((a,b)=>parseInt(a)-parseInt(b)||a.length-b.length||a.localeCompare(b));
     input.replaceChildren(new Option('Tria el tipus de vora',''),...sorted.map(c=>new Option(c+' · '+describe(c,current.version>=17&&source.version>=17),c)));
@@ -231,6 +239,13 @@ export function inventory(getBoard,save,openPiece){
   };
   dialog.onclose=()=>{run++;source=stock=target=current=preview=null;plan=[]};
   $('keepLot').onclick=()=>keep(current);
+  $('removePiece').onclick=()=>{
+    const idx=+lot.value;
+    if(idx<0||preview!==source||!confirm('Vols retirar aquesta peça de l’inventari local? Es conservarà el tauler original.'))return;
+    const next=removeFromLot(saved,idx,selected);
+    const last=next.length<saved.length;
+    if(persist(next)){mode.value='all';populate(last?-1:idx)}
+  };
   $('removeLot').onclick=()=>{
     const idx=+lot.value;
     if(idx>=0&&confirm('Vols retirar aquest lot de l’inventari local? Es conservaran els fitxers descarregats.')&&persist(saved.filter((_,i)=>i!==idx)))populate(-1);
@@ -259,6 +274,13 @@ export function inventory(getBoard,save,openPiece){
   };
   const file=()=>'terra-'+preview.seed+'-'+label(selected)+'-'+pieceCode(preview.tiles[selected])+'-v'+preview.tiles[selected].variant;
   $('sampleSTL').onclick=()=>save(stl(preview.tiles[selected]),file()+'.stl');
+  $('sample3MF').onclick=async()=>{
+    const name=file(),button=$('sample3MF');
+    button.disabled=true;
+    try{save(await bambuLot(preview,[selected],getBoard().capacity,false),name+'.3mf')}
+    catch{notice('No s’ha pogut preparar el 3MF.')}
+    finally{button.disabled=false}
+  };
   $('sampleBoard').onclick=()=>save(serialize(preview),file()+'.json');
   $('planFile').onclick=()=>{
     const assigned=new Map(plan.map(p=>[p.j,p]));
@@ -273,8 +295,8 @@ export function inventory(getBoard,save,openPiece){
     const btn=$('keepExport'),status=$('exportSaved');
     status.hidden=true;btn.hidden=!board.modular||area!==1;
     if(btn.hidden)return;
-    const text=serialize(board);
-    btn.textContent='Desa les '+board.tiles.length+' peces a l’inventari';
+    const omit=[...(board.skipPrint??[])],text=lotText(board,omit);
+    btn.textContent='Desa les '+(board.tiles.length-omit.length)+' peces a l’inventari';
     btn.onclick=()=>{
       status.hidden=false;
       try{

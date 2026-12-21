@@ -15,6 +15,7 @@ import {desertDistance} from './biomes.js';
 import {track} from './analytics.js';
 import {setupTour} from './tour.js';
 import {setupHelp,miniMap} from './help.js';
+import {blueprint,deckPoints} from './blueprint.js';
 import {worldTile} from './coordinates.js';
 import {alpineNames} from './glacial.js';
 import {exposedCore} from './tunnel-cover.js';
@@ -339,6 +340,7 @@ function tileObject(tile,index){
   if(!single){
     part.userData.samples.bands=collector.bands;
     part.userData.mapTypes=miniMap(g,tile);
+    if(g.bridges.length)part.userData.deckPoints=deckPoints(g);
   }
   const path=[];
   for(const [len,f] of [[nx,i=>i],[ny,i=>nx+i*(nx+1)],[nx,i=>ny*(nx+1)+nx-i],[ny,i=>(ny-i)*(nx+1)]]){
@@ -353,6 +355,29 @@ function tileObject(tile,index){
 const countsForView=()=>group.children.map(obj=>obj.userData.samples);
 const groupingSpec=()=>$('allowSwaps').checked?{...layers,repair:$('fixColors').checked}:undefined;
 let cachedPlan;
+const skipPrint=new Set();
+function lockBatch(busy){
+  const empty=skipPrint.size===data.tiles.length&&+$('batchX').value*+$('batchY').value===1;
+  $('all').disabled=$('threeMF').disabled=busy||empty;
+}
+function printData(board=data){
+  if(+$('batchX').value*+$('batchY').value!==1||!skipPrint.size)return board;
+  return Object.defineProperty({...board},'skipPrint',{value:new Set(skipPrint)});
+}
+function batchPlan(){
+  const b=printData();
+  if(b===data||!settings(b).auto)return currentPlan();
+  return planAMS(b,1,1,false,settings(b),countsForView(),slotsAvailable,groupingSpec());
+}
+$('togglePrint').onclick=()=>{
+  if(skipPrint.has(active))skipPrint.delete(active);else skipPrint.add(active);
+  batchInfo();
+};
+$('allPrint').onclick=()=>{skipPrint.clear();batchInfo()};
+function printChoice(){
+  $('togglePrint').textContent=(skipPrint.has(active)?'Inclou ':'Exclou ')+id(data.tiles[active])+' del lot';
+  $('allPrint').hidden=!skipPrint.size;
+}
 function currentPlan(){
   const profile=settings(data);
   if(!profile.auto)return null;
@@ -755,7 +780,7 @@ function choose(i){
   $('name').title=$('name').textContent;
   preview(!!solo);
 }
-const generator=47;
+const generator=48;
 const boards=new Map(),examples={
   island:()=>landscape('island',8,8,1,'mixed',generator,'regional',defaultSide),
   basin:()=>landscape('basin',6,4,1,'mixed',generator,'regional',defaultSide),
@@ -812,6 +837,7 @@ function buildTiles(indices,append,finish){
 function init(key,restored,focusPiece){
   cancelStroke();
   if(building)return;
+  skipPrint.clear();
   resetLot();
   $('fixColors').checked=false;
   actions.dismiss();
@@ -1137,6 +1163,7 @@ function adaptRocks(board){
   if(changed)solve(board);
 }
 function applyBasin(next,index,record=true,note=''){
+  if(next.nx!==data.nx||next.ny!==data.ny)skipPrint.clear();
   adaptRocks(next);
   clearHover();
   if(record){
@@ -1369,7 +1396,17 @@ $('upgradeCodes').onclick=()=>editPlaces(b=>{
   for(const t of b.tiles)t.revision=35;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
+blueprint(()=>mix.active?mix.chart():({nx:data.nx,ny:data.ny,tiles:group.children.map(obj=>obj.userData)}));
 const mix=shuffleViewer({
+  add(tile){
+    const obj=tileObject(tile,data.tiles.length);
+    for(const part of obj.children[0].children){
+      const {type}=part.userData;
+      part.material=mono?filament:ink?printMaterials[settings(data).assignments[type]]:natural[type]??mat;
+    }
+    scene.add(obj);return obj;
+  },
+  remove(obj){scene.remove(obj);dispose(obj)},
   draw,fit,project,pose:top=>{configureLight();pose(top)},
   finish(restore){
     place();configureLight();pose(restore.top);
@@ -1382,7 +1419,7 @@ $('mixOpen').onclick=()=>{
   if(building||exporting||mix.active||!data.modular)return;
   start=null;actions.dismiss();
   const restore={top:camera===orthographic,eye:camera.position.clone(),target:controls.target.clone(),zoom:camera.zoom};
-  if(!mix.open({objects:group.children,names:data.tiles.map(id),nx:data.nx,
+  if(!mix.open({board:data,objects:[...group.children],names:data.tiles.map(id),nx:data.nx,save,capacity:slotsAvailable,
     half:sideOf(data)/2,pitch:boardPitch(),restore,canvas,stage,outline:ringMaterial}))
     alert('Aquestes peces tenen pocs encaixos compatibles. No s’ha trobat cap altra disposició completa.');
 };
@@ -1390,7 +1427,7 @@ function inspectPiece(i){
   $('block').value='1x1';
   choose(i);sidePanel('print');$('printPanel').open=true;outputScope(true);preview(true,true);
 }
-const offerLot=inventory(()=>({data,active,tiles:group.children.map(obj=>obj.userData)}),save,(board,i)=>{
+const offerLot=inventory(()=>({data,active,capacity:slotsAvailable,tiles:group.children.map(obj=>obj.userData)}),save,(board,i)=>{
   if(board===data){$('library').close();inspectPiece(i);return}
   if(needsConfirmation('personal')&&!confirm('Vols substituir el tauler personal? Es perdran els canvis sense desar.'))return;
   $('library').close();
@@ -1653,6 +1690,7 @@ function pickRoad(i){
 }
 function brushHint(){
   switch(brushes.value){
+    case 'wood':case 'crop':case 'grass':case 'auto':return 'Pinta la coberta en terreny apte. «Natural» recupera la vegetació i els camps automàtics.';
     case 'fluvial':return 'Toca una peça amb riu per seguir la llera. Sense riu, hi haurà una vall seca.';
     case 'volcano':case 'plateau':return 'Toca una peça de terra. A «Forma de la peça» pots provar altres variants amb les mateixes vores.';
     case 'dunes':case 'desert':return 'Arrossega per pintar sorra amb vores de plana. Les peces vermelles es conserven.';
@@ -1686,7 +1724,8 @@ function toggleDrawing(on){
   $('exitTools').hidden=true;
   $('riverActions').hidden=on;$('riverDraft').hidden=!on;
   for(const key of ['save','one','all','block','mark','isolate','blockBase','mono'])$(key).disabled=on;
-  $('openLot').disabled=$('threeMF').disabled=$('all').disabled=on||exporting;
+  $('openLot').disabled=on||exporting;
+  lockBatch(on||exporting);
   $('type').parentElement.hidden=on;
   $('id').setAttribute('aria-label',on?'Dibuixa el curs':'Peça seleccionada');
   $('removeBranch').hidden=on||removable(active)<1;
@@ -1884,6 +1923,7 @@ function syncPriorities(profile,plan,item){
   $('mergeInfo').textContent=item.merged.map(k=>(k===0&&item.beach?'Sorra i terra':categories[k])+' → C'+(item.assignments[k]+1)).join(' · ');
 }
 function syncMaterials(){
+  printChoice();
   syncBlockPrint();
   const profile=settings(data),{colors,assignments}=profile,count=colors.length;
   const plan=currentPlan(),item=plan?.tileColors[active],prefix=plan?'C':'F';
@@ -2157,8 +2197,11 @@ bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
 const fitName=(s,ext='stl')=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.'+ext;
 function setExporting(active){
   exporting=active;
+  $('bpOpen').disabled=active;
+  $('togglePrint').disabled=$('allPrint').disabled=active;
   $('mixOpen').disabled=active;
-  for(const key of ['openLot','block3mf','threeMF','all'])$(key).disabled=active||!!draft;
+  for(const key of ['openLot','block3mf'])$(key).disabled=active||!!draft;
+  lockBatch(active||!!draft);
 }
 function syncBlockPrint(){
   const auto=!!settings(data).auto;
@@ -2233,7 +2276,7 @@ function layerReview(plan){
   return [changes?changes+(changes===1?' placa amb pauses':' plaques amb pauses'):'',problems?problems+(problems===1?' placa amb conflictes':' plaques amb conflictes'):''].filter(Boolean).join(' · ');
 }
 $('layerReport').onclick=()=>{
-  const plan=currentPlan();
+  const plan=batchPlan();
   if(!plan)return;
   let number=0;
   const text=plan.lots.map((lot,i)=>'Lot '+(i+1)+'\n'+lot.colors.map((c,k)=>'F'+(k+1)+' '+spoolLabel(c)).join('\n')+'\n'+
@@ -2243,10 +2286,18 @@ $('layerReport').onclick=()=>{
 };
 function batchInfo(){
   const x=+$('batchX').value,y=+$('batchY').value;
-  const count=Math.ceil(data.nx/x)*Math.ceil(data.ny/y);
+  const count=Math.ceil(data.nx/x)*Math.ceil(data.ny/y)-(x*y===1?skipPrint.size:0);
+  $('printChoice').hidden=x*y!==1;printChoice();
+  lockBatch(exporting||!!draft);
+  $('excludedList').hidden=x*y!==1||!skipPrint.size;
+  $('excludedList').textContent=skipPrint.size?'Fora del lot · '+[...skipPrint].map(i=>id(data.tiles[i])).join(', '):'';
+  if(!count){
+    $('batchInfo').textContent='Cap peça seleccionada.';
+    $('batchReview').hidden=$('planHint').hidden=true;return;
+  }
   $('batchInfo').textContent=count+(x*y===1?' peces':' blocs')+' · '+x*sideOf(data)+' × '+y*sideOf(data)+' mm'+(data.nx%x||data.ny%y?' com a màxim. Ajustem les vores.':'');
   $('batchMarkRow').hidden=x*y===1;
-  const plan=currentPlan(),plates=plan?.plates??plateLayout(data,x,y).length;
+  const plan=batchPlan(),plates=plan?.plates??plateLayout(printData(),x,y).length;
   const review=layerReview(plan);
   const planned=!!plan?.lots[0].reports;
   $('batchReview').hidden=!planned;
@@ -2260,23 +2311,23 @@ function batchInfo(){
   mapDraw();
 }
 const showPlates=bindPlates({
-  read:()=>({board:data,plan:currentPlan(),meshes:group.children.map(g=>g.userData),capacity:slotsAvailable,layers,name:title()}),
+  read:()=>({board:printData(),plan:batchPlan(),meshes:group.children.map(g=>g.userData),capacity:slotsAvailable,layers,name:title()}),
   save,refresh:()=>{batchInfo();syncMaterials();appearance();draw()},
   guide:()=>$('layerReport').click(),download:downloadBoard
 });
 $('threeMF').onclick=()=>{
   if(exporting||draft||building)return;
-  if(currentPlan()?.lots[0].reports)showPlates();
+  if(batchPlan()?.lots[0].reports)showPlates();
   else downloadBoard($('threeMF'));
 };
 async function downloadBoard(btn){
   if(exporting||draft)return;
-  const plan=currentPlan();
+  const plan=batchPlan();
   const max=plan?Math.max(...plan.lots.map(l=>l.colors.length)):settings(data).colors.length;
   const review=layerReview(plan);
   if(review&&!confirm(review+'. Revisa la guia de capes. El 3MF no programa pauses. Vols continuar?'))return;
   if(!plan?.lots[0].reports&&max>slotsAvailable&&!confirm('El 3MF necessita fins a '+filamentLabel(max)+' i la impressora en pot gestionar '+slotsAvailable+'. Vols continuar? Per ajustar els colors, cancel·la i revisa Colors i materials.'))return;
-  const copy=structuredClone(data),name=title();
+  const copy=printData(structuredClone(data)),name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   setExporting(true);
   actions.reset();
@@ -2295,7 +2346,7 @@ async function downloadBoard(btn){
   }finally{setExporting(false);batchInfo();draw()}
 }
 $('all').onclick=async()=>{
-  const btn=$('all'),copy=structuredClone(data),files={},name=title();
+  const btn=$('all'),copy=printData(structuredClone(data)),files={},name=title();
   const x=+$('batchX').value,y=+$('batchY').value,groove=x*y>1&&$('batchMark').checked;
   const parts=regions(copy,x,y,groove);
   setExporting(true);

@@ -54,7 +54,7 @@ export function bindPlates({read,save,refresh,download,guide}){
     const {plan,capacity,layers}=session;
     const changed=plan.tileColors.filter(t=>t.merged.length).length;
     const n=changed||plan.conflicts.length;
-    $('plateSummary').textContent=plan.tileColors.length+' peces · '+describePlan(plan);
+    $('plateSummary').textContent=plan.tileColors.filter(Boolean).length+' peces · '+describePlan(plan);
     $('plateWarning').hidden=!n;
     $('fixLabel').textContent=n===1?'Redueix els colors només de la peça amb conflicte':'Redueix els colors només de les '+n+' peces amb conflictes';
     $('fixHint').textContent=changed?'Repartiment recalculat. Les peces ajustades poden canviar de color a les vores.':

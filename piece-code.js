@@ -4,7 +4,8 @@ import {solve} from './hydrology.js';
 import {sizeError} from './sizes.js';
 
 // Només majúscules. Evitem 0/O, 1/I/L, S/5, Z/2 i B/8.
-export const alphabet='ACDEFGHJKMNPRTUVWXY23456789';
+import {alphabet,contextBoard} from './context-recipe.js';
+export {alphabet};
 const space=alphabet.length**5;
 const canonical=(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?
   Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):
@@ -64,13 +65,14 @@ function unpackAddress(value){
   return {nx,ny,i:pos-start,view:Math.floor(offset/addresses)};
 }
 export function codeColumns(code,compact){
+  if(compact&&code.length===8)return 4;
   if(compact&&code.length===12)return 4;
   if(compact&&code.length===6)return 3;
   return 5;
 }
 export function displayCode(tile,code=pieceCode(tile)){
   if(code.length===6)return code;
-  const width=codeColumns(code,tile.series?.codeVersion===2);
+  const width=codeColumns(code,tile.series?.codeVersion===2||!!tile.contextCode);
   const groups=[];
   for(let i=0;i<code.length;i+=width)groups.push(code.slice(i,i+width));
   return groups.join(' ');
@@ -168,8 +170,24 @@ function extra(base,i,t,key,code,cacheKey){
   if(signature(board.tiles[i])!==key)return null;
   return code+encode(BigInt(16*value+variant),5);
 }
+const covers=[undefined,'wood','crop','grass'];
 export function pieceCode(tile){
   const t=worldTile(tile);
+  if(t.contextCode)return t.contextCode;
+  if(t.revision===48){
+    if(!t.series)return reference(t);
+    const {coverPaint,...original}=t;
+    const model={...original,revision:47};
+    let code=pieceCode(model),size=0;
+    if(code.length===6&&t.side>50){
+      size=t.side/10-5;
+      code=pieceCode({...model,side:50});
+    }
+    // Mateixa taula d'adreces. Longituds reservades per al nou generador.
+    const mark='T'+alphabet[size*4+covers.indexOf(coverPaint)];
+    const prefix={5:mark+'P',10:mark+'P',12:mark}[code.length];
+    return prefix?prefix+code:reference(t);
+  }
   if(!t.series||t.revision!==47||!t.engrave)return reference(t);
   const p=params(t),i=t.r*p.nx+t.c;
   if(t.c<0||t.r<0||t.c>=p.nx||t.r>=p.ny||sizeError(p.nx,p.ny))return reference(t);
@@ -198,8 +216,24 @@ export function pieceCode(tile){
   }
   return reference(t);
 }
-export function decodePiece(code){
+export function decodePiece(code,base=false){
   if(!/^[A-Z0-9]{5,15}$/.test(code)||code.length===6)return null;
+  if(!base&&code.length===12&&code[0]==='J'){
+    try{return {board:contextBoard(code),i:0}}catch{return null}
+  }
+  const prefix={8:3,13:3,14:2}[code.length],option=alphabet.indexOf(code[1]);
+  if(prefix&&code[0]==='T'&&option>=0&&option<12&&(prefix===2||code[2]==='P')){
+    const hit=decodePiece(code.slice(prefix),true);
+    if(!hit)return null;
+    hit.board.version=48;
+    for(const t of hit.board.tiles)t.revision=48;
+    if(option>=4){
+      hit.board.side=50+10*Math.floor(option/4);
+      solve(hit.board);
+    }
+    if(option%4)hit.board.tiles[hit.i].coverPaint=covers[option%4];
+    return pieceCode(hit.board.tiles[hit.i])===code?hit:null;
+  }
   let value=0n;
   for(const c of code){
     const digit=alphabet.indexOf(c);

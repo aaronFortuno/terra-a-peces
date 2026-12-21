@@ -1,5 +1,12 @@
 # Historial de versions de Terra a peces
 
+## 0.61.0-beta.1 · Completa la barreja
+
+- Crea peces als buits o als marges de la barreja. Prova variants, comprova els encaixos i desa només les que vulguis imprimir.
+- Retira peces de l’inventari i exclou posicions del lot d’impressió individual.
+- Pinta boscos, prats i conreus. Més varietat de costes, deltes i estuaris.
+- Consulta el plànol de cotes de les carreteres i els rius en mil·límetres.
+
 ## 0.60.0-beta.1 · Barreja les peces
 
 - Amb el tauler modular al visor, prem Barreja per construir un altre paisatge amb les mateixes peces. Cada tessel·la es pot girar en quarts de volta i el conjunt pot créixer en qualsevol direcció.
