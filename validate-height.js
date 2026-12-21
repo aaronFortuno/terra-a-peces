@@ -101,6 +101,13 @@ assert.equal(adjusted.conflicts.length,0);
 assert.deepEqual(new Set(adjusted.tileColors.filter(t=>t.merged.length).map(t=>t.name)),new Set(exact.conflicts.map(t=>t.name)));
 for(const group of [exact,adjusted]){
   const names=[];
+  let previous=[];
+  for(const {colors} of group.lots){
+    if(colors.length<=4)for(const [i,c] of previous.entries()){
+      if(i<colors.length&&colors.includes(c))assert.equal(colors[i],c);
+    }
+    previous=colors.length<=4?colors:[];
+  }
   for(const lot of group.lots)for(const [p,blocks] of lot.plates.entries()){
     if(group===adjusted)assert.equal(blocks.length,9);
     for(const t of localPlate(lot,p)){

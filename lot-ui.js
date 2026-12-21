@@ -1,5 +1,6 @@
 import {bambuLot,lotPlan} from './bambu.js';
 import {settings,categories} from './filaments.js';
+import {spoolLabel} from './matte.js';
 import {perPlate,sideOf} from './sizes.js';
 import {guidance,layerSummary,incompatible,instructions,windowText,inkLabel} from './print-height.js';
 
@@ -115,7 +116,7 @@ export function bindLot(current,save){
       const dot=document.createElement('i');dot.style.background=color;dot.textContent='F'+(i+1);
       const rgb=parseInt(color.slice(1),16);
       dot.style.color=(rgb>>16)*.299+(rgb>>8&255)*.587+(rgb&255)*.114>145?'#132c26':'white';
-      dot.title='F'+(i+1)+' · '+color+' · '+categories.filter((_,k)=>plan.count[k]&&profile.assignments[k]===i).join(', ');
+      dot.title='F'+(i+1)+' · '+spoolLabel(color)+' · '+categories.filter((_,k)=>plan.count[k]&&profile.assignments[k]===i).join(', ');
       dot.setAttribute('role','img');dot.setAttribute('aria-label',dot.title);
       return dot;
     }));
@@ -133,7 +134,7 @@ export function bindLot(current,save){
       $('lotGuide').textContent=guide;
       timeline(report,colors);
       $('lotGuideSave').onclick=()=>{
-        const legend=colors.map((c,i)=>'F'+(i+1)+' · '+c+' · '+categories.filter((_,k)=>plan.count[k]&&profile.assignments[k]===i).join(', '));
+        const legend=colors.map((c,i)=>'F'+(i+1)+' · '+spoolLabel(c)+' · '+categories.filter((_,k)=>plan.count[k]&&profile.assignments[k]===i).join(', '));
         const text=[plan.items.map(t=>t.name).join(', '),legend.join('\n'),guidance(report),'Base · F'+(profile.base+1)+'\nCapes per filament\n'+windowText(report)].join('\n\n');
         save(text,context.name+'-lot-capes.txt');
       };

@@ -1,9 +1,10 @@
 import {scales} from './places.js';
 import {noise} from './water.js';
 import {woodland,desertDistance} from './biomes.js';
+import {legacy} from './matte.js';
 
 export const materials=['Terra i base','Aigua','Vegetació','Roca'];
-export const palette=['#D9B47C','#389CC1','#508851','#9B9490'];
+export const palette=legacy.slice(0,4);
 export const skin=.56;
 
 export function groundType(x,y,z){

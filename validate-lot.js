@@ -3,12 +3,17 @@ import {unzipSync,strFromU8} from 'fflate';
 import {landscape} from './landscape.js';
 import {geometry} from './mesh.js';
 import {coverage} from './ams.js';
-import {defaults} from './filaments.js';
-import {serialize} from './composition.js';
+import {defaults,settings} from './filaments.js';
+import {serialize,deserialize} from './composition.js';
+import {matte,matteName,legacy} from './matte.js';
 import {lotPlan,bambuLot} from './bambu.js';
 
 const island=side=>landscape('island',8,8,1,'mixed',47,'regional',side);
 const board=island(70),ids=[25,16,24,17],before=serialize(board);
+assert.deepEqual(settings(board).colors,['#E8DBB7','#56B7E6','#61C680','#9B9EA0','#68724D','#CBC6B8','#B15533','#FFFFFF']);
+const old=deserialize(serialize({...board,colors:legacy.slice(0,4)}));
+assert.deepEqual(settings(old).colors,legacy);
+assert.deepEqual(old.tiles,board.tiles); // Mateixes receptes i codis per a les peces impreses.
 const samples=[];
 for(const i of ids)samples[i]=coverage(geometry(board.tiles[i]));
 const plan=lotPlan(board,ids,4,true,samples);
@@ -36,6 +41,14 @@ async function check(picks,capacity){
   const read=k=>strFromU8(files['Metadata/'+k]);
   const model=strFromU8(files['3D/3dmodel.model']),config=read('model_settings.config');
   const lot=JSON.parse(read('lot.json'));
+  const project=JSON.parse(read('project_settings.config'));
+  assert.deepEqual(project.filament_colour,lot.colors.map(c=>c.toUpperCase()));
+  assert.deepEqual(project.filament_ids,lot.colors.map(c=>matte.includes(c)?'GFA01':''));
+  assert.deepEqual(Array.from(model.matchAll(/displaycolor="(#[0-9A-F]{6})FF"/g),m=>m[1]),project.filament_colour);
+  for(const c of lot.colors)if(matte.includes(c)){
+    assert(model.includes('Bambu PLA Matte '+matteName(c)));
+    assert(read('capes.txt').includes(matteName(c)));
+  }
   assert.equal(read('composicio.json'),serialize(board));
   assert.deepEqual(lot.items,expected.items);
   assert.deepEqual(lot.colors,expected.profile.colors);
@@ -52,6 +65,7 @@ await check(ids,4);
 await check([0,31,42],1);
 assert.equal(serialize(board),before);
 board.print=defaults(4);
+board.print.colors[1]='#abc123';
 assert.deepEqual(lotPlan(board,ids,2).profile.assignments,board.print.assignments);
 await check([9,47],2);
 console.log('Lot a mida · 1 placa, objectes independents, paletes, límits i posicions correctes');

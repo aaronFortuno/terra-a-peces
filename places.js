@@ -3,7 +3,7 @@ import {localFeatures} from './details.js';
 import {shorePath,coastalLane} from './strand.js';
 import {findTunnels} from './tunnels.js';
 import {urban} from './urban.js';
-import {settings} from './filaments.js';
+import {settings,budgetSlots} from './filaments.js';
 
 // Distàncies horitzontals en km i símbols en mm d'impressió.
 // La malla de 0,625 mm fixa un mínim per als traços, fins i tot a escala continental.
@@ -46,8 +46,7 @@ export function syncPlaces(b){
   if(!Object.hasOwn(scales,scale)||typeof scale!=='string'||!Array.isArray(roads)||roads.length>2*tiles.length||
     !towns||typeof towns!=='object'||Array.isArray(towns))throw Error('Escala o xarxa invàlida');
   const profile=b.rocks||b.fields?settings(b):null;
-  const budget=profile&&{limit:b.rocks,auto:!!profile.auto,slots:profile.assignments.map(s=>
-    profile.auto?profile.colors[s].toUpperCase():s)};
+  const budget=profile&&{limit:b.rocks,auto:!!profile.auto,slots:budgetSlots(profile)};
   for(const t of tiles){
     if(b.version>=47){
       const {preset,nx,ny}=b.initial??b;

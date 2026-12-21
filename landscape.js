@@ -11,6 +11,7 @@ import {fjordSide,reliefProfile} from './landforms.js';
 import {solve,example,ocean} from './hydrology.js';
 import {noise,rock,channel} from './water.js';
 import {palette} from './cover.js';
+import {matte} from './matte.js';
 import {landform} from './biomes.js';
 import {zoneHeight,convertZone,selectionBox} from './zones.js';
 import {lakeSurface} from './lake.js';
@@ -66,7 +67,7 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
   if(version>=23)board.side=side;
-  if(version>=6)Object.assign(board,{forest:true,colors:[...palette],exits:{}});
+  if(version>=6)Object.assign(board,{forest:true,colors:version>=47?matte.slice(0,4):[...palette],exits:{}});
   if(version>=7)Object.assign(board,{scale,roads:[],towns:{}});
   if(version>=9)board.bridges=true;
   if(version>=24)board.tunnels=true;

@@ -554,7 +554,9 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
 #batch .pair{margin:4px 0 10px}
 #batch #reviewColors{margin:0;padding:6px;background:#fff8e9;font-weight:500}
 #batch button,#oneScope button{min-height:42px}
-#growOptions:has(#growBoard[hidden]),#colorDetails:not(:has(p:not([hidden]))){display:none}
+#growOptions:has(#growBoard[hidden]){display:none}
+#spoolList{line-height:1.55;margin:6px 0;font-variant-numeric:tabular-nums}
+#mattePalette:disabled{opacity:1;color:var(--ink);cursor:default;text-decoration:none}
 #editorSide #toolbox button{border-radius:10px;gap:5px;min-height:55px;background:#f6f7f0;border-color:transparent}
 #editorSide #toolbox button:not(:disabled):hover{background:#e5eee2;border-color:#789279}
 #editorSide #toolbox #paint{background:#e0ede2;color:#144b39}
@@ -1006,7 +1008,7 @@ body:has(#tour:not([hidden])) footer{display:none}
     <button id="showAlerts" aria-pressed="true" hidden></button>
   </div>
 </div>
-<div class="foot"><div class="row" id="legend"><span><i style="background:#419bb5"></i>Aigua</span><span><i style="background:#e2bf7f"></i>Platja</span><span><i style="background:#83a767"></i>Plana</span><span><i style="background:#887e68"></i>Muntanya</span></div><span id="size"></span></div></div>
+<div class="foot"><div class="row" id="legend"></div><span id="size"></span></div></div>
 <div id="dock" data-side="edit">
 <div id="sideSwitch" role="group" aria-label="Panell de treball"><button id="showEdit" aria-controls="editorSide" aria-pressed="true">Edita</button><button id="showPrint" aria-controls="printSide" aria-pressed="false">Imprimeix</button></div>
 <aside id="editorSide" aria-label="Edició del tauler">
@@ -1138,8 +1140,8 @@ body:has(#tour:not([hidden])) footer{display:none}
   </details>
   <div class="row between"><label for="filamentCount">Filaments del 3MF</label><select id="filamentCount"><option value="exact">Conserva els colors</option><option value="auto">Redueix a 4</option></select></div>
   <div id="paints"></div>
-  <div class="row between"><button class="quiet" id="resetColors">Restableix els colors</button></div>
-  <details class="more" id="colorDetails"><summary>Detalls dels filaments</summary><p id="colorHint" hidden></p><p id="autoInfo" hidden></p></details>
+  <div class="row between"><button class="quiet" id="mattePalette" title="Aplica els tons de Bambu Lab PLA Matte i conserva les assignacions">Bambu PLA Matte</button></div>
+  <details class="more" id="colorDetails"><summary>Detalls dels filaments</summary><div id="spoolList"></div><p id="colorHint" hidden></p><p id="autoInfo" hidden></p><button class="quiet" id="resetColors">Restableix colors i assignacions</button></details>
   <div id="colorNotice" hidden>
     <strong id="conflictText"></strong>
     <select id="conflictSelect" aria-label="Peces que superen la capacitat de la impressora"></select>

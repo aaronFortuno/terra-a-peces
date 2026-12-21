@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.59.0-beta.1 · Colors Bambu PLA Matte
+
+- Els taulers nous fan servir vuit tons de Bambu Lab PLA Matte al visor i al 3MF. A Colors i materials pots consultar les referències de les bobines o aplicar la paleta a un tauler desat.
+- Els lots automàtics consecutius sense pauses mantenen el número dels filaments compartits sempre que hi càpiguen. Les guies indiquen el nom i el número de cada to.
+
 ## 0.58.0-beta.1 · Codis compactes
 
 - Les peces noves de Sorpresa amb llavors habituals tenen un codi de cinc o deu signes. Els de deu es graven en dues files de cinc i els de dotze en tres files de quatre.

@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.51
+# Terra a peces · Beta 0.59
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -282,6 +282,21 @@ El tauler adapta les cotes de tota la xarxa. Si ja n’has imprès alguna peça,
 **Desa tauler** baixa un JSON amb la versió del generador, les mides, els vèrtexs i la forma i variant de cada peça. **Obre tauler** permet recuperar-lo en un altre dispositiu. També accepta el fitxer `composicio.json` extret del ZIP del pilot. Guarda el JSON abans de tancar el navegador. Els taulers v5 i v6 s’obren amb el generador original. Si els tries una escala passen a v13 i pots afegir-hi vies i poblacions. Els taulers v7, v8, v9, v10, v11 i v12 conserven la geometria anterior de relleu i vegetació. Els JSON v7 recuperen els guals originals fins que activis **Ponts sobre els rius**. Desa la nova composició amb un altre nom si vols reimprimir també les peces antigues.
 
 ## Colors i materials
+
+Els taulers nous utilitzen la [carta de Bambu Studio](https://github.com/bambulab/BambuStudio/blob/master/resources/profiles/BBL/filament/filaments_color_codes.json) per a **Bambu PLA Matte**. A **Detalls dels filaments** hi ha els noms i les referències. En obrir un JSON anterior pots aplicar la paleta sense alterar les assignacions ni el nombre de filaments.
+
+| Ús | Bobina PLA Matte | Color |
+|---|---|---|
+| Terra, sorra i conreus | Desert Tan 11401 | `#E8DBB7` |
+| Aigua | Sky Blue 11603 | `#56B7E6` |
+| Prats | Grass Green 11500 | `#61C680` |
+| Roca | Ash Gray 11102 | `#9B9EA0` |
+| Bosc | Dark Green 11501 | `#68724D` |
+| Vies i ponts | Bone White 11103 | `#CBC6B8` |
+| Edificis | Terracotta 11203 | `#B15533` |
+| Neu | Ivory White 11100 | `#FFFFFF` |
+
+El 3MF indica el color i la família GFA01 per als tons de la taula. Els lots automàtics consecutius que caben sense pauses conserven les posicions F comunes que hi caben. Comprova la correspondència amb les ranures reals de l’AMS a Bambu Studio abans d’imprimir. El taller no consulta les bobines carregades ni fixa cap model d’impressora.
 
 **Capacitat de la impressora.** Al panell d’impressió o al visor compacte, indica quants colors pot utilitzar la màquina sense canviar bobines a mà. Pots triar d’1 a 16, amb 4 per defecte. Si cal mostrar avisos i encara no has triat la capacitat, el visor t’ho demana. El navegador recorda la resposta i si has triat **Amaga avisos**. En obrir el mateix JSON en un altre ordinador es fan servir les preferències d’aquell navegador. El nombre de colors del tauler continua limitat a vuit.
 

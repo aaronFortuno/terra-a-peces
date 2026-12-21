@@ -1,4 +1,5 @@
 import {thumbnail} from './lot-ui.js';
+import {spoolLabel} from './matte.js';
 import {bambuPlate,localPlate} from './bambu.js';
 import {incompatible,instructions,layerSummary,inkLabel} from './print-height.js';
 import {sideOf} from './sizes.js';
@@ -39,7 +40,7 @@ export function bindPlates({read,save,refresh,download,guide}){
     $('plateTitle').textContent='Placa '+number+' · '+label(blocks.length,'peça','peces')+' · '+state[kind(report)];
     $('plateLegend').replaceChildren(...lot.colors.map((c,i)=>{
       const s=document.createElement('span'),dot=document.createElement('i');
-      dot.style.background=c;s.append(dot,'F'+(i+1));s.title=c+' · '+lot.names[i];return s;
+      dot.style.background=c;s.append(dot,'F'+(i+1));s.title=spoolLabel(c)+' · '+lot.names[i];return s;
     }));
     $('plateGuide').textContent=[layerSummary(report),inkLabel(report),instructions(report)].filter(Boolean).join('\n');
     $('plateGuide').className=kind(report);

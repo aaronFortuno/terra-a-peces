@@ -140,8 +140,17 @@ export function planAMS(board,cols,rows,groove,profile,counts,slotsAvailable=def
   if(byLayer)lots=packPlates(items,capacity,slotsAvailable,spec);
   else if(keepSand(board,profile))lots=lots.filter(l=>l.slots.size>slotsAvailable)
     .concat(compactPlates(lots.filter(l=>l.slots.size<=slotsAvailable),capacity));
+  let previous=[];
   for(const lot of lots){
-    const slots=[...lot.slots].sort((a,b)=>a-b);
+    // Als lots sense pauses, conserva els números F compartits sempre que
+    // càpiguen. Compacta només els buits, sense crear filaments fantasma.
+    const available=[...lot.slots].sort((a,b)=>a-b);
+    if(available.length>slotsAvailable)previous=[];
+    const slots=available.map((_,i)=>lot.slots.has(previous[i])?previous[i]:null);
+    const free=available.filter(s=>!slots.includes(s));
+    for(let i=0;i<slots.length;i++)if(slots[i]===null)slots[i]=free.shift();
+    previous=slots.length<=slotsAvailable?slots:[];
+    lot.order=slots;
     lot.colors=slots.map(s=>profile.colors[s]);
     lot.names=slots.map(s=>categories.filter((_,k)=>profile.assignments[k]===s).join(', '));
     lot.plates=[];

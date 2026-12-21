@@ -30,6 +30,7 @@ import {printParts} from './print-parts.js';
 import {heightBands,planBase,standardLayers,guidance,windowText,inkReport,inkOptions,hasInk} from './print-height.js';
 import {serialize} from './composition.js';
 import {printProfile,protectedTypes,keepSand,namesFor} from './filaments.js';
+import {matteName,spoolLabel} from './matte.js';
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 function writeMesh(xml,part,id,index){
   xml.push(`<object id="${id}" name="${esc(part.name)}" type="model" pid="1" pindex="${index}"><mesh><vertices>`);
@@ -94,7 +95,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
   let offset=0;
   for(const [i,lot] of plan.lots.entries()){
     if(!lot.reports&&cols*rows===1&&hasInk(board.tiles[0])&&lot.colors.length<=slotsAvailable){
-      const slots=[...lot.slots].sort((a,b)=>a-b);
+      const slots=lot.order;
       for(const blocks of lot.plates){
         const used=blocks.reduce((m,b)=>b.selected.reduce((a,s)=>a|1<<slots.indexOf(s),m),0);
         for(const b of blocks)b.ink=inkOptions(lot.colors,b.localBase,used,layers)[0];
@@ -105,7 +106,7 @@ export async function bambuProject(board,cols,rows,groove=false,onProgress=()=>{
     offset+=lot.plates.length;
     const name='lot-'+String(i+1).padStart(2,'0')+({auto:'-automatic',swap:'-pauses',review:'-revisa'}[lot.kind]??'');
     put(name+'.3mf',new Uint8Array(await blob.arrayBuffer()));
-    if(lot.reports)notes.push(name+' · '+lot.colors.join(' ')+'\n'+plateGuide(lot.reports,lot.plates));
+    if(lot.reports)notes.push(name+'\n'+lot.colors.map((c,i)=>'F'+(i+1)+' '+spoolLabel(c)).join('\n')+'\n'+plateGuide(lot.reports,lot.plates));
     guide.push([name,lot.colors.join(' '),lot.plates.length,lot.items.map(t=>t.name).join(' ')].join(';'));
   }
   put('filaments.csv',strToU8(guide.join('\r\n')));
@@ -215,15 +216,20 @@ async function project(board,plates,profile,onProgress,fit,lot){
   put('Metadata/composicio.json',strToU8(serialize(board)));
   if(fit)put('Metadata/bloc.json',strToU8(JSON.stringify(fit)));
   if(lot)put('Metadata/lot.json',strToU8(JSON.stringify(lot)));
-  if(profile.reports)put('Metadata/capes.txt',strToU8(plateGuide(profile.reports,plates)));
-  const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase())};
+  if(profile.reports)put('Metadata/capes.txt',strToU8(colors.map((c,i)=>'F'+(i+1)+' '+spoolLabel(c)).join('\n')+'\n\n'+plateGuide(profile.reports,plates)));
+  // GFA01 identifica Bambu PLA Matte a totes les màquines. El perfil de
+  // procés i el broquet els tria Studio segons la impressora de l'usuari.
+  const shades=colors.map(matteName);
+  const config={printable_area:['0x0','256x0','256x256','0x256'],filament_colour:colors.map(c=>c.toUpperCase()),
+    filament_ids:shades.map(name=>name?'GFA01':''),
+    filament_vendor:shades.map(name=>name?'Bambu Lab':''),
+    filament_type:colors.map(()=>'PLA'),filament_settings_id:colors.map(()=>'')};
   // Bambu Studio 2.9 necessita les llistes de perfils i purgues completes
   // en importar per CLI. Els identificadors buits deixen triar el perfil local.
   if(fit||lot||profile.reports)Object.assign(config,{
     printable_height:'256',different_settings_to_system:Array(colors.length+2).fill(''),
     print_settings_id:'',printer_model:'',printer_settings_id:'',
-    filament_settings_id:colors.map(()=>''),filament_ids:colors.map(()=>''),
-    filament_type:colors.map(()=>'PLA'),filament_diameter:colors.map(()=>'1.75'),nozzle_diameter:['0.4'],
+    filament_diameter:colors.map(()=>'1.75'),nozzle_diameter:['0.4'],
     wipe_tower_x:plates.map(()=>'15'),wipe_tower_y:plates.map((rows,i)=>
       rows.some(t=>t.y+Math.floor(i/Math.ceil(Math.sqrt(plates.length)))*pitch+sideOf(board)*t.area.rows>215)?'227':'220'),
     flush_volumes_vector:Array(colors.length*2).fill('140'),
@@ -238,7 +244,7 @@ async function project(board,plates,profile,onProgress,fit,lot){
   xml.push('<?xml version="1.0" encoding="UTF-8"?>','<model unit="millimeter" xml:lang="ca" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p">',
     '<metadata name="Title">Terra a peces</metadata>','<metadata name="Application">BambuStudio-02.00.00.00</metadata>','<metadata name="BambuStudio:3mfVersion">1</metadata>','<metadata name="Designer">Terra a peces</metadata>',
     '<resources><basematerials id="1">');
-  colors.forEach((c,i)=>xml.push('<base name="'+names[i]+'" displaycolor="'+c+'FF"/>'));
+  colors.forEach((c,i)=>xml.push('<base name="'+names[i]+(shades[i]?' · Bambu PLA Matte '+shades[i]:'')+'" displaycolor="'+c.toUpperCase()+'FF"/>'));
   xml.push('</basematerials>');
   const objects=[],settings=[],build=[];
   let next=2,instance=1;

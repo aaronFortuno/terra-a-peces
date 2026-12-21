@@ -1,10 +1,20 @@
-import {palette,materials} from './cover.js';
+import {materials} from './cover.js';
+import {matte,legacy} from './matte.js';
 
 export const categories=['Terra i base','Aigua','Prats','Roca','Bosc','Vies i ponts','Edificis','Neu'];
-const extra=['#245b42','#faf0cb','#c05d3e','#FFFFFF'];
+const matteBase=matte.slice(0,4);
+// Els codis v47 inclouen les equivalències entre colors al pressupost de
+// conreus i roques. Mantén les claus originals quan només canvia la paleta.
+export function budgetSlots(profile){
+  if(!profile.auto)return [...profile.assignments];
+  const colors=profile.colors.map(c=>c.toUpperCase());
+  const keys=colors.every((c,i)=>c===matte[i])?legacy:colors;
+  return profile.assignments.map(s=>keys[s].toUpperCase());
+}
 // En quatre filaments, els camins i les cases continuen amb el color de la terra.
-export function defaults(count=4,base=palette){
-  const colors=[...base,...extra].slice(0,count);
+export function defaults(count=4,base=matteBase){
+  const tones=base.every((c,i)=>c.toUpperCase()===matte[i])?matte:legacy;
+  const colors=[...base,...tones.slice(4)].slice(0,count);
   const slots=[0,1,2,3,2,0,0,3];
   const assignments=slots.map((fallback,i)=>i<count?i:fallback<count?fallback:0);
   return {colors,assignments};
