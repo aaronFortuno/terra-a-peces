@@ -26,6 +26,7 @@ import {landscape,landscapes,landscapeSampler,sceneType,glacialExample,terraceEx
 import {terraces,lakeGroups} from './terraces.js';
 import {zoneTypes,bounds,contains,convertZone,selectionBox} from './zones.js';
 import {optionsFor,edgeCode,mate} from './fits.js';
+import {shuffleViewer,positionTile} from './shuffle-ui.js';
 import {fitSheet} from './fit-sheet.js';
 import {inventory} from './inventory-ui.js';
 import {pieceCode,displayCode} from './piece-code.js';
@@ -219,6 +220,7 @@ showAlerts.onclick=()=>{
 };
 const draw=()=>{
   renderer.render(scene,camera);
+  if(mix.active){mix.labels();return}
   if(solo?.userData.width){
     const below=camera.position.z<controls.target.z;
     const text=below?'Veure el relleu':'Veure la base';
@@ -235,13 +237,14 @@ const draw=()=>{
 function fit(reset=false){
   // En la primera càrrega per lots el visor es pot redimensionar abans de pose().
   if(!controls)return;
-  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
+  const viewport=mix.active?mix.view:stage;
+  const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h||!data)return;
   renderer.setSize(w,h);
   const pair=trial&&trial.side>=0;
   const length=sideOf(data),pitch=boardPitch();
-  const x=pair?(trial.side%2?2:1)*length:solo?solo.userData.cols*length:data.nx*pitch;
-  const y=pair?(trial.side%2?1:2)*length:solo?solo.userData.rows*length:data.ny*pitch;
-  const expandable=!solo&&!trial&&data.land&&data.version>=23;
+  const x=pair?(trial.side%2?2:1)*length:solo?solo.userData.cols*length:(mix.layout?.w??data.nx)*pitch;
+  const y=pair?(trial.side%2?1:2)*length:solo?solo.userData.rows*length:(mix.layout?.h??data.ny)*pitch;
+  const expandable=!mix.active&&!solo&&!trial&&data.land&&data.version>=23;
   const extraX=expandable&&!sizeError(data.nx+1,data.ny)?pitch:0;
   const extraY=expandable&&!sizeError(data.nx,data.ny+1)?pitch:0;
   const aspect=w/h,half=Math.max(x*.56/aspect,y*.56,(x/2+extraX)*1.02/aspect,(y/2+extraY)*1.02);
@@ -292,8 +295,7 @@ function place(){
     const dir=i===active?-half:half;
     const x=side<0?(target.c+.5-data.nx/2)*pitch:dir*[0,1,0,-1][side];
     const y=side<0?(data.ny/2-.5-target.r)*pitch:dir*[1,0,-1,0][side];
-    obj.rotation.z=-turns*Math.PI/2;
-    obj.position.set(x+(turns<2?-half:half),y+(turns===0||turns===3?-half:half),0);
+    positionTile(obj,x,y,half,turns);
   }
   $('spread').setAttribute('aria-pressed',String(spread&&!trial));
 }
@@ -400,6 +402,7 @@ function appearance(){
   $('landscapeView').setAttribute('aria-pressed',String(!ink&&!plain));
   $('ink').setAttribute('aria-pressed',String(ink&&!plain));
   $('spread').disabled=!!solo||!!trial;
+  $('mixOpen').hidden=!data.modular||!!solo||!!trial||!!draft||painting||roadEdit||zoning||matching;
   $('isolate').textContent=solo?'Torna al tauler':fittedBlock()?'Veure el bloc':'Previsualitza la peça';
   const dims=solo?.userData;
   $('size').textContent=solo?fmt(dims.width??dims.cols*sideOf(data))+' × '+fmt(dims.width??dims.rows*sideOf(data))+' mm'+(dims.width?' · Bloc per a safata':' · Gira per veure la base'):
@@ -776,7 +779,7 @@ function configureSize(){
   configureLight();
 }
 function configureLight(){
-  const span=Math.max(170,Math.max(data.nx,data.ny)*sideOf(data)*.86);
+  const span=Math.max(170,Math.max(mix.layout?.w??data.nx,mix.layout?.h??data.ny)*sideOf(data)*.86);
   sun.position.set(-300,140,270).multiplyScalar(Math.max(1,span/340));
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span,far:Math.max(1100,span*3)});
   sun.shadow.camera.updateProjectionMatrix();
@@ -867,10 +870,12 @@ function hitTile(e){
   return hit?.object.userData.index??null;
 }
 canvas.onpointerdown=e=>{
+  if(mix.active)return;
   start=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null;
   if(painting&&start&&e.pointerType==='touch')hoverTile(hitTile(e));
 };
 canvas.onpointerup=e=>{
+  if(mix.active)return;
   const origin=start;start=null;
   clearHover();
   if(solo||trial||building||exporting||!origin||Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>5)return;
@@ -879,7 +884,7 @@ canvas.onpointerup=e=>{
   else{actions.dismiss();draw()}
 };
 function drawingMode(){
-  if(solo||trial||building||exporting)return null;
+  if(mix.active||solo||trial||building||exporting)return null;
   if(painting)return {tool:'paint',brush:brushes.value};
   if(roadEdit)return {tool:'road',erase:$('roadMode').value==='erase'};
   if(draft)return {tool:'river',draft};
@@ -1364,6 +1369,23 @@ $('upgradeCodes').onclick=()=>editPlaces(b=>{
   for(const t of b.tiles)t.revision=35;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
+const mix=shuffleViewer({
+  draw,fit,project,pose:top=>{configureLight();pose(top)},
+  finish(restore){
+    place();configureLight();pose(restore.top);
+    camera.position.copy(restore.eye);camera.zoom=restore.zoom;
+    camera.updateProjectionMatrix();controls.target.copy(restore.target);controls.update();
+    appearance();
+  }
+});
+$('mixOpen').onclick=()=>{
+  if(building||exporting||mix.active||!data.modular)return;
+  start=null;actions.dismiss();
+  const restore={top:camera===orthographic,eye:camera.position.clone(),target:controls.target.clone(),zoom:camera.zoom};
+  if(!mix.open({objects:group.children,names:data.tiles.map(id),nx:data.nx,
+    half:sideOf(data)/2,pitch:boardPitch(),restore,canvas,stage,outline:ringMaterial}))
+    alert('Aquestes peces tenen pocs encaixos compatibles. No s’ha trobat cap altra disposició completa.');
+};
 function inspectPiece(i){
   $('block').value='1x1';
   choose(i);sidePanel('print');$('printPanel').open=true;outputScope(true);preview(true,true);
@@ -2135,6 +2157,7 @@ bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
 const fitName=(s,ext='stl')=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.'+ext;
 function setExporting(active){
   exporting=active;
+  $('mixOpen').disabled=active;
   for(const key of ['openLot','block3mf','threeMF','all'])$(key).disabled=active||!!draft;
 }
 function syncBlockPrint(){

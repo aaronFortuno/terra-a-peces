@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.60.0-beta.1 · Barreja les peces
+
+- Amb el tauler modular al visor, prem Barreja per construir un altre paisatge amb les mateixes peces. Cada tessel·la es pot girar en quarts de volta i el conjunt pot créixer en qualsevol direcció.
+- Pots aturar el muntatge, avançar peça a peça i obrir la guia per veure la posició original i el gir. Torna a l’original recupera el tauler i la càmera.
+
 ## 0.59.0-beta.1 · Colors Bambu PLA Matte
 
 - Els taulers nous fan servir vuit tons de Bambu Lab PLA Matte al visor i al 3MF. A Colors i materials pots consultar les referències de les bobines o aplicar la paleta a un tauler desat.

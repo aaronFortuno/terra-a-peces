@@ -1,4 +1,4 @@
-# Terra a peces · Beta 0.59
+# Terra a peces · Beta 0.60
 
 [Taller de geografia](https://terra.ortogra.fi/) per inventar paisatges a l’aula. Les formes del relleu es generen al navegador. No cal cap compte ni es consulta cartografia real.
 
@@ -42,6 +42,10 @@ Obre **Relleus** per explorar 48 peces de 7 cm a escala regional. El selector **
 Totes dues opcions requereixen peces modulars, sense nuclis ni vies dins la selecció. Els fiords no admeten rius i els congostos necessiten un tram terrestre sense estanys ni desembocadures. El pinzell manté la vall en V per a peces soltes. Els fiords i els congostos antics d’una sola peça es conserven en obrir fitxers desats.
 
 ## Construeix un paisatge amb peces intercanviables
+
+**Barreja** (fletxes creuades al visor) permet provar altres muntatges amb les mateixes tessel·les modulars individuals. Atura l’animació amb **Pausa**, mou el control per tornar a un pas o prem **Ves al final**. **Guia** mostra la planta amb la referència de cada peça al tauler original. Per exemple, B4→ indica que cal girar la peça B4 un quart de volta en sentit horari. **Repeteix** torna a muntar la mateixa proposta i **Torna a barrejar** en busca una altra.
+
+El visor només trasllada les peces i les gira en quarts de volta. Comprova les vores que queden en contacte, incloent-hi les cotes, els passos de carretera i el sentit de l’aigua. Al contorn lliure hi poden acabar vies i rius. La cerca és limitada i pot no trobar cap alternativa si els encaixos són molt restrictius. **Torna a l’original** o la tecla Esc recuperen l’edició. El JSON, les descàrregues i l’inventari conserven el tauler original. La prova pressuposa peces soltes d’1 × 1.
 
 Els nous taulers editables ja tenen **Peces modulars** activat a **Encaixos i inventari**. Els projectes desats conserven la tria original. La costa, la plana i la muntanya comparteixen perfils de vora. L’interior de cada peça conserva el seu propi relleu. Canviar aquest ajust modifica la geometria. Conserva el JSON i imprimeix en blocs d’**1 × 1**. Amb l’opció desactivada es conserva el paisatge natural.
 

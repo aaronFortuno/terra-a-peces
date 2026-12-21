@@ -831,6 +831,39 @@ body:has(#tour:not([hidden])) footer{display:none}
   #lotDownload{padding:6px 10px;flex:none}
   .lotToolbar{margin-bottom:8px}
 }
+#work #mixOpen,#mixAgain{display:inline-flex;align-items:center;gap:6px;background:#e6efe2;border-color:#acc3ac;color:var(--ink);font-weight:600;min-height:35px}
+#work #mixOpen:hover,#mixAgain:hover{background:#d6e7d2;border-color:var(--ink)}
+#mixAgain svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mixDialog{width:96vw;height:94dvh;max-width:1450px;max-height:100dvh;padding:0;overflow:hidden}
+#mixDialog[open]{display:flex;flex-direction:column}
+#mixHeading,#mixActions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;flex-wrap:wrap}
+#mixDialog h2{margin:0;font:24px Georgia,serif}
+#mixDialog button{font-size:14px;min-height:38px}
+#mixView{position:relative;overflow:hidden;flex:1;min-height:0;background:radial-gradient(#bac7b750 .8px,transparent 1px) 0 0/19px 19px,#f2f2e9;border-block:1px solid var(--line)}
+#mixView canvas{position:absolute;inset:0;cursor:grab;touch-action:none}
+#mixView canvas:active{cursor:grabbing}
+#mixTags{pointer-events:none;position:absolute;inset:0;z-index:1}
+#mixTags.tight span{padding:1px;letter-spacing:-.3px}
+#mixTags span{position:absolute;transform:translate(-50%,-50%);background:#fffef9ee;box-shadow:0 1px 3px #18352e40;border-radius:4px;padding:1px 3px;white-space:nowrap;line-height:1.25;font-weight:650}
+#mixInfo{font-size:13px;color:#51665a}
+#mixActions input{min-width:50px;width:auto;flex:1;accent-color:var(--ink);margin:0;padding:0}
+#mixCount{font-variant-numeric:tabular-nums;font-size:14px}
+#mixPlay{min-width:90px}
+#mixGuideNote{font-size:13px;text-align:center;padding:6px 12px;background:#edf3e6}
+@media(max-width:760px),(max-height:520px){
+  #work #mixOpen{padding:5px 7px;font-size:12px;min-height:32px}
+  #mixDialog{width:100vw;max-width:100vw;height:100dvh;border:0;border-radius:0}
+  #mixHeading,#mixActions{padding:8px;gap:6px}
+  #mixDialog h2{font-size:19px}
+  #mixDialog button{font-size:13px;padding:6px 8px}
+  #mixDialog .row{gap:4px}
+}
+@media(max-width:640px){
+  #mixHeading>div:first-child{width:100%;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  #mixActions{justify-content:center}
+  #mixAgain{width:100%;justify-content:center}
+}
+@media(max-width:399px){#work #mixOpen span{display:none}}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
@@ -980,7 +1013,19 @@ body:has(#tour:not([hidden])) footer{display:none}
 <p id="sizeError" role="alert"></p>
 <div class="row between"><button type="button" id="cancel">Cancel·la</button><button id="generateSubmit" class="primary">Genera el tauler</button></div></form></dialog>
 <dialog id="loading" aria-labelledby="progressTitle"><h2 id="progressTitle">Preparant el tauler</h2><progress id="loadProgress"></progress><p id="loadCount" role="status"></p></dialog>
-<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true" title="Perspectiva" aria-label="Perspectiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg></button><button id="top" aria-pressed="false" title="Des de dalt" aria-label="Des de dalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3ZM3 12h18M12 4v16"/></svg></button><button id="spread" aria-pressed="false" title="Separa les peces" aria-label="Separa les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><span id="seedInfo"></span></section>
+<dialog id="mixDialog" aria-labelledby="mixTitle">
+  <div id="mixHeading">
+    <div><h2 id="mixTitle">Barreja de peces</h2><div id="mixInfo" role="status"></div></div>
+    <div class="row"><button id="mixTop" aria-pressed="false">Des de dalt</button><button id="mixGuide" aria-pressed="false">Guia</button></div>
+    <button id="mixClose" autofocus>Torna a l’original</button>
+  </div>
+  <div id="mixView"><div id="mixTags" hidden></div></div>
+  <div id="mixGuideNote" hidden></div>
+  <div id="mixActions"><button id="mixPlay">Pausa</button><input id="mixStep" type="range" min="1" value="1" aria-label="Peces col·locades"><span id="mixCount"></span>
+    <button id="mixEnd">Ves al final</button><button id="mixAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>Torna a barrejar</button>
+  </div>
+</dialog>
+<main><div id="work"><section><div class="row tools"><button id="angle" aria-pressed="true" title="Perspectiva" aria-label="Perspectiva"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4ZM3 7v10l9 4 9-4V7m-9 4v10"/></svg></button><button id="top" aria-pressed="false" title="Des de dalt" aria-label="Des de dalt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3ZM3 12h18M12 4v16"/></svg></button><button id="spread" aria-pressed="false" title="Separa les peces" aria-label="Separa les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button></div><div class="row tools modes" role="group" aria-label="Acabat del visor"><button id="ink" aria-pressed="true" title="Filaments assignats al 3MF">3MF</button><button id="landscapeView" aria-pressed="false">Paisatge</button><button id="mono" aria-pressed="false">STL</button></div><button id="mixOpen" aria-haspopup="dialog" title="Barreja les mateixes peces" aria-label="Barreja les peces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg><span>Barreja</span></button><span id="seedInfo"></span></section>
 <div id="scene" aria-label="Maqueta tridimensional"><span id="strokeStatus" hidden></span><div id="tileAlerts" hidden></div>
   <svg id="boardOverlay" aria-hidden="true"><g id="growStrip"></g><polygon id="tileOutline"/></svg>
   <button id="growEast" class="growAction" hidden title="Afegeix una columna a l’est" aria-label="Afegeix una columna a l’est">+</button>
