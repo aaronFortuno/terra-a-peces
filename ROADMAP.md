@@ -1,12 +1,12 @@
 # Cotes, peces i connexions
 
-## Beta 0.61
+## Beta 0.62
 
-- Disponible al taller. Propostes individuals a la barreja, codi J, inventari i impressió selectius, pintura de cobertes, costes i desembocadures del generador 48 i plànol de cotes.
+- Disponible al taller. Cotes i barreja integrades al visor, peces noves amb un clic i variants sobre el tauler, codi J, inventari i impressió selectius, pintura de cobertes, costes i desembocadures del generador 48.
 - Per validar físicament. Lectura del gravat en tres files de quatre, juntes de les peces afegides i contrast dels conreus impresos.
 - Pendent. Desar i reobrir la disposició irregular sencera. La primera versió desa les peces acceptades individualment. Una peça que exigeix perfils incompatibles o un pas especial que no es pugui reproduir queda sense omplir.
 
-## Què es pot combinar a la beta 0.61
+## Què es pot combinar a la beta 0.62
 
 Cada punt de la graella fixa la cota comuna de fins a quatre tessel·les. Les alçades són mil·límetres des de la base i serveixen per construir paisatges inventats. No equivalen a una escala geogràfica.
 

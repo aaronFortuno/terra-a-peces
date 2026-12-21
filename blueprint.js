@@ -1,6 +1,7 @@
+import * as T from 'three';
+
 const $=id=>document.getElementById(id);
 const fmt=z=>z.toLocaleString('ca',{maximumFractionDigits:2});
-const water='#63e4fb',road='#ffd373';
 export function deckPoints(g){
   const deck=new Map();
   for(const p of g.bridges)for(let s=p.lo;s<=p.hi;s++)
@@ -8,102 +9,114 @@ export function deckPoints(g){
   return deck;
 }
 
-// Coordenades de la graella física, abans dels colors del visor. En un
-// pont mantenim dues lectures independents per al tauler i la llera.
-export function blueprint(read){
-  const dialog=$('blueprint'),canvas=$('bpMap'),box=$('bpBox'),note=$('bpNote');
-  const ctx=canvas.getContext('2d'),layer=$('bpLayer');
-  let tiles,nx,ny,step,zoom=1;
-  function gridIndex(g,u,v){
-    const n=g.nx;
-    switch(g.turn){
-      case 1:return v+(n-u)*(n+1);
-      case 2:return n-u+(n-v)*(n+1);
-      case 3:return n-v+u*(n+1);
-      default:return u+v*(n+1);
-    }
+// Les corbes es calculen sobre les cares visibles del mateix objecte 3D.
+// El filtre només modifica els materials del visor, mai els d'impressió.
+function contours(water=false){
+  return new T.ShaderMaterial({
+    uniforms:{water:{value:water}},
+    vertexShader:`
+      varying float z;
+      void main(){
+        z=position.z;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying float z;
+      uniform bool water;
+      void main(){
+        float dz=max(.001,fwidth(z));
+        float distanceToLine=abs(mod(z+1.,2.)-1.);
+        float line=(1.-smoothstep(.15,.95,distanceToLine/dz))*smoothstep(.001,.025,dz);
+        vec3 base=mix(vec3(.045,.15,.25),vec3(.23,.45,.56),clamp(z/32.,0.,1.));
+        vec3 blue=mix(vec3(.085,.35,.48),vec3(.27,.85,.98),smoothstep(4.4,4.9,z));
+        gl_FragColor=vec4(water?blue:base+line*.15,1.);
+      }`
+  });
+}
+function sample(g,k){
+  const z=g.positions[3*k+2],deck=g.deckPoints?.get(k);
+  return {z,via:deck??(g.mapTypes[k]===5?z:null),wet:!!g.water[k]};
+}
+
+// Prioritza les unions. Conserva punts interiors per quan s'amplia la vista.
+function anchors(g){
+  const edges=[],inside=[],n=g.nx;
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+    const edge=!j||!i||i===n||j===n;
+    if(!edge&&i%8&&j%8)continue;
+    const k=j*(n+1)+i,{z,via,wet}=sample(g,k);
+    if(via==null&&(!wet||z<=4.401))continue;
+    const x=g.positions[3*k],y=g.positions[3*k+1],list=edge?edges:inside;
+    if(via!=null)list.push({x,y,z:via,road:true});
+    if(wet&&z>4.401)list.push({x,y,z,road:false});
   }
-  function sample(g,k){
-    const deck=g.deckPoints?.get(k),z=g.positions[3*k+2];
-    return {z,via:deck??(g.mapTypes[k]===5?z:null),wet:!!g.water[k]};
+  return [edges,inside];
+}
+
+export function blueprint({each,project,refresh}){
+  const bar=$('bpBar'),marks=$('bpMarks'),note=$('bpNote'),layer=$('bpLayer');
+  const terrain=contours(),road=new T.MeshBasicMaterial({color:0xffd373});
+  const water=contours(true),wall=new T.MeshBasicMaterial({color:0x092034});
+  const cache=new WeakMap(),v=new T.Vector3();
+  const hint=()=>note.textContent='Toca un punt per llegir-ne la cota en mm';
+  function toggle(on){
+    bar.hidden=marks.hidden=!on;
+    $('work').classList.toggle('chart',on);
+    $('bpOpen').setAttribute('aria-pressed',String(on));
+    hint();
   }
-  function draw(){
-    const ratio=Math.min(2,window.devicePixelRatio||1);
-    step=Math.max(42,Math.floor(Math.min(box.clientWidth/nx,box.clientHeight/ny)))*zoom;
-    step=Math.min(step,Math.floor(4600/Math.max(nx,ny)/ratio));
-    canvas.width=nx*step*ratio;canvas.height=ny*step*ratio;
-    canvas.style.width=nx*step+'px';canvas.style.height=ny*step+'px';
-    ctx.scale(ratio,ratio);
-    const marks=[],via=layer.value!=='water',wet=layer.value!=='road';
-    const tmp=document.createElement('canvas'),pen=tmp.getContext('2d');
-    for(const [i,g] of tiles.entries()){
-      if(!g)continue;
-      const n=g.nx,m=n+1,x=i%nx*step,y=Math.floor(i/nx)*step;
-      tmp.width=tmp.height=m;
-      const pixels=pen.createImageData(m,m),buf=pixels.data;
-      for(let k=0;k<m*m;k++){
-        const u=k%m,v=Math.floor(k/m),j=gridIndex(g,u,v);
-        const s=sample(g,j),r=via&&s.via!=null,a=wet&&s.wet;
-        const line=Math.floor(s.z/2)!==Math.floor(g.positions[3*(j%m?j-1:j)+2]/2)||
-          Math.floor(s.z/2)!==Math.floor(g.positions[3*(j>=m?j-m:j)+2]/2);
-        const lum=9+Math.min(47,s.z*1.35)+(line?19:0);
-        const sea=s.z<4.401&&s.wet;
-        buf[4*k]=r?255:a?sea?22:99:lum;
-        buf[4*k+1]=r?211:a?sea?98:228:lum+32;
-        buf[4*k+2]=r?115:a?sea?136:251:lum+53;buf[4*k+3]=255;
-        if(!r&&(!a||sea))continue;
-        const edge=!u||!v||u===n||v===n;
-        if(!edge&&(step<92||u%4&&v%4))continue;
-        marks.push({x:x+step*u/n,y:y+step*v/n,z:r?s.via:s.z,r,edge});
+  layer.onchange=()=>{hint();refresh()};
+  function material(type){
+    if(type===5&&layer.value!=='water')return road;
+    if(type===1&&layer.value!=='road')return water;
+    return terrain;
+  }
+  function labels(){
+    const w=marks.clientWidth,h=marks.clientHeight;
+    const occupied=new Set(),tiles=[];
+    let used=0;
+    each(obj=>{
+      if(!obj.visible||!obj.userData.mapTypes)return;
+      if(!cache.has(obj))cache.set(obj,anchors(obj.userData));
+      tiles.push(obj);
+    });
+    for(const level of [0,1])for(const obj of tiles){
+      for(const a of cache.get(obj)[level]){
+        if(layer.value===(a.road?'water':'road'))continue;
+        v.set(a.x,a.y,a.z).applyMatrix4(obj.matrixWorld);
+        const p=project(v.x,v.y,v.z,w,h);
+        if(!p||p[0]<25||p[1]<16||p[0]>w-25||p[1]>h-10)continue;
+        const key=Math.floor(p[0]/39)+Math.floor(p[1]/20)*10000;
+        if(occupied.has(key))continue;
+        for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)occupied.add(key+i+j*10000);
+        const el=marks.children[used++]??marks.appendChild(document.createElement('span'));
+        el.className=a.road?'road':'';
+        const text=fmt(a.z);
+        if(el.textContent!==text)el.textContent=text;
+        el.style.left=p[0]+'px';el.style.top=(p[1]-7)+'px';
       }
-      pen.putImageData(pixels,0,0);ctx.drawImage(tmp,x,y,step,step);
-      ctx.strokeStyle='#afc9df57';ctx.strokeRect(x,y,step,step);
-      ctx.fillStyle='#cee3eb';ctx.font='11px monospace';ctx.textAlign='left';
-      ctx.fillText(g.ref??String.fromCharCode(65+i%nx)+(1+Math.floor(i/nx)),x+4,y+12);
     }
-    const used=new Set();
-    ctx.textAlign='center';ctx.font='bold 12px monospace';
-    for(const p of marks.sort((a,b)=>b.edge-a.edge)){
-      const x=Math.max(23,Math.min(nx*step-23,p.x)),y=Math.max(15,Math.min(ny*step-6,p.y-4));
-      const i=Math.round(x/49),j=Math.round(y/23),key=i+j*1000;
-      if(used.has(key))continue;
-      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)used.add(key+a+1000*b);
-      ctx.fillStyle='#091e31ed';ctx.fillRect(x-21,y-12,42,16);
-      ctx.fillStyle=p.r?road:water;ctx.fillText(fmt(p.z),x,y);
-    }
+    while(marks.children.length>used)marks.lastChild.remove();
   }
-  function inspect(e){
-    const {left,top}=canvas.getBoundingClientRect(),x=(e.clientX-left)/step,y=(e.clientY-top)/step;
-    const c=Math.floor(x),r=Math.floor(y),g=tiles[c+r*nx];
-    if(!g||c>=nx){note.textContent='Posició lliure';return}
-    const n=g.nx,k=gridIndex(g,Math.round((x-c)*n),Math.round((y-r)*n));
-    let best=null,dist=Infinity;
-    for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++){
-      const l=k+j*(n+1)+i;
-      if(l<0||l>=(n+1)**2||Math.abs(l%(n+1)-k%(n+1))>4)continue;
-      const s=sample(g,l),d=i*i+j*j;
-      if(d<dist&&(s.wet&&layer.value!=='road'||s.via!=null&&layer.value!=='water')){best=s;dist=d}
+  function inspect(ray){
+    const surfaces=[],names=new Map();
+    each((obj,i,name)=>{
+      if(obj.visible&&obj.userData.mapTypes){surfaces.push(obj.children[0]);names.set(obj,name)}
+    });
+    const hit=ray.intersectObjects(surfaces,true)[0];
+    if(!hit){hint();return}
+    const obj=hit.object.parent.parent,g=obj.userData,n=g.nx;
+    const local=obj.worldToLocal(hit.point),step=g.positions[3*n]/n;
+    const x=Math.round(local.x/step),y=n-Math.round(local.y/step);
+    let s=null,dist=Infinity;
+    for(let j=Math.max(0,y-4);j<=Math.min(n,y+4);j++)for(let i=Math.max(0,x-4);i<=Math.min(n,x+4);i++){
+      const point=sample(g,j*(n+1)+i),d=(i-x)**2+(j-y)**2;
+      if(d<dist&&(point.wet&&layer.value!=='road'||point.via!=null&&layer.value!=='water')){s=point;dist=d}
     }
-    const s=best??sample(g,k);
-    note.textContent=(g.ref??String.fromCharCode(65+c)+(r+1))+' · '+[
-      s.wet?'Aigua '+fmt(s.z)+' mm':'',s.via!=null?'Via '+fmt(s.via)+' mm':'',
-      !s.wet&&s.via==null?'Superfície '+fmt(s.z)+' mm':''
+    note.textContent=names.get(obj)+' · '+[
+      s?.wet?'Aigua '+fmt(s.z)+' mm':'',s?.via!=null?'Via '+fmt(s.via)+' mm':'',
+      !s?'Superfície '+fmt(local.z)+' mm':''
     ].filter(Boolean).join(' · ');
   }
-  canvas.onpointermove=canvas.onclick=inspect;
-  $('bpOpen').onclick=$('mixCotes').onclick=()=>{
-    ({tiles,nx,ny}=read());
-    if(tiles.length!==nx*ny)return;
-    zoom=1;dialog.showModal();note.textContent='Toca el plànol per consultar una cota.';draw();
-    box.scrollTo(0,0);
-  };
-  $('bpClose').onclick=()=>dialog.close();
-  dialog.onclose=()=>{tiles=null;canvas.width=canvas.height=1};
-  layer.onchange=draw;
-  for(const d of [1,-1])$(d>0?'bpPlus':'bpMinus').onclick=()=>{
-    const x=(box.scrollLeft+box.clientWidth/2)/step,y=(box.scrollTop+box.clientHeight/2)/step;
-    zoom=Math.max(1,Math.min(6,zoom+d));draw();
-    box.scrollTo(x*step-box.clientWidth/2,y*step-box.clientHeight/2);
-  };
-  new ResizeObserver(()=>{if(tiles&&dialog.open)draw()}).observe(box);
+  return {get active(){return !bar.hidden},toggle,labels,inspect,material,wall};
 }

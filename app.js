@@ -221,7 +221,9 @@ showAlerts.onclick=()=>{
 };
 const draw=()=>{
   renderer.render(scene,camera);
+  if(bp.active)bp.labels();
   if(mix.active){mix.labels();return}
+  if(bp.active){actions.reset();return}
   if(solo?.userData.width){
     const below=camera.position.z<controls.target.z;
     const text=below?'Veure el relleu':'Veure la base';
@@ -238,8 +240,7 @@ const draw=()=>{
 function fit(reset=false){
   // En la primera càrrega per lots el visor es pot redimensionar abans de pose().
   if(!controls)return;
-  const viewport=mix.active?mix.view:stage;
-  const w=viewport.clientWidth,h=viewport.clientHeight;if(!w||!h||!data)return;
+  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
   renderer.setSize(w,h);
   const pair=trial&&trial.side>=0;
   const length=sideOf(data),pitch=boardPitch();
@@ -404,28 +405,35 @@ function paintColors(){
   }));
 
 }
+function dress(g,k,plan,profile){
+  const plain=solo||mono,item=plan?.tileColors[k],slots=item?.assignments??profile.assignments;
+  for(const part of g.children[0].children){
+    const {type}=part.userData;
+    part.material=bp.active?bp.material(type):plain?filament:ink?printMaterials[slots[type]]:natural[type]??mat;
+  }
+  g.children[1].material=bp.active?bp.wall:plain?filament:ink&&item?printMaterials[item.base]:side;
+}
 function appearance(){
   clearHover();
+  const editing=solo||trial||draft||painting||roadEdit||zoning||matching;
+  if(editing&&bp.active)bp.toggle(false);
+  $('bpOpen').disabled=!!editing||exporting;
   const plain=solo||mono;
   const area=!$('oneScope').hidden&&!$('block').disabled&&$('block').value!=='1x1'?selection():null;
   const plan=currentPlan(),profile=settings(data);
-  group.children.forEach((g,k)=>{
-    const item=plan?.tileColors[k],slots=item?.assignments??profile.assignments;
-    for(const part of g.children[0].children){
-      const {type}=part.userData;
-      part.material=plain?filament:ink?printMaterials[slots[type]]:natural[type]??mat;
-    }
-    g.children[1].material=plain?filament:ink&&item?printMaterials[item.base]:side;
+  if(mix.active)mix.each((g,k)=>dress(g,k,plan,profile));
+  else group.children.forEach((g,k)=>{
+    dress(g,k,plan,profile);
     const marked=zoning?rect&&contains(rect,data.tiles[k],data.nx):area?area.tiles.includes(data.tiles[k]):k===active||trial?.index===k;
-    g.children[2].visible=!plain&&(spread||!!draft||!!marked);
+    g.children[2].visible=!bp.active&&!plain&&(spread||!!draft||!!marked);
     g.children[2].material=marked?ringMaterial:lineMaterial;
   });
   markColors(plan);
   group.visible=!solo;floor.visible=!solo;
   $('legend').hidden=!!plain;
-  $('mono').setAttribute('aria-pressed',String(!!plain));
-  $('landscapeView').setAttribute('aria-pressed',String(!ink&&!plain));
-  $('ink').setAttribute('aria-pressed',String(ink&&!plain));
+  $('mono').setAttribute('aria-pressed',String(!bp.active&&!!plain));
+  $('landscapeView').setAttribute('aria-pressed',String(!bp.active&&!ink&&!plain));
+  $('ink').setAttribute('aria-pressed',String(!bp.active&&ink&&!plain));
   $('spread').disabled=!!solo||!!trial;
   $('mixOpen').hidden=!data.modular||!!solo||!!trial||!!draft||painting||roadEdit||zoning||matching;
   $('isolate').textContent=solo?'Torna al tauler':fittedBlock()?'Veure el bloc':'Previsualitza la peça';
@@ -835,6 +843,8 @@ function buildTiles(indices,append,finish){
   if(slow)setTimeout(batch,0);else batch();
 }
 function init(key,restored,focusPiece){
+  if(mix.active)mix.close();
+  if(bp.active)bp.toggle(false);
   cancelStroke();
   if(building)return;
   skipPrint.clear();
@@ -896,15 +906,20 @@ function hitTile(e){
   return hit?.object.userData.index??null;
 }
 canvas.onpointerdown=e=>{
-  if(mix.active)return;
+  if(mix.active&&!bp.active)return;
   start=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null;
   if(painting&&start&&e.pointerType==='touch')hoverTile(hitTile(e));
 };
 canvas.onpointerup=e=>{
-  if(mix.active)return;
+  if(mix.active&&!bp.active)return;
   const origin=start;start=null;
   clearHover();
   if(solo||trial||building||exporting||!origin||Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>5)return;
+  if(bp.active){
+    const box=canvas.getBoundingClientRect();
+    ray.setFromCamera(new T.Vector2((e.clientX-box.x)*2/box.width-1,1-(e.clientY-box.y)*2/box.height),camera);
+    bp.inspect(ray);return;
+  }
   const i=hitTile(e);
   if(i!=null)pick(i);
   else{actions.dismiss();draw()}
@@ -1396,19 +1411,23 @@ $('upgradeCodes').onclick=()=>editPlaces(b=>{
   for(const t of b.tiles)t.revision=35;
 });
 const rims=()=>group.children.map(obj=>obj.userData.rim);
-blueprint(()=>mix.active?mix.chart():({nx:data.nx,ny:data.ny,tiles:group.children.map(obj=>obj.userData)}));
+const bp=blueprint({project,refresh:appearance,each(visit){
+  if(mix.active)mix.each(visit);
+  else group.children.forEach((g,i)=>visit(g,i,id(data.tiles[i])));
+}});
+$('bpOpen').onclick=()=>{
+  start=null;actions.dismiss();bp.toggle(!bp.active);appearance();
+};
 const mix=shuffleViewer({
   add(tile){
     const obj=tileObject(tile,data.tiles.length);
-    for(const part of obj.children[0].children){
-      const {type}=part.userData;
-      part.material=mono?filament:ink?printMaterials[settings(data).assignments[type]]:natural[type]??mat;
-    }
+    dress(obj,data.tiles.length,null,settings(data));
     scene.add(obj);return obj;
   },
   remove(obj){scene.remove(obj);dispose(obj)},
   draw,fit,project,pose:top=>{configureLight();pose(top)},
   finish(restore){
+    spread=restore.spread;
     place();configureLight();pose(restore.top);
     camera.position.copy(restore.eye);camera.zoom=restore.zoom;
     camera.updateProjectionMatrix();controls.target.copy(restore.target);controls.update();
@@ -1416,11 +1435,12 @@ const mix=shuffleViewer({
   }
 });
 $('mixOpen').onclick=()=>{
-  if(building||exporting||mix.active||!data.modular)return;
-  start=null;actions.dismiss();
-  const restore={top:camera===orthographic,eye:camera.position.clone(),target:controls.target.clone(),zoom:camera.zoom};
+  if(mix.active){mix.close();return}
+  if(building||exporting||!data.modular)return;
+  start=null;actions.dismiss();actions.reset();
+  const restore={top:camera===orthographic,eye:camera.position.clone(),target:controls.target.clone(),zoom:camera.zoom,spread};
   if(!mix.open({board:data,objects:[...group.children],names:data.tiles.map(id),nx:data.nx,save,capacity:slotsAvailable,
-    half:sideOf(data)/2,pitch:boardPitch(),restore,canvas,stage,outline:ringMaterial}))
+    half:sideOf(data)/2,pitch:boardPitch(),restore,outline:ringMaterial}))
     alert('Aquestes peces tenen pocs encaixos compatibles. No s’ha trobat cap altra disposició completa.');
 };
 function inspectPiece(i){
@@ -1827,11 +1847,20 @@ function change(delta){
 }
 $('type').onchange=()=>change(0);$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!document.querySelector('dialog[open]')){actions.dismiss();draw()}
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
+    if(bp.active)$('bpOpen').click();
+    else if(mix.active)mix.close();
+    else{actions.dismiss();draw()}
+  }
 });
-$('spread').onclick=()=>{spread=!spread;place();guide3d();fit()};
+$('spread').onclick=()=>{
+  spread=!spread;
+  if(mix.active){$('spread').setAttribute('aria-pressed',String(spread));mix.spacing(boardPitch());return}
+  place();guide3d();fit();
+};
 $('angle').onclick=()=>pose(false);$('top').onclick=()=>pose(true);
 function showInk(on){
+  bp.toggle(false);
   ink=on;mono=false;
   paintColors();if(solo)preview(false);else appearance();
 }
@@ -1989,7 +2018,7 @@ $('mattePalette').onclick=()=>{
   assignPrint({...profile,colors:matte.slice(0,profile.colors.length)});
 };
 $('forest').onchange=()=>finish($('forest').checked,data.colors??palette);
-$('mono').onclick=()=>{if(solo){mono=false;preview(false)}else{mono=!mono;appearance()}};
+$('mono').onclick=()=>{if(solo){mono=false;preview(false)}else{mono=bp.active||!mono;bp.toggle(false);appearance()}};
 function inspect(on){
   preview(on,true);
 
@@ -2197,7 +2226,7 @@ bindTrays(save,()=>({board:data,index:active,objects:group.children}),()=>{
 const fitName=(s,ext='stl')=>'B1-2x2-'+s.side+'mm-separador-'+s.divider+'mm-joc-'+s.gap+'mm.'+ext;
 function setExporting(active){
   exporting=active;
-  $('bpOpen').disabled=active;
+  $('bpOpen').disabled=active||!!(solo||trial||draft||painting||roadEdit||zoning||matching);
   $('togglePrint').disabled=$('allPrint').disabled=active;
   $('mixOpen').disabled=active;
   for(const key of ['openLot','block3mf'])$(key).disabled=active||!!draft;
@@ -2438,6 +2467,8 @@ for(const panel of document.querySelectorAll('aside>.panel')){
 let tour;
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);
 tour=setupTour($,sidePanel,()=>painting?'paint':draft?'river':roadEdit?'road':null,()=>{
+  if(mix.active)mix.close();
+  if(bp.active){bp.toggle(false);appearance()}
   if(draft?.path.length)return false;
   if(draft)stopDrawing();
   if(painting)setPaint(false);

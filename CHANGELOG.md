@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.62.0-beta.1 · Un sol visor
+
+- Consulta les cotes en perspectiva o des de dalt, amb corbes de nivell i filtres per a l’aigua i les carreteres.
+- Barreja les peces al mateix visor. Pots girar la maqueta, ampliar-la i consultar-ne les cotes durant el muntatge.
+- Afegeix peces amb un sol clic al signe +. Les fletxes canvien el disseny i la creu permet retirar la peça. L’inventari s’actualitza al moment.
+
 ## 0.61.0-beta.1 · Completa la barreja
 
 - Crea peces als buits o als marges de la barreja. Prova variants, comprova els encaixos i desa només les que vulguis imprimir.
