@@ -1,10 +1,10 @@
 {
   "name": "terra-a-peces",
-  "version": "0.63.0-beta.1",
+  "version": "0.64.0-beta.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node validate-tray.js && node prototypes/check-block.js && node validate-block.js && node validate.js && node validate-growth.js && node validate-crop.js && node validate-lot.js && node validate-height.js && node validate-shuffle.js && node validate-context.js && node validate-world.js",
+    "test": "node validate-cost.js && node validate-tray.js && node prototypes/check-block.js && node validate-block.js && node validate.js && node validate-growth.js && node validate-crop.js && node validate-lot.js && node validate-height.js && node validate-shuffle.js && node validate-context.js && node validate-world.js",
     "build": "node build.cjs"
   },
   "dependencies": {

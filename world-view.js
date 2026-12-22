@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {chunkSize,worldPitch} from './world-mesh.js';
 import {worldRecipe,sector} from './world-config.js';
 import {matte} from './matte.js';
+import {overviewMeasures} from './print-cost.js';
 
 const $=id=>document.getElementById(id);
 const label=(c,r)=>'C'+(c+1)+' · F'+(r+1);
@@ -11,7 +12,7 @@ const palette=matte.map(color=>new T.MeshStandardMaterial({color,roughness:.92})
 const stroke=new T.LineBasicMaterial({color:0xff871e,depthTest:false,transparent:true});
 const dispose=o=>o.traverse(m=>m.geometry?.dispose());
 
-export function worldView({renderer,stage,tileObject,suspend,resume,save,capacity}){
+export function worldView({renderer,stage,tileObject,suspend,resume,save,showCost,capacity}){
   let current;
   const canvas=renderer.domElement,status=$('worldStatus'),detail=$('worldDetail');
   const print=$('worldPrint'),panel=$('worldPanel'),progress=$('worldProgress');
@@ -32,6 +33,7 @@ export function worldView({renderer,stage,tileObject,suspend,resume,save,capacit
     orbit.zoomToCursor=true;orbit.screenSpacePanning=false;
     orbit.minDistance=side*1.35;orbit.maxPolarAngle=1.38;
     const groups=[],sharp=new Map(),ray=new T.Raycaster();
+    const measures=[];
     let around=new Set();
     let ready=false,busy=false,frame=0,timer=0,settle=0,request=[],queue=[],anchor,down;
     let active=Math.floor(ny/2)*nx+Math.floor(nx/2),area;
@@ -141,12 +143,14 @@ export function worldView({renderer,stage,tileObject,suspend,resume,save,capacit
       geo.setIndex(new T.BufferAttribute(faces,1));
       const part=new T.Mesh(geo,terrain);
       if(type==='around'){replace(first,part,false);return}
+      const batch=overviewMeasures(position,faces,count,side);
+      for(let i=0;i<count;i++)measures[first+i]=batch[i];
       part.userData={first,count};groups.push(part);scene.add(part);
       progress.value=first+count;status.textContent='Preparant '+progress.value+' de '+total;draw();
     }
     function lock(value){
       busy=value;
-      print.disabled=$('worldSpan').disabled=$('worldFocus').disabled=value||!ready;
+      $('worldCost').disabled=print.disabled=$('worldSpan').disabled=$('worldFocus').disabled=value||!ready;
     }
     function fail(message){lock(false);progress.hidden=true;status.textContent=message}
     worker.onerror=()=>fail('No s’ha pogut preparar el món. Prova una mida més petita.');
@@ -174,7 +178,7 @@ export function worldView({renderer,stage,tileObject,suspend,resume,save,capacit
       canvas.removeEventListener('pointerdown',start);canvas.removeEventListener('pointerup',pick);
       orbit.dispose();dispose(scene);scene.clear();renderer.renderLists.dispose();
       panel.hidden=true;panel.closest('main').classList.remove('immense');
-      for(const id of ['worldClose','worldHome','worldFocus','worldTop','worldPrint'])$(id).onclick=null;
+      for(const id of ['worldClose','worldHome','worldFocus','worldTop','worldPrint','worldCost'])$(id).onclick=null;
       $('worldSpan').onchange=null;
       current=null;resume();
     }
@@ -186,6 +190,10 @@ export function worldView({renderer,stage,tileObject,suspend,resume,save,capacit
       camera.position.copy(orbit.target).add(new T.Vector3(0,-.001,d));orbit.update();
     };
     $('worldFocus').onclick=focus;
+    $('worldCost').onclick=()=>showCost(side,[
+      {name:'Tot el món',pieces:measures,nx,ny,coarse:true},
+      {name:'Zona seleccionada',pieces:area.ids.map(i=>measures[i]),nx:area.n,ny:area.n,coarse:true}
+    ]);
     $('worldSpan').value='3';$('worldSpan').onchange=selection;
     print.onclick=()=>{
       lock(true);status.textContent='Calculant els materials…';

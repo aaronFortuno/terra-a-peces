@@ -1,5 +1,10 @@
 # Cotes, peces i connexions
 
+## Beta 0.64
+
+- Disponible. Pressupost de filament al taller, als lots i a Món immens, amb purga configurable i safates opcionals.
+- Pendent. Contrastar el pes estimat amb els grams de model i de purga del laminador per a plaques de costa, plana i alta muntanya amb el mateix perfil d’impressió.
+
 ## Beta 0.63
 
 - Disponible. Exploració modular de fins a 64 × 64 amb detall local, desat de la recepta i impressió per zones d’una placa.

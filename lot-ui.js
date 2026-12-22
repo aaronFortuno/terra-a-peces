@@ -47,7 +47,7 @@ export function thumbnail(mesh,profile){
   return canvas;
 }
 
-export function bindLot(current,save){
+export function bindLot(current,save,showCost){
   const dialog=$('lotDialog'),grid=$('lotGrid'),plate=$('lotPlate'),filter=$('lotFilter');
   const download=$('lotDownload'),limit=$('lotLimit'),selected=new Set();
   let context,busy=false;
@@ -85,6 +85,7 @@ export function bindLot(current,save){
     const palette=new Set(colors.map(c=>c.toUpperCase()));
     $('lotError').hidden=true;
     $('lotCount').textContent=n+' de '+max+' peces';
+    $('lotCost').disabled=!n;
     $('openLot').querySelector('span').textContent='Lot a mida · '+(n?n+(n===1?' peça':' peces'):'3MF');
     $('lotClear').disabled=!n;
     download.disabled=!n;
@@ -172,6 +173,9 @@ export function bindLot(current,save){
   };
   for(const key of ['lotHeight','lotFirst'])$(key).addEventListener('change',()=>{if(context)render()});
   $('lotClear').onclick=()=>{selected.clear();render()};
+  $('lotCost').onclick=()=>showCost(sideOf(context.board),[{
+    name:'Lot a mida',pieces:[...selected].map(i=>context.meshes[i].measure)
+  }]);
   $('lotClose').onclick=()=>dialog.close();
   dialog.oncancel=e=>{if(busy)e.preventDefault()};
   dialog.onclose=()=>{grid.replaceChildren();plate.replaceChildren();$('lotGuideSave').onclick=null;context=null};

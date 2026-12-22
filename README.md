@@ -1,4 +1,14 @@
-# Terra a peces · Beta 0.63
+# Terra a peces · Beta 0.64
+
+## Cost de filament
+
+A **Impressió → Estima el cost** pots pressupostar el tauler o la peça o el bloc que tens seleccionat. També hi ha accés des de **Lot a mida** i **Món immens**. El navegador recorda els ajustos localment. No cal exportar ni enviar dades.
+
+El càlcul parteix del volum de la malla i de l’àrea exterior. Multipliquem l’àrea pel gruix mitjà de parets, tapa i fons, amb el volum sòlid com a màxim. Al volum restant hi apliquem el percentatge de farciment. Convertim els mm³ de plàstic a cm³ i els multipliquem per la densitat. La purga és un percentatge addicional sobre els grams nets de les peces. Per imprimir en un sol color posa-la a zero. El preu per kg és comú a tots els materials.
+
+Les safates es calculen amb la mida de les peces del tauler i els ajustos de **Safates modulars**. Es redueixen els mòduls de la darrera fila o columna quan cal. Si exclous tessel·les del lot general, les safates continuen cobrint tot el tauler. Per a un lot lliure suposem una distribució compacta.
+
+És una aproximació. Els blocs es pressuposten sumant tessel·les individuals i a Món immens s’utilitza el relleu simplificat. Les unions internes entre materials, els solapaments de parets i les trajectòries reals del laminador poden variar el consum. No s’hi inclouen connectors, suports, energia ni temps.
 
 ## Món immens
 

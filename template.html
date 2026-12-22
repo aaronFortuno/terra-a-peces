@@ -486,10 +486,10 @@ aside,.panel-content{scrollbar-color:#b4c4b8 transparent;scrollbar-width:thin}
   #dock:has(#paintBar:not([hidden]))[data-side="edit"] #sideSwitch{display:none}
   #editorSide:has(#paintBar:not([hidden])) #boardPanel .panel-content{padding-top:2px}
 }
-#openTray{display:flex;align-items:center;gap:10px;height:46px;flex:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:0 18px;font:630 15px system-ui}
-#openTray:hover{background:#edf1e8}
-#openTray svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#openTray svg:last-child{margin-left:auto;width:15px}
+#openTray,#openCost{display:flex;align-items:center;gap:10px;height:46px;flex:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:0 18px;font:630 15px system-ui}
+#openTray:hover,#openCost:hover{background:#edf1e8}
+:is(#openTray,#openCost) svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+:is(#openTray,#openCost) svg:last-child{margin-left:auto;width:15px}
 #trayDialog{width:860px;max-width:95vw;max-height:94dvh;padding:20px;scrollbar-color:#b4c4b8 transparent;overscroll-behavior:contain}
 #trayDialog .row{justify-content:space-between;margin-bottom:16px}
 #closeTray{font-size:23px;padding:0;width:36px;min-height:36px}
@@ -906,9 +906,75 @@ body:has(main.immense) :is(#examples,#reset,#open,#tourOpen){display:none!import
   #worldPanel #worldSeed{display:none}
   #worldPanel button{min-height:34px}
 }
+#costDialog{width:520px;font-variant-numeric:tabular-nums}
+#costDialog .info-body{padding:16px 20px 20px;display:grid;gap:14px}
+#costDialog .costScope,#costTotal>div,#costSwitch{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#costScope{min-width:0;max-width:100%;font-weight:600}
+#costTotal{padding:14px 16px;border-radius:10px;background:#e6efe2;color:#1c4c3b}
+#costPrice{font:600 28px/1.2 system-ui;letter-spacing:-.7px}
+#costWeight{font-size:18px;font-weight:600}
+#costDialog p,#costCount{line-height:1.45;font-size:13px;color:#496254}
+#costPer{margin-top:3px}
+#costTable{width:100%;border-collapse:collapse;font-size:14px}
+#costTable th{text-align:left;font-weight:500}
+#costTable td{text-align:right;white-space:nowrap;padding-left:9px}
+#costTable tr+tr{border-top:1px solid var(--line)}
+#costTable td,#costTable th{padding-block:7px}
+.costFields{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.costFields label{display:flex;flex-direction:column;justify-content:space-between;gap:5px;font-weight:600;min-width:0}
+.costFields input{margin:0;min-width:0;font:16px system-ui;color:inherit;padding:8px 10px}
+.costFields input:invalid{border-color:#b55728}
+#costSwitch{justify-content:flex-start;font-weight:600;font-size:14px}
+#costSwitch input{margin:0;width:18px;height:18px}
+#costDialog details{border-top:1px solid var(--line);padding-top:12px}
+#costDialog details .costFields,#costDialog details p{margin-top:10px}
+#costReset{margin-top:10px}
+#costDialog #costHint{font-size:12px}
+@media(max-width:520px){
+  #costDialog .info-body{padding:12px 14px;gap:10px}
+  #costPrice{font-size:24px}
+  #costTable{font-size:13px}
+  #costTotal{padding:10px 12px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
+<dialog class="info" id="costDialog" aria-labelledby="costTitle">
+  <div class="info-head"><h2 id="costTitle">Cost de filament</h2><button id="costClose" aria-label="Tanca" autofocus>×</button></div>
+  <div class="info-body">
+    <div class="costScope"><select id="costScope" aria-label="Què vols calcular?"></select><span id="costCount"></span></div>
+    <div id="costTotal" role="status" aria-atomic="true">
+      <div><strong id="costPrice"></strong><span id="costWeight"></span></div>
+      <p id="costPer"></p>
+    </div>
+    <table id="costTable" aria-label="Desglossament del filament estimat">
+      <tbody>
+        <tr><th scope="row">Tessel·les</th><td id="tileGrams"></td><td id="tilePrice"></td></tr>
+        <tr><th scope="row">Canvis de color</th><td id="purgeGrams"></td><td id="purgePrice"></td></tr>
+        <tr id="costTrayRow"><th scope="row" id="costTrayLabel">Safates</th><td id="trayGrams"></td><td id="trayPrice"></td></tr>
+      </tbody>
+    </table>
+    <div class="costFields">
+      <label>Preu (€/kg)<input id="cost_price" type="number" inputmode="decimal" min="0" max="10000" step="any" value="20" required></label>
+      <label>Purga extra (%)<input id="cost_purge" type="number" inputmode="decimal" min="0" max="1000" step="any" value="15" required></label>
+    </div>
+    <p>La purga s’afegeix al pes de les tessel·les. Posa-hi 0 si imprimeixes en un sol color.</p>
+    <div>
+      <label id="costSwitch"><input type="checkbox" id="costTrays"> Inclou les safates</label>
+      <p id="costTrayInfo" hidden></p>
+    </div>
+    <details id="costAdvanced"><summary>Farciment, parets i densitat</summary>
+      <div class="costFields">
+        <label>Farciment (%)<input id="cost_infill" type="number" inputmode="decimal" min="0" max="100" step="any" value="15" required></label>
+        <label>Gruix mitjà (mm)<input id="cost_shell" type="number" inputmode="decimal" min="0.05" max="10" step="any" value="0.8" required></label>
+        <label>Densitat (g/cm³)<input id="cost_density" type="number" inputmode="decimal" min="0.01" max="25" step="any" value="1.24" required></label>
+      </div>
+      <p>Comptem les parets, la tapa i el fons com una capa massissa amb el gruix indicat. El farciment només afecta l’interior. La densitat inicial és orientativa per a PLA.</p>
+      <button class="quiet" id="costReset">Restableix tots els valors del càlcul</button>
+    </details>
+    <p id="costHint"></p>
+  </div>
+</dialog>
 <dialog class="info" id="platesDialog" aria-labelledby="platesTitle">
   <div class="info-head"><h2 id="platesTitle">Plaques optimitzades</h2><button id="platesClose" aria-label="Tanca" autofocus>×</button></div>
   <div class="info-body">
@@ -954,6 +1020,7 @@ body:has(main.immense) :is(#examples,#reset,#open,#tourOpen){display:none!import
         <p>Estimació per a tota la placa amb capes fixes. Comprova les pauses al laminador abans d’imprimir.</p>
       </details>
       <p id="lotNote" aria-live="polite"></p>
+      <button id="lotCost" aria-haspopup="dialog" disabled>Estima el cost del lot</button>
       <p id="lotError" role="alert" hidden></p>
     </div>
   </div>
@@ -1103,6 +1170,7 @@ body:has(main.immense) :is(#examples,#reset,#open,#tourOpen){display:none!import
       <button id="worldFocus">Amplia la zona</button></div>
     <span id="worldSelection"></span>
     <button class="primary" id="worldPrint">Descarrega la zona · 3MF</button>
+    <button id="worldCost" aria-haspopup="dialog">Estima el cost</button>
     <small id="worldColors"></small>
   </div>
 </aside>
@@ -1269,6 +1337,7 @@ body:has(main.immense) :is(#examples,#reset,#open,#tourOpen){display:none!import
 </div>
 </div></details>
 <button id="openTray" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>Safates modulars<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></button>
+<button id="openCost" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8v3H8zM8 13h.1m3.9 0h.1m3.9 0h.1M8 17h.1m3.9 0h.1m3.9 0h.1"/></svg>Estima el cost<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></button>
 <details class="panel" name="output" open id="printPanel"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descarrega</summary><div class="panel-content">
 <p id="outputHelp" hidden>Acaba o cancel·la el traç del riu per preparar la impressió.</p>
 <div class="download">

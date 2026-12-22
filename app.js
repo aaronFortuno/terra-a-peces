@@ -4,6 +4,8 @@ import {worldSizeError,worldFormat,worldLimit} from './world-config.js';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
 import {bindLot} from './lot-ui.js';
+import {tileMeasure} from './print-cost.js';
+import {bindCost} from './cost-ui.js';
 import {bindPlates,describePlan} from './plates-ui.js';
 import {bandCollector,layerSpec,layerSummary,guidance,incompatible,windowText} from './print-height.js';
 import {blockGeometry,blockSize,trayBlock} from './tray-block.js';
@@ -355,6 +357,9 @@ function tileObject(tile,index){
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:tile.seaway&&g.bridges.length?[g.bridges[0].gap]:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
   if(!single){
+    // La pell superior ja és a la cota final. Al nucli li falta la
+    // faixa vertical que hi ha entre aquesta pell i les parets.
+    part.userData.measure=tileMeasure(surface(g),walls,4*sideOf(tile)*skin);
     part.userData.samples.bands=collector.bands;
     part.userData.mapTypes=miniMap(g,tile);
     if(g.bridges.length)part.userData.deckPoints=deckPoints(g);
@@ -2309,9 +2314,21 @@ $('blockFrame').onclick=()=>{
   save(trayBlock(null,size),'marc-'+fitName(size));
 };
 const filename=t=>id(t)+'-'+t.kind+'-'+t.variant+(t.revision>=47&&t.rim?'-'+pieceCode(t):'')+'.stl';
+const showCost=bindCost();
+$('openCost').onclick=()=>{
+  const {tiles,cols,rows}=selection();
+  const metrics=group.children.map(obj=>obj.userData.measure);
+  const all=printData(),skip=all.skipPrint;
+  const block=+$('batchX').value*+$('batchY').value>1;
+  showCost(sideOf(data),[
+    {name:'Tot el tauler',nx:data.nx,ny:data.ny,pieces:metrics.filter((_,i)=>!skip?.has(i)),block,excluded:skip?.size},
+    {name:tiles.length===1?'Peça '+id(tiles[0]):'Bloc '+id(tiles[0])+' – '+id(tiles.at(-1)),
+      nx:cols,ny:rows,pieces:tiles.map(t=>metrics[t.r*data.nx+t.c]),block:tiles.length>1}
+  ],$('oneScope').hidden?0:1);
+};
 const resetLot=bindLot(()=>building||exporting||draft?null:{
   board:data,capacity:slotsAvailable,meshes:group.children.map(g=>g.userData),name:title(),spec:()=>layers,swaps:$('allowSwaps').checked
-},save);
+},save,showCost);
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
 $('save').onclick=()=>world.active?world.save():save(serialize(data),title()+'.json');
 $('open').onclick=()=>$('file').click();
@@ -2509,7 +2526,7 @@ for(const panel of document.querySelectorAll('aside>.panel')){
     }
   });
 }
-const world=worldView({renderer,stage,tileObject,save,capacity:()=>slotsAvailable,
+const world=worldView({renderer,stage,tileObject,save,showCost,capacity:()=>slotsAvailable,
   suspend(){
     if(mix.active)mix.close();
     cancelStroke();clearHover();actions.dismiss();start=null;

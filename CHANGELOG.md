@@ -1,5 +1,10 @@
 # Historial de versions de Terra a peces
 
+## 0.64.0-beta.1 · Cost de filament
+
+- Consulta els grams i els euros abans d’exportar un tauler, una peça, un bloc o un lot a mida. A Món immens pots estimar tota l’extensió o només la zona seleccionada a partir de la vista simplificada.
+- Ajusta el preu per quilo, la purga, el farciment, el gruix mitjà i la densitat. Pots afegir les safates al pressupost i veure’n el cost per separat. El navegador recorda els ajustos.
+
 ## 0.63.0-beta.1 · Món immens
 
 - Explora fins a 64 × 64 peces des de Nou tauler. El relleu es carrega per blocs i el detall complet segueix el centre de la vista quan t’hi acostes.
