@@ -20,6 +20,7 @@ export function finishBoard(b,forest,colors){
   return b;
 }
 export function serialize(data) {
+  if(data.worldRecipe)return JSON.stringify(data.worldRecipe);
   if(data.contextCodes)return JSON.stringify({format:'terra-a-peces-inventari',version:1,
     lots:data.contextCodes.map(code=>({format:'terra-a-peces-j1',code,foot:data.foot,print:data.print}))});
   if(data.contextCode)return JSON.stringify({format:'terra-a-peces-j1',code:data.contextCode,foot:data.foot,print:data.print});

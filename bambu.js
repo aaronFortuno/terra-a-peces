@@ -47,7 +47,7 @@ const bambuPart=(part,id,extruder)=>`<part id="${id}" subtype="normal_part"><met
 const headers={'[Content_Types].xml':strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/><Default Extension="config" ContentType="application/octet-stream"/><Default Extension="json" ContentType="application/json"/></Types>'),'_rels/.rels':strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel-1" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')};
 import {perPlate,sideOf} from './sizes.js';
 const bed=256,pitch=bed*1.2;
-const code=t=>String.fromCharCode(65+t.c)+(t.r+1);
+const code=t=>t.c<26?String.fromCharCode(65+t.c)+(t.r+1):'C'+(t.c+1)+'-F'+(t.r+1);
 
 // Fins a 4 × 4 cel·les per placa. Un bloc és un objecte amb diverses parts.
 // Els blocs independents comparteixen placa amb 4 mm de separació.

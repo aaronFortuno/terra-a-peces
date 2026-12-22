@@ -1,5 +1,10 @@
 # Cotes, peces i connexions
 
+## Beta 0.63
+
+- Disponible. Exploració modular de fins a 64 × 64 amb detall local, desat de la recepta i impressió per zones d’una placa.
+- Pendent. Edició per sectors, selecció de zones ja impreses i lots de múltiples plaques en mons grans. Cal comprovar físicament les juntes de zones impreses per separat.
+
 ## Beta 0.62
 
 - Disponible al taller. Cotes i barreja integrades al visor, peces noves amb un clic i variants sobre el tauler, codi J, inventari i impressió selectius, pintura de cobertes, costes i desembocadures del generador 48.

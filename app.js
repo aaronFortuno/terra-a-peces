@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {worldView} from './world-view.js';
+import {worldSizeError,worldFormat,worldLimit} from './world-config.js';
 import {bindDrawing} from './drawing.js';
 import {bindTrays} from './tray-ui.js';
 import {bindLot} from './lot-ui.js';
@@ -220,6 +222,7 @@ showAlerts.onclick=()=>{
   markColors(currentPlan());draw();
 };
 const draw=()=>{
+  if(world.active)return;
   renderer.render(scene,camera);
   if(bp.active)bp.labels();
   if(mix.active){mix.labels();return}
@@ -238,6 +241,8 @@ const draw=()=>{
   actions.render(data,active,boardPitch(),length,!!data.land&&data.version>=23&&!painting,hovered);
 };
 function fit(reset=false){
+  if(world.active){world.fit();return}
+  if(building&&group.children.length!==data.tiles.length)return;
   // En la primera càrrega per lots el visor es pot redimensionar abans de pose().
   if(!controls)return;
   const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h||!data)return;
@@ -301,6 +306,15 @@ function place(){
   }
   $('spread').setAttribute('aria-pressed',String(spread&&!trial));
 }
+// Les normals unitàries i les tintes de pantalla no necessiten 32 bits
+// per component. Les coordenades i la geometria d'impressió no canvien.
+function compactNormals(geo){
+  geo.computeVertexNormals();
+  const normal=geo.getAttribute('normal');
+  const packed=new Int8Array(normal.array.length);
+  for(let i=0;i<packed.length;i++)packed[i]=Math.round(normal.array[i]*127);
+  geo.setAttribute('normal',new T.BufferAttribute(packed,3,true));
+}
 function tileObject(tile,index){
   const single=index===-1,n=intervals(tile),g=geometry(tile,n,single?0:skin);
   const rim=g.rim;
@@ -323,18 +337,20 @@ function tileObject(tile,index){
     for(const {vertices,faces,type} of outerLayers(g,collector)){
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-      geo.setIndex(faces);geo.computeVertexNormals();
+      geo.setIndex(faces);compactNormals(geo);
       if(!natural[type]){
-        const colors=new Float32Array(vertices.length);
-        for(let i=2;i<vertices.length;i+=3)shade(vertices[i]).toArray(colors,i-2);
-        geo.setAttribute('color',new T.BufferAttribute(colors,3));
+        const colors=new T.BufferAttribute(new Uint8Array(vertices.length),3,true);
+        for(let i=2;i<vertices.length;i+=3){
+          const c=shade(vertices[i]);colors.setXYZ((i-2)/3,c.r,c.g,c.b);
+        }
+        geo.setAttribute('color',colors);
       }
       addMesh(geo,printMaterials[type],type);
     }
     for(let i=2;i<positions.length;i+=3)positions[i]+=skin;
   }
   const wallGeo=new T.BufferGeometry();
-  wallGeo.setAttribute('position',new T.BufferAttribute(coreWalls,3));wallGeo.computeVertexNormals();
+  wallGeo.setAttribute('position',new T.BufferAttribute(coreWalls,3));compactNormals(wallGeo);
   const under=new T.Mesh(wallGeo,single?filament:side);
   under.castShadow=under.receiveShadow=true;
   const part=new T.Group();part.add(top,under);part.userData={index,samples:coverage(g),water,positions,rim,tunnels:g.tunnels.map(t=>t.length),bridges:tile.seaway&&g.bridges.length?[g.bridges[0].gap]:g.bridges.map(b=>b.gap),houses:counts[0]??0,features:g.features[0],nx,cols:nx/n,rows:ny/n};
@@ -906,11 +922,13 @@ function hitTile(e){
   return hit?.object.userData.index??null;
 }
 canvas.onpointerdown=e=>{
+  if(world.active)return;
   if(mix.active&&!bp.active)return;
   start=e.isPrimary&&e.button===0?[e.clientX,e.clientY]:null;
   if(painting&&start&&e.pointerType==='touch')hoverTile(hitTile(e));
 };
 canvas.onpointerup=e=>{
+  if(world.active)return;
   if(mix.active&&!bp.active)return;
   const origin=start;start=null;
   clearHover();
@@ -925,7 +943,7 @@ canvas.onpointerup=e=>{
   else{actions.dismiss();draw()}
 };
 function drawingMode(){
-  if(mix.active||solo||trial||building||exporting)return null;
+  if(world.active||mix.active||solo||trial||building||exporting)return null;
   if(painting)return {tool:'paint',brush:brushes.value};
   if(roadEdit)return {tool:'road',erase:$('roadMode').value==='erase'};
   if(draft)return {tool:'river',draft};
@@ -1069,7 +1087,7 @@ function hoverTile(i){
   showStroke(dab(i));
 }
 canvas.addEventListener('pointermove',e=>{
-  if(!painting||building||exporting)return;
+  if(world.active||!painting||building||exporting)return;
   if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)start=null;
   hoverTile(e.buttons||e.pointerType==='touch'?null:hitTile(e));
 });
@@ -1816,7 +1834,7 @@ $('undoGrowth').onclick=$('undoPaint').onclick=$('undoRiver').onclick=()=>{
     applyBasin(last.board,last.index,false);
   }
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){if(draft)stopDrawing();else if(roadEdit)editRoad(false);else if(painting)setPaint(false);else if(zoning)editZone(false);else if(matching)inspectFits(false)}});
+document.addEventListener('keydown',e=>{if(!world.active&&e.key==='Escape'&&!document.querySelector('dialog[open]')){if(draft)stopDrawing();else if(roadEdit)editRoad(false);else if(painting)setPaint(false);else if(zoning)editZone(false);else if(matching)inspectFits(false)}});
 map.onclick=e=>{
   const box=map.getBoundingClientRect(),cell=(box.width-gap*2)/data.nx;
   const x=(e.clientX-box.x-gap)/cell,y=(e.clientY-box.y-gap)/cell;
@@ -1848,7 +1866,8 @@ function change(delta){
 $('type').onchange=()=>change(0);$('prev').onclick=()=>change(-1);$('next').onclick=()=>change(1);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!document.querySelector('dialog[open]')){
-    if(bp.active)$('bpOpen').click();
+    if(world.active)world.close();
+    else if(bp.active)$('bpOpen').click();
     else if(mix.active)mix.close();
     else{actions.dismiss();draw()}
   }
@@ -2135,14 +2154,15 @@ function dimensions(){
   const rivers=densityValues().rivers;
   for(const {key,buttons} of densityInputs)if(key==='branches')for(const input of buttons)input.disabled=!rivers;
   const [x,y,mm]=inputs(),span=kmPerTile(scales[$('newScale').value].km,mm);
-  const error=sizeError(x,y);
+  const huge=$('huge').checked;
+  const error=huge?worldSizeError(x,y):sizeError(x,y);
   $('sizeError').textContent=error;$('generateSubmit').disabled=!!error;
   const canvas=$('gridPreview'),ctx=canvas.getContext('2d');
   ctx.clearRect(0,0,216,152);
   for(const el of document.querySelectorAll('[data-form]'))el.setAttribute('aria-pressed',el.dataset.form===x+'x'+y);
-  if(error){$('dimensions').textContent='De 4 a 24 per costat · fins a 240 peces';return}
+  if(error){$('dimensions').textContent=huge?'De 4 a 64 per costat · fins a 4.096 peces':'De 4 a 24 per costat · fins a 240 peces';return}
   const step=Math.min(216/x,152/y);
-  const sketch=!$('networkOption').hidden&&$('seed').validity.valid?
+  const sketch=!huge&&!$('networkOption').hidden&&$('seed').validity.valid?
     newLandscape(x,y,mm):null;
   if(sketch)sketchNetwork(ctx,sketch,step);
   else{
@@ -2159,16 +2179,33 @@ function dimensions(){
   if(sketch?.zones.length)$('dimensions').append(document.createElement('br'),sketch.zones.map(z=>zoneTypes[z.kind]).join(' · '));
   const dry=sketch?.tiles.filter(t=>t.hydro.sand).length;
   if(dry)$('dimensions').append(document.createElement('br'),dry+' peces de dunes i desert');
-  $('sizeNote').textContent=(resizing?'Es conserven les edicions dins del nou contorn. ':'')+
+  $('sizeNote').textContent=huge?'Fins a 4.096 peces modulars. Explora amb zoom i imprimeix per zones de fins a 3 × 3. L’edició queda al taller habitual.':(resizing?'Es conserven les edicions dins del nou contorn. ':'')+
     (x*y>144?'Tauler gran. Pot trigar més a carregar. ':'')+'Amb peces més grans hi cap més territori i més detall a la mateixa escala.';
 }
-$('randomForm').oninput=dimensions;
+function worldMode(on){
+  $('huge').checked=on;
+  $('columns').max=$('rows').max=on?worldLimit:24;
+  $('newModular').parentElement.hidden=on;
+  const formats=on?['20x20','30x50','64x64']:['8x8','10x20','8x24'];
+  document.querySelectorAll('[data-form]').forEach((el,i)=>{
+    el.dataset.form=formats[i];el.textContent=formats[i].replace('x',' × ');
+  });
+  if(!resizing){
+    $('columns').value=$('rows').value=on?32:8;
+    $('generateSubmit').textContent=on?'Explora el món':'Genera el tauler';
+  }
+}
+$('randomForm').oninput=e=>{
+  if(e.target===$('huge'))worldMode(e.target.checked);
+  dimensions();
+};
 for(const el of document.querySelectorAll('[data-form]'))el.onclick=()=>{
   [$('columns').value,$('rows').value]=el.dataset.form.split('x');dimensions();
 };
 $('transpose').onclick=()=>{[$('columns').value,$('rows').value]=[$('rows').value,$('columns').value];dimensions()};
 function setup(resize){
   resizing=resize;
+  $('worldChoice').hidden=resize;worldMode(false);
   $('randomTitle').textContent=resize?'Mida del tauler':'Nou tauler';
   $('generateSubmit').textContent=resize?'Aplica la mida':'Genera el tauler';
   $('newSettings').hidden=$('newOptions').hidden=resize;
@@ -2190,8 +2227,14 @@ $('sideLength').onchange=()=>{
 };
 $('randomForm').onsubmit=e=>{
   e.preventDefault();
-  const [x,y,side]=inputs();if(sizeError(x,y))return;
+  const [x,y,side]=inputs();
   try{
+    if(!resizing&&$('huge').checked){
+      world.open({nx:x,ny:y,side,seed:$('seed').valueAsNumber,style:$('style').value,
+        scale:$('newScale').value,autoNetwork:$('newNetwork').checked,density:densityValues()});
+      $('generate').close();return;
+    }
+    if(sizeError(x,y))return;
     if(resizing&&x===data.nx&&y===data.ny){
       $('generate').close();
       if(side!==sideOf(data))applyBasin(resizeLandscape(data,x,y,side),active);
@@ -2270,14 +2313,16 @@ const resetLot=bindLot(()=>building||exporting||draft?null:{
   board:data,capacity:slotsAvailable,meshes:group.children.map(g=>g.userData),name:title(),spec:()=>layers,swaps:$('allowSwaps').checked
 },save);
 const title=()=> 'terra-a-peces-'+({demo:'costa',island:'illa',river:'riu',basin:'conca',alpine:'alta-muntanya',random:(data.land?sceneType(data)+'-'+data.nx+'x'+data.ny:'illa')+'-'+data.seed})[preset];
-$('save').onclick=()=>save(serialize(data),title()+'.json');
+$('save').onclick=()=>world.active?world.save():save(serialize(data),title()+'.json');
 $('open').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
   e.target.value='';
   try{
     if(file.size>256000)throw new Error('Fitxer massa gran');
-    const restored=deserialize(await file.text());
+    const text=await file.text(),recipe=JSON.parse(text);
+    if(recipe?.format===worldFormat){world.open(recipe);return}
+    const restored=deserialize(text);
     if(needsConfirmation('personal')&&!confirm('Vols substituir el tauler personal? Es perdran els canvis sense desar.'))return;
     init('personal',restored);
     $('message').textContent='Tauler recuperat.';
@@ -2464,6 +2509,22 @@ for(const panel of document.querySelectorAll('aside>.panel')){
     }
   });
 }
+const world=worldView({renderer,stage,tileObject,save,capacity:()=>slotsAvailable,
+  suspend(){
+    if(mix.active)mix.close();
+    cancelStroke();clearHover();actions.dismiss();start=null;
+    if(solo)preview(false);
+    if(bp.active)bp.toggle(false);
+    controls.dispose();
+    for(const obj of group.children)dispose(obj);
+    group.clear();cachedPlan=null;renderer.renderLists.dispose();
+  },
+  resume(){
+    buildTiles(data.tiles.map((_,i)=>i),true,()=>{
+      place();pose();appearance();mapDraw();
+    });
+  }
+});
 let tour;
 init('island');new ResizeObserver(()=>{fit();mapDraw()}).observe(stage);
 tour=setupTour($,sidePanel,()=>painting?'paint':draft?'river':roadEdit?'road':null,()=>{

@@ -20,15 +20,23 @@ export function populate(board){
   const cells=land.map((_,i)=>i),dry=cells.filter(i=>land[i]);
   const near=cells.map(i=>[i-1,i+1,i-nx,i+nx].filter(j=>land[j]!==undefined&&adjacent(i,j,nx)));
   const distance=(i,j)=>Math.hypot(i%nx-j%nx,Math.floor(i/nx)-Math.floor(j/nx));
-  const spacing=(i,set)=>Math.min(9,...Array.from(set,j=>distance(i,j)));
+  // Les tres llistes de punts només creixen. Actualitzem la distància
+  // mínima de cada candidata a partir de l'últim punt que ja ha vist.
+  const distances=new Map();
+  function spacing(i,set){
+    if(!distances.has(set))distances.set(set,{seen:new Uint32Array(cells.length),min:new Float64Array(cells.length).fill(9)});
+    const {seen,min}=distances.get(set);
+    for(let k=seen[i];k<set.length;k++)min[i]=Math.min(min[i],distance(i,set[k]));
+    seen[i]=set.length;
+    return min[i];
+  }
   // Desempat estable. Afegir un nucli no canvia les capçaleres.
   function variation(i){
     let h=Math.imul(seed+31*i,0x45d9f3b);
     h=Math.imul(h^(h>>>16),0x45d9f3b);
     return ((h^(h>>>16))>>>0)/4294967296;
   }
-  // Camí de cost mínim fins a qualsevol de les destinacions. En aquests
-  // taulers petits (240 nodes com a màxim) n'hi ha prou amb una cua simple.
+  // Camí de cost mínim fins a qualsevol de les destinacions.
   function paths(goals,cost){
     const dist=cells.map(()=>Infinity),next=cells.map(()=>-1),pending=new Set();
     for(const [i,d] of goals){dist[i]=d;pending.add(i)}

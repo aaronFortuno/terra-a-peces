@@ -884,6 +884,28 @@ body:has(main.mixing) header :is(#save,#reset),#work.chart :is(#legend,#tileAler
   #bpNote{flex:1}
   #mixTools button{width:29px;height:30px}
 }
+#worldChoice{display:flex;align-items:center;gap:7px;background:#edf3e9;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer}
+#worldChoice input{width:17px;height:17px;accent-color:var(--ink)}
+main.immense :is(#dock,#work section,#printerAnchor,.foot),main.immense #scene>:not(canvas),
+body:has(main.immense) :is(#examples,#reset,#open,#tourOpen){display:none!important}
+#worldPanel{min-height:0;min-width:0;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:20px 16px;background:#fffef9;border-left:1px solid var(--line)}
+#worldPanel h2{font:24px Georgia,serif;margin:0 0 6px}
+#worldPanel .row{flex-wrap:wrap;gap:6px}
+#worldPanel button,#worldPanel select{flex:1;padding:7px 9px;font-size:14px}
+#worldPanel p,#worldPanel small{color:#486157;line-height:1.45;font-size:13px}
+#worldPanel #worldDetail{color:var(--ink);font-weight:bold;font-size:14px}
+#worldPanel progress,#worldPanel #worldClose,#worldPanel #worldPrint{width:100%;flex:none;accent-color:var(--ink)}
+#worldPanel>div:last-child{border-top:1px solid var(--line);padding-top:14px;display:grid;gap:10px}
+#worldPanel #worldSelection{font:600 14px monospace}
+@media(min-width:1240px){main.immense #work{grid-column:1/3}#worldPanel{grid-column:3;grid-row:1}}
+@media(max-width:760px) and (orientation:portrait){
+  main.immense{grid-template-rows:minmax(0,1fr) min(43%,325px)}
+  #worldPanel{padding:10px 12px;gap:9px;border-top:1px solid var(--line)}
+  #worldPanel h2{font-size:18px;margin:0}
+  #worldHeading{display:flex;align-items:center;justify-content:space-between}
+  #worldPanel #worldSeed{display:none}
+  #worldPanel button{min-height:34px}
+}
 </style></head>
 <body><header><div class="brand row"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#85a767"/><path d="M22 18V4Q22 0 26 0H36Q40 0 40 4V18L31 7Z" fill="#1e5043"/><path d="M0 26Q0 22 4 22H18V36Q18 40 14 40H4Q0 40 0 36Z" fill="#4a9eb2"/><rect x="22" y="22" width="18" height="18" rx="4" fill="#d6a25f"/></svg>Terra a peces <span class="beta">Beta</span></div>
 <div class="row files"><div id="examples" class="row"><button id="pickExample" title="Exemples de paisatges" aria-label="Exemples" aria-haspopup="dialog" aria-controls="examplePicker"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m3 17 5-5 3 3 5-6 5 6"/></svg>Exemples</button><button id="random" class="primary" aria-label="Nou tauler">+ Nou<span> tauler</span></button></div><button id="open" title="Obre tauler" aria-label="Obre tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V5h7l3 3h7v3M3 19l3-8h16l-3 8Z"/></svg>Obre</button><input id="file" type="file" accept=".json,application/json" hidden><button id="save" title="Desa tauler" aria-label="Desa tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Desa</button><button class="quiet" id="reset" title="Restableix el tauler" aria-label="Restableix el tauler"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button id="howOpen" title="Com funciona?" aria-label="Com funciona?" aria-haspopup="dialog" aria-controls="howDialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.5 2.6C12.4 12.2 12 13 12 14m0 3v.1"/></svg></button></div></header>
@@ -1009,7 +1031,8 @@ body:has(main.mixing) header :is(#save,#reset),#work.chart :is(#legend,#tileAler
 </dialog>
 <p id="message" role="status"></p>
 <dialog id="generate" aria-labelledby="randomTitle"><form id="randomForm">
-<h2 id="randomTitle">Nou tauler</h2>
+<div class="row between"><h2 id="randomTitle">Nou tauler</h2>
+<label id="worldChoice"><input type="checkbox" id="huge"> Món immens</label></div>
 <div class="formColumns"><div>
 <div class="pair" id="newSettings"><label>Paisatge<select id="style"></select></label><label>Escala<select id="newScale"></select></label></div>
 <div class="gridInputs"><label>Columnes<input id="columns" type="number" min="4" max="24" value="8" required></label>
@@ -1070,6 +1093,19 @@ body:has(main.mixing) header :is(#save,#reset),#work.chart :is(#legend,#tileAler
   </div>
 </div>
 <div class="foot"><div class="row" id="legend"></div><span id="size"></span></div></div>
+<aside id="worldPanel" aria-label="Món immens" hidden>
+  <div id="worldHeading"><h2>Món immens</h2><p id="worldSize"></p><small id="worldSeed"></small></div>
+  <button id="worldClose">← Torna al taller</button>
+  <div class="row"><button id="worldHome">Vista general</button><button id="worldTop">Des de dalt</button></div>
+  <div><p id="worldDetail"></p><p id="worldStatus" role="status"></p><progress id="worldProgress" aria-label="Generació del món"></progress></div>
+  <div>
+    <div class="row"><select id="worldSpan" aria-label="Mida de la selecció"><option value="1">1 peça</option><option value="2">2 × 2</option><option value="3">3 × 3</option></select>
+      <button id="worldFocus">Amplia la zona</button></div>
+    <span id="worldSelection"></span>
+    <button class="primary" id="worldPrint">Descarrega la zona · 3MF</button>
+    <small id="worldColors"></small>
+  </div>
+</aside>
 <aside id="mixPanel" aria-labelledby="mixTitle" hidden>
   <div><h2 id="mixTitle">Barreja</h2><div id="mixInfo" role="status"></div></div>
   <div class="row"><button id="mixClose">Torna a l’original</button><button id="mixAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c2-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>Torna a barrejar</button></div>

@@ -1,5 +1,11 @@
 # Historial de versions de Terra a peces
 
+## 0.63.0-beta.1 · Món immens
+
+- Explora fins a 64 × 64 peces des de Nou tauler. El relleu es carrega per blocs i el detall complet segueix el centre de la vista quan t’hi acostes.
+- Selecciona una zona d’1 × 1, 2 × 2 o 3 × 3 i descarrega les peces independents en una placa 3MF. Desa el món en JSON per tornar-hi.
+- El visor habitual ocupa menys memòria per als colors i la il·luminació. Les malles d’impressió mantenen tota la precisió.
+
 ## 0.62.0-beta.1 · Un sol visor
 
 - Consulta les cotes en perspectiva o des de dalt, amb corbes de nivell i filtres per a l’aigua i les carreteres.

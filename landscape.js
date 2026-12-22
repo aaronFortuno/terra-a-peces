@@ -22,6 +22,7 @@ import {landscapesByScale} from './scales.js';
 
 export const landscapes={mixed:'Sorpresa',island:'Illa',peninsula:'Península',continent:'Continent',mountains:'Alta muntanya'};
 import {sizeError,sides,validContext} from './sizes.js';
+import {worldRecipe} from './world-config.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -64,6 +65,19 @@ export function landscape(preset='random',nx=8,ny=8,seed=1,style='mixed',version
   if(preset==='island'){nx=ny=8;style='island'}
   if(preset==='basin'){nx=6;ny=4;style='continent'}
   validateSize(nx,ny,seed,version,side,context);
+  return generateBoard(preset,nx,ny,seed,style,version,scale,side,autoNetwork,density,modular,context);
+}
+
+// Via separada del lector de taulers i dels codis portàtils de 240 peces.
+export function worldLandscape(input){
+  const recipe=worldRecipe(input);
+  const {nx,ny,seed,style,scale,side,autoNetwork,density}=recipe;
+  const b=generateBoard('random',nx,ny,seed,style,48,scale,side,autoNetwork,density,true,false);
+  b.worldRecipe=recipe;
+  return b;
+}
+
+function generateBoard(preset,nx,ny,seed,style,version,scale,side,autoNetwork,density,modular,context){
   if(!Object.hasOwn(landscapes,style)||!['island','random','basin'].includes(preset))throw Error('Paisatge desconegut');
   const board={version,preset,nx,ny,seed,style,routes:[]};
   if(version>=23)board.side=side;

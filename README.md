@@ -1,4 +1,25 @@
-# Terra a peces · Beta 0.62
+# Terra a peces · Beta 0.63
+
+## Món immens
+
+A **Nou tauler**, activa **Món immens**. Tria entre 4 i 64 peces per costat, fins a 4.096 en total. El paisatge, la llavor, l’escala, la mida de peça i les densitats de Sorpresa es decideixen abans de generar. El taller habitual manté el límit de 240 peces per editar, barrejar i planificar plaques automàtiques.
+
+- El visor allibera les malles del taller i carrega una aproximació del paisatge per blocs. El traçat de les vies i els nuclis és esquemàtic i alguns detalls fins no hi són visibles. Acosta-t’hi amb el zoom o selecciona una peça i prem **Amplia la zona**. El centre de la vista carrega fins a nou peces amb la malla completa i les allibera quan t’allunyes. **Vista general** recupera l’enquadrament.
+- El marc taronja identifica la zona d’impressió. Pots triar 1 × 1, 2 × 2 o 3 × 3. A les vores el marc es desplaça cap endins. El 3MF es genera a resolució completa directament de la recepta i conté peces independents en una placa, amb la capacitat de colors del taller. Els colors es poden agrupar respecte del paisatge del visor.
+- **Desa** conserva al JSON la recepta del món. **Obre** la regenera al mateix mode. Per localitzar una peça conserva també la columna i la fila del sector. Les referències X de les peces grans no reconstrueixen el món per si soles. **Torna al taller** conserva el tauler que editaves abans.
+
+### Prova de memòria de la beta 0.63
+
+Prova local amb Chrome sense interfície, a 1.320 × 860 i amb peces de 70 mm. Tret de l’illa inicial, els taulers són de Sorpresa a escala regional, llavor 42 i densitats normals. Les mesures són mostres de la memòria privada del procés de renderització de Chrome després de recollir memòria, en MB decimals. No inclouen el procés gràfic ni mesuren el pic durant l’exportació.
+
+| Tauler | Taller 0.62 | Taller 0.63 | Món immens 0.63, vista general |
+| --- | ---: | ---: | ---: |
+| Illa 8 × 8 | 159 MB | 132 MB | — |
+| 8 × 24 | 371 MB | 293 MB | — |
+| 30 × 50 | — | — | 111 MB |
+| 64 × 64 | — | — | 145 MB |
+
+El temps fins a tenir totes les peces visibles va ser d’1,6 s i 6,3 s respectivament per als dos mons grans. En un 64 × 64, els buffers del fil principal van passar de 13 a 23 MB en ampliar i van tornar a 13 MB en recuperar la vista general. Els resultats varien amb l’equip i la llavor.
 
 ## Completar, pintar i llegir el tauler
 

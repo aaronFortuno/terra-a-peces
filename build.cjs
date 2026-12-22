@@ -1,6 +1,9 @@
 const fs = require('node:fs');
 const { buildSync } = require('esbuild');
+const worker=buildSync({entryPoints:['world-worker.js'],bundle:true,minify:true,
+  format:'iife',write:false,legalComments:'none'}).outputFiles[0].text;
 const result = buildSync({
+  define:{WORLD_WORKER:JSON.stringify(worker)},
   entryPoints: ['app.js'], bundle: true, minify: true,
   format: 'iife', write: false, legalComments: 'inline'
 });
